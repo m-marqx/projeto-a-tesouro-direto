@@ -66,7 +66,7 @@ T1 → T4 → T5 → T6 → T7 → T8 → T9 → T10
 T10 → T11
 ```
 
-### Phase 4: Hipóteses e dados reais (Sequential)
+### Phase 4: Hipóteses, CSVs reais e notebooks (Sequential)
 
 ```
 T2, T3, T11 → T12 → T13 → T14
@@ -82,7 +82,7 @@ T2, T3, T11 → T12 → T13 → T14
 **Where**: `src/projeto_a/cortes.py`, `tests/unit/test_cortes.py`
 **Depends on**: None (feature 01 concluída)
 **Reuses**: —
-**Requirement**: COR-01, COR-02
+**Requirement**: COR-01, COR-02, COR-03 (cobertura)
 
 **Tools**:
 - MCP: NONE
@@ -91,9 +91,10 @@ T2, T3, T11 → T12 → T13 → T14
 **Done when**:
 - [ ] `CORTES` igual às 5 linhas de AD-004 (papel, início do histórico e fim do alvo)
 - [ ] Os três exemplos de `fim_do_mes` do COR-02 passam
-- [ ] `montar_cortes(date(2026, 4, 30))` recua todos os cortes um mês
+- [ ] `montar_cortes(date(2026, 4, 30))` recua todos os cortes um mês e usa m = 16 em todos; padrão usa m = 17; primeiro início inclusivo é 2023-01-01 nos dois calendários
+- [ ] Cobertura que não permite 12 meses completos no primeiro corte levanta `CoberturaInsuficiente`, citando início necessário e disponível
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 4 novos pass
+- [ ] Test count: anteriores + 5 novos pass
 
 **Tests**: unit
 **Gate**: quick
@@ -154,7 +155,7 @@ T2, T3, T11 → T12 → T13 → T14
 
 ### T4: Tabela de cortes no banco
 
-**What**: `sql/100_cortes.sql`, `gravar_cortes` e a troca da constante de janelas de `qualidade.py` por `CORTES`.
+**What**: `sql/100_cortes.sql`, `gravar_cortes` e a troca das constantes de janelas e fim do alvo de teste de `qualidade.py` por `CORTES`.
 **Where**: `sql/100_cortes.sql`, `src/projeto_a/cortes.py` (modify), `src/projeto_a/qualidade.py` (modify), `tests/integration/test_cortes_db.py`
 **Depends on**: T1
 **Reuses**: `db.executar_sql`
@@ -165,10 +166,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] A tabela `cortes` tem as mesmas datas de `CORTES`, com os inícios de 3, 6, 12 e 17 meses
+- [ ] A tabela `cortes` tem as mesmas datas de `CORTES`, com inícios de 3, 6 e 12 meses, `inicio_vencimentos` e m comum; roda nos calendários padrão e recuado
+- [ ] Conferir início e fim dos metadados antes de invalidar ou escrever. Carga de 2023-01-01 a 2026-10-31 passa com teste em abril. Ao voltar para maio com a mesma carga, `CoberturaInsuficiente` cita 2026-10-31 e 2026-11-30 e preserva tabelas e metadados. Conferir limite exato, ausência dos extremos e início insuficiente
 - [ ] Os testes de cobertura da ligação da feature 01 continuam verdes usando `CORTES`
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 1 novo pass
+- [ ] Passam os testes de cobertura das janelas, da ligação e da troca de calendário
 
 **Tests**: integration
 **Gate**: full
@@ -190,9 +192,10 @@ T2, T3, T11 → T12 → T13 → T14
 
 **Done when**:
 - [ ] Os 6 investidores do Independent Test da spec dão a população e o alvo esperados (compra no fim do alvo → 0; um dia depois → 1)
-- [ ] Código `pj` e código sem cadastro ficam fora; aparecem nas contagens de `reports/populacao_cortes.csv`, com a taxa de abandono dos sem cadastro
+- [ ] `pj` e sem cadastro ficam fora do modelo e nas contagens do relatório. Com 99 investidores num grupo, suprimir as métricas. Com 100, calcular em treino e validação. Exercitar elegíveis e sem cadastro
+- [ ] Em `populacao_cortes.csv`, o teste fica `pendente` e sem abandonos ou taxas, inclusive com 100 ou mais pessoas. Mudar somente compras após o corte de teste não altera o CSV nem revela agregados no log
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [ ] Testes de fronteira, exclusões, grupos pequenos e ocultação do alvo passam
 
 **Tests**: integration
 **Gate**: full
@@ -238,10 +241,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] `n_tipos_titulo_12m`, as 5 participações (soma 1 quando há compra), `n_dias_saida_12m`, `valor_saidas_12m` e `prop_homebroker_12m` batem com os valores à mão
+- [ ] `n_tipos_titulo_12m`, as 5 participações, `n_dias_saida_12m`, `valor_saidas_12m` e `prop_homebroker_12m` batem com os valores à mão. Participações em [0, 1] somam 1 apenas com montante positivo
+- [ ] Compras em duas famílias de 100 e −20 ou de 100 e −100 dão participações 1 e 0 e totais líquidos 80 e 0. Só zero ou só negativas dão cinco zeros. Confirmar que essas compras contam na frequência e no alvo
 - [ ] Operações `D` não contam como saída; `R` conta
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [ ] Passam os testes de composição, sinais, canal e saídas
 
 **Tests**: integration
 **Gate**: full
@@ -262,8 +266,8 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Título comprado em J_17 com vencimento dentro de (corte, fim do alvo] entra; vencimento um dia depois do fim do alvo não entra
-- [ ] Compra feita 18 meses antes do corte não entra (fora de J_17)
+- [ ] Título comprado em J_m com vencimento dentro de (corte, fim do alvo] entra; vencimento um dia depois do fim do alvo não entra
+- [ ] Compra anterior ao início de J_m fica fora; conferir as fronteiras de m = 17 no padrão e m = 16 no recuado, mantendo m igual em todos os cortes
 - [ ] Saída maior que a compra no mesmo (título, vencimento) contribui 0
 - [ ] Gate check passes: `uv run pytest -q`
 - [ ] Test count: anteriores + 3 novos pass
@@ -315,8 +319,10 @@ T2, T3, T11 → T12 → T13 → T14
 - [ ] `base_modelo` com uma linha por (corte, código), as 21 colunas de `FEATURES`, `papel` e `alvo`, sem colunas da auditoria
 - [ ] `checar_colunas` levanta `LeakageError` para cada uma das 10 colunas proibidas e aceita `FEATURES`
 - [ ] `python -m projeto_a variaveis` duas vezes no fixture dá tabelas idênticas; sem carga prévia, sai com código 1 e a instrução
+- [ ] A base guarda carga efetiva, cobertura, cortes, m, código de compra, FEATURES e as versões da carga e da base. Alterar SQL de tipagem ou remover `versao_carga` exige `carregar` antes de escrever. Falha no meio da construção deixa `base` ausente
+- [ ] `exigir_base_atual` pede `variaveis` após alteração de `sql/120_*.sql` com os mesmos nomes de colunas. Alterar apenas o README é permitido. Uma base antiga com calendário incompatível é recusada mesmo após uma tentativa de reconstrução sem escrita
 - [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Test count: anteriores + 4 novos pass
+- [ ] Test count: cobrir montagem, colunas proibidas, repetição, proveniência e falhas antes/depois da invalidação dos metadados
 
 **Tests**: integration
 **Gate**: build
@@ -355,7 +361,7 @@ T2, T3, T11 → T12 → T13 → T14
 **Where**: `sql/150_canal_predominante.sql`, `sql/160_coorte_km.sql`, `src/projeto_a/hipoteses.py`, `src/projeto_a/__main__.py` (modify), `tests/integration/test_hipoteses.py`
 **Depends on**: T2, T3, T11
 **Reuses**: `two_proportion_test`, `tabela_km`, `logrank`
-**Requirement**: HIP-01, HIP-03, HIP-04
+**Requirement**: HIP-01, HIP-03, HIP-04, HIP-05, HIP-06
 
 **Tools**:
 - MCP: NONE
@@ -363,11 +369,13 @@ T2, T3, T11 → T12 → T13 → T14
 
 **Done when**:
 - [ ] Canal predominante: 3 `H` e 1 `S` → `homebroker`; 2 e 2 → `misto`
-- [ ] `hipotese_canal.csv` com uma linha por corte de treino e `principal` verdadeiro só em 2025-05-31
-- [ ] Coorte: investidor com adesão em 2022 fica fora; duas compras no dia da primeira e nada depois → censura em 2025-11-30
-- [ ] `km_sobrevivencia.csv` e `km_logrank.csv` com as colunas da spec
+- [ ] `hipotese_canal.csv` com uma linha por corte de treino e `principal` verdadeiro só no último treino: 2025-05-31 no padrão e 2025-04-30 no calendário recuado
+- [ ] Coorte: adesão anterior à cobertura fica fora; duas compras no dia da primeira e nenhuma posterior até a validação → censura no corte de validação
+- [ ] Executar `variaveis` e `hipoteses` com teste em 2026-04-30: entrada na coorte termina em 2025-04-30, censura em 2025-10-31, compra em novembro de 2025 é ignorada e nenhum SQL mantém essas datas fixas
+- [ ] Com um canal de 99 e o outro de 100, suprimir a primeira taxa e todas as comparações. Com 100 em cada, publicar o teste. Inverter os canais e testar também n = 0
+- [ ] Em `km_sobrevivencia.csv`, grupos raros somando 99 formam `outros` suprimido e não participam do log-rank. Somando 100, entram nos dois CSVs. Com zero ou um grupo elegível, publicar a contagem e deixar vazios estatística, graus de liberdade e p
 - [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Test count: anteriores + 4 novos pass
+- [ ] Test count: cobrir calendários padrão e recuado, fronteiras de entrada/evento/censura e os CSVs da spec
 
 **Tests**: integration
 **Gate**: build
@@ -375,12 +383,34 @@ T2, T3, T11 → T12 → T13 → T14
 
 ---
 
-### T13: Notebooks de exploração e Kaplan-Meier
+### T13: Execução com dados reais
 
-**What**: Narrativa curta lendo os CSVs e agregados do banco.
-**Where**: `notebooks/01_exploracao.ipynb`, `notebooks/02_kaplan_meier.ipynb`
+**What**: Atualizar a carga com as checagens da T4, depois executar `variaveis` e `hipoteses`. Versionar os quatro CSVs agregados antes de executar os notebooks.
+**Where**: `reports/qualidade_carga.csv`, `reports/populacao_cortes.csv`, `reports/hipotese_canal.csv`, `reports/km_sobrevivencia.csv`, `reports/km_logrank.csv`, `.specs/STATE.md`
 **Depends on**: T12
-**Reuses**: CSVs de `reports/`
+**Reuses**: ZIPs e manifesto verificados da feature 01
+**Requirement**: ALV-03, HIP-03, HIP-05, HIP-06 (com dados reais)
+
+**Tools**:
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+- [ ] Refazer `carregar` após a mudança de `qualidade.py`. Gerar os quatro CSVs com dados reais e registrar tempos no log
+- [ ] Handoff contém somente taxas publicáveis de treino e validação. Conferir supressões e ausência de qualquer agregado do alvo de teste em CSVs, log e Handoff
+
+**Tests**: none
+**Gate**: build
+**Commit**: `chore(reports): add population and training analyses before notebooks`
+
+---
+
+### T14: Notebooks de exploração e Kaplan-Meier
+
+**What**: Escrever a narrativa curta a partir dos relatórios publicados na T13.
+**Where**: `notebooks/01_exploracao.ipynb`, `notebooks/02_kaplan_meier.ipynb`
+**Depends on**: T13
+**Reuses**: CSVs reais da T13
 **Requirement**: HIP-07
 
 **Tools**:
@@ -388,34 +418,12 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Os dois notebooks rodam do início ao fim com `jupyter nbconvert --execute`
-- [ ] Nenhuma célula imprime linha em nível de investidor
+- [ ] Os dois notebooks rodam do início ao fim com `uv run jupyter nbconvert --to notebook --execute` lendo apenas os CSVs reais
+- [ ] Revisar as saídas. Nenhuma linha individual, taxa pendente ou reconstrução de grupo suprimido. A exploração usa apenas treino
 
 **Tests**: none
 **Gate**: build
 **Commit**: `docs(notebooks): add exploration and Kaplan-Meier narrative`
-
----
-
-### T14: Execução com dados reais
-
-**What**: Rodar `variaveis` e `hipoteses` sobre a carga real e versionar os CSVs agregados.
-**Where**: `reports/populacao_cortes.csv`, `reports/hipotese_canal.csv`, `reports/km_sobrevivencia.csv`, `reports/km_logrank.csv`
-**Depends on**: T13
-**Reuses**: —
-**Requirement**: ALV-03, HIP-03, HIP-05 (com dados reais)
-
-**Tools**:
-- MCP: NONE
-- Skill: NONE
-
-**Done when**:
-- [ ] Os 4 CSVs gerados com dados reais e tempos registrados no log
-- [ ] Taxa de abandono por corte e a dos códigos sem cadastro anotadas no Handoff, para a feature 03
-
-**Tests**: none
-**Gate**: build
-**Commit**: `chore(reports): add population, channel test and survival results`
 
 ---
 
@@ -456,8 +464,8 @@ Phase 4 (Sequential):
 | T10: base_modelo + comando | 1 SQL + módulo + comando | ⚠️ OK (montagem final) |
 | T11: vazamento | 1 arquivo de teste | ✅ Granular |
 | T12: hipoteses | 2 SQL + 1 módulo + comando | ⚠️ OK (um comando) |
-| T13: notebooks | 2 notebooks | ⚠️ OK (narrativa) |
-| T14: dados reais | Execução | ✅ Granular |
+| T13: dados reais | Execução | ✅ Granular |
+| T14: notebooks | 2 notebooks | ⚠️ OK (narrativa) |
 
 ## Diagram-Definition Cross-Check
 
@@ -496,8 +504,8 @@ T1, T2 e T3 não dependem entre si: `[P]` válido.
 | T10 | SQL + CLI | integration | integration | ✅ OK |
 | T11 | Vazamento | integration | integration | ✅ OK |
 | T12 | Hipóteses + CLI | integration | integration | ✅ OK |
-| T13 | Notebooks | none | none | ✅ OK |
-| T14 | Nenhum código | — | none | ✅ OK |
+| T13 | Nenhum código | — | none | ✅ OK |
+| T14 | Notebooks | none | none | ✅ OK |
 
 ## Tools per task (to confirm before Execute)
 

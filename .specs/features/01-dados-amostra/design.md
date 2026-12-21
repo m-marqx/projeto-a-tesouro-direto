@@ -15,9 +15,11 @@ graph TD
     B --> C[data/raw/*.zip + manifest.json]
     C -->|zipfile, sem extrair| D[db.copiar_zip: COPY FROM STDIN]
     D --> E[stg_operacoes / stg_investidores<br/>UNLOGGED, só texto]
-    E -->|sql/010, sql/011: tipar + amostra + família| F[operacoes / investidores_bruto]
-    F -->|sql/020: duplicatas + classe| G[investidores / entidades]
-    G -->|sql/03x: checagens| H[qualidade.py]
+    E -->|QUA-04 antes de inserir, SQL 010/011| F[operacoes / investidores_bruto]
+    F --> R[Reconciliar origens com o manifesto de cada base]
+    R -->|sql/020: duplicatas + classe| G[investidores / entidades]
+    R -->|sql/03x: checagens| H[qualidade.py]
+    G --> H
     H --> I[reports/qualidade_carga.csv]
     H -->|premissa violada| X[para com código ≠ 0]
 ```
@@ -53,7 +55,7 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
 - **Location**: `src/projeto_a/config.py`
 - **Interfaces**:
   - `DATASET_CADASTRO`, `DATASET_OPERACOES`, `ANOS_OPERACOES = (2023, 2024, 2025, 2026)`, `SEED = 42`, `SAL_AMOSTRA = "projeto-a"`, `PCT_PADRAO = 10`, `CODIGO_COMPRA = "C"`
-  - `RAW_DIR` e `REPORTS_DIR` (`data/raw` e `reports` por padrão; sobrescritos por `PROJETO_A_RAW_DIR` e `PROJETO_A_REPORTS_DIR`)
+  - `RAW_DIR`, `REPORTS_DIR` e `MODELS_DIR` (`data/raw`, `reports` e `models` por padrão, sobrescritos por `PROJETO_A_RAW_DIR`, `PROJETO_A_REPORTS_DIR` e `PROJETO_A_MODELS_DIR`)
   - `get_database_url() -> str`: lê `DATABASE_URL` (também de `.env`); se ausente, levanta `ConfigError` com a instrução de copiar `.env.example`
 - **Dependencies**: biblioteca padrão
 - **Reuses**: `get_database_url` do design do projeto-a-reclamacoes
@@ -76,8 +78,8 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
 - **Interfaces**:
   - `listar_recursos(dataset_id: str) -> list[Recurso]`: `Recurso(id, nome, formato, url, size, last_modified)`; levanta `PortalError(url, status)`
   - `selecionar(recursos: list[Recurso], base: Literal["cadastro", "operacoes"]) -> list[Recurso]`: só formato ZIP; para operações, só nomes que terminam num ano de `ANOS_OPERACOES`
-  - `baixar(recurso: Recurso, destino: Path, tentativas: int = 3) -> Path`: pula se o arquivo existe com `size` igual; grava em `<nome>.part`, confere o tamanho e renomeia
-  - `gravar_manifest(itens: list[ItemManifest], caminho: Path) -> None`: JSON ordenado por nome, com sha256
+  - `baixar(recurso: Recurso, destino: Path, anterior: ItemManifest | None = None, tentativas: int = 3) -> Path`: reutiliza só se id, URL, tamanho e `last_modified` preenchido coincidirem com a entrada anterior e tamanho/sha256 locais forem os registrados. Caso contrário grava em `<nome>.part`, confere o tamanho e substitui o destino somente após sucesso; falha preserva o arquivo anterior
+  - `gravar_manifest(itens: list[ItemManifest], caminho: Path) -> None`: JSON ordenado por nome, com sha256, substituído atomicamente após verificar todos os recursos; sem mudança de conteúdo ou versão, o manifest é idêntico
 - **Dependencies**: `urllib.request`, `json`, `hashlib`
 - **Reuses**: padrão `.part` do projeto-a-reclamacoes
 
@@ -88,16 +90,34 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
 - **Interfaces**:
   - `criar_engine(url: str | None = None) -> Engine`
   - `executar_sql(conn: Connection, arquivo: str, params: Mapping[str, object] | None = None) -> None`: lê `sql/<arquivo>` e executa com parâmetros nomeados
-  - `copiar_zip(raw_conn, caminho_zip: Path, tabela: str, colunas_esperadas: list[str]) -> int`: abre o único CSV do ZIP, confere o cabeçalho (linha 1, decodificada em UTF-8 estrita) e envia os bytes por `cursor.copy("COPY <tabela> FROM STDIN (FORMAT csv, DELIMITER ';', HEADER true, ENCODING 'UTF8')")` em blocos de 1 MiB; devolve as linhas copiadas
+  - `copiar_zip(raw_conn, caminho_zip: Path, tabela: str, colunas_esperadas: list[str]) -> int` abre o único CSV, decodifica a primeira linha em UTF-8 estrita, retira apenas o terminador de linha e compara a lista ordenada antes de enviar os bytes. Reabre o membro ou repõe a primeira linha no fluxo para `COPY ... FROM STDIN (FORMAT csv, DELIMITER ';', HEADER true, ENCODING 'UTF8')` em blocos de 1 MiB. Usa a conexão da transação do arquivo e devolve as linhas copiadas.
 - **Dependencies**: SQLAlchemy, psycopg 3, `zipfile`
 - **Reuses**: —
+
+### Cabeçalhos de origem
+
+Primeiras linhas conferidas nos ZIPs de 2026 do Tesouro Transparente em 21/12/2026. Usar as listas resultantes de `split(";")` como constantes em `db.py`. O gerador sintético usa esses nomes e a staging mantém a mesma ordem.
+
+[Investidores](https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/5a3a3d17-8ecd-4d8d-9ad5-3d16be6010bd)
+
+```csv
+Codigo do Investidor;Data de Adesao;Estado Civil;Genero;Profissao;Idade;UF do Investidor;Cidade do Investidor;Pais do Investidor;Situacao da Conta;Operou 12 Meses
+```
+
+[Operações](https://www.tesourotransparente.gov.br/ckan/dataset/78739a33-4d2f-4e35-88fd-65f1ccbe81c4/resource/d19f4f5f-f3b2-4381-9571-4d2a13c0ae87)
+
+```csv
+Codigo do Investidor;Data da Operacao;Tipo Titulo;Vencimento do Titulo;Quantidade;Valor do Titulo;Valor da Operacao;Tipo da Operacao;Canal da Operacao
+```
 
 ### carga
 
 - **Purpose**: Orquestrar o comando `carregar`.
 - **Location**: `src/projeto_a/carga.py`
 - **Interfaces**:
-  - `carregar(pct: int = PCT_PADRAO) -> Path`: executa `001_schema.sql`; para cada ZIP do manifest, numa transação: `TRUNCATE` da staging, `copiar_zip`, `DELETE` por `arquivo_origem` e `010`/`011` com `{arquivo, pct}`; depois `020_limpar_cadastro.sql`, `ANALYZE` e as checagens; devolve o caminho do relatório
+  - `carregar(pct: int = PCT_PADRAO) -> Path` valida `pct`, manifesto, origens e hashes antes de escrever. Exigir um recurso por período de operações e de cadastro (até 2017 e cada ano de 2018 ao último ano do cadastro listado), sem lacunas ou nomes repetidos por base. Capturar `versao_carga` e executar `001_schema.sql`. Apagar e confirmar as entradas `carga` e `base`.
+  - Para cada ZIP, numa transação, limpar a staging, chamar `copiar_zip` e, para operações, `checar_familias(conn, pct)`. Só então executar `DELETE` por `arquivo_origem` e `010`/`011` com `{arquivo, pct}`. Falha faz rollback do arquivo.
+  - Após todos os ZIPs, `reconciliar_origens(conn, manifesto)` exclui em cada tabela as linhas cuja origem não pertence à lista atual daquela base. Consultar as origens presentes no banco, inclusive sem metadados anteriores. Executar `020_limpar_cadastro.sql`, `ANALYZE`, checagens e relatório sobre esse resultado. Publicar os metadados somente no sucesso e devolver o caminho do relatório.
 - **Dependencies**: `db`, `qualidade`, `config`
 - **Reuses**: carga idempotente por `arquivo_origem` (projeto-a-reclamacoes)
 
@@ -107,10 +127,11 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
 - **Location**: `src/projeto_a/qualidade.py` + `sql/031_*.sql` a `sql/036_*.sql`
 - **Interfaces**:
   - `checar_codigo_compra(conn) -> LinhaRelatorio`: levanta `ChecagemFalhou` com fração e pares
-  - `checar_cobertura_temporal(conn, fim_alvo_teste: date) -> LinhaRelatorio`
+  - `checar_cobertura_temporal(conn, fim_alvo_teste: date) -> date` retorna a data máxima validada para o relatório e `fim_cobertura` ou levanta `ChecagemFalhou`
   - `cobertura_ligacao(conn, janelas: list[tuple[date, date]]) -> list[LinhaRelatorio]`
-  - `checar_familias(conn) -> LinhaRelatorio`, `fracao_selic_preco_zero(conn) -> LinhaRelatorio`
-  - `gravar_relatorio(linhas: list[LinhaRelatorio], caminho: Path) -> None`: CSV `checagem, chave, valor, detalhe`
+  - `checar_familias(conn, pct: int) -> LinhaRelatorio`: `sql/035_familias.sql` consulta a staging com o filtro da amostra e `familia_titulo(tipo_titulo) IS NULL`, antes de qualquer escrita na tabela tipada; levanta `ChecagemFalhou` listando os nomes
+  - `fracao_selic_preco_zero(conn) -> LinhaRelatorio`
+  - `gravar_relatorio(linhas: list[LinhaRelatorio], caminho: Path) -> None` grava `checagem, chave, valor, detalhe` em ordem fixa. Aplica AD-008 às métricas por grupo de investidores. O tempo vai para o log e, na feature 04, para `tempos.csv`.
 - **Dependencies**: `db`; as janelas de histórico vêm de `cortes.py` (feature 02). Até lá, a T11 usa a tabela de AD-004 como constante e a feature 02 troca pela função
 - **Reuses**: —
 
@@ -128,6 +149,10 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
 
 ```sql
 -- sql/001_schema.sql (idempotente)
+CREATE TABLE IF NOT EXISTS metadados_pipeline (
+  etapa text PRIMARY KEY CHECK (etapa IN ('carga', 'base')),
+  conteudo jsonb NOT NULL);
+
 CREATE UNLOGGED TABLE IF NOT EXISTS stg_operacoes (
   codigo_investidor text, data_operacao text, tipo_titulo text, vencimento_titulo text,
   quantidade text, valor_titulo text, valor_operacao text, tipo_operacao text, canal_operacao text);
@@ -165,7 +190,13 @@ LANGUAGE sql IMMUTABLE AS $$
 $$;
 ```
 
-**Família do título** (em `sql/010_tipar_operacoes.sql`, por `CASE` sobre `lower(tipo_titulo)`): contém `selic` → `selic`; `prefixado` → `prefixado`; `ipca` → `ipca`; `ntn-b1`, `renda` ou `educa` → `ntnb1`; `igp` → `outros`; senão `NULL`, e a QUA-04 para a carga.
+**Família do título**: função SQL única `familia_titulo(nome text) RETURNS text`, `IMMUTABLE`, definida em `sql/001_schema.sql`. Por `CASE` sobre `lower(nome)`: contém `selic` → `selic`; `prefixado` → `prefixado`; `ipca` → `ipca`; `ntn-b1`, `renda` ou `educa` → `ntnb1`; `igp` → `outros`; senão `NULL`. Tanto a QUA-04 na staging quanto `010_tipar_operacoes.sql` usam essa função. A checagem acontece antes do `DELETE`/`INSERT`, mantendo a restrição `NOT NULL` da tabela final.
+
+**Proveniência** — `metadados_pipeline['carga']` guarda o manifesto efetivamente carregado, `pct`, sal, `inicio_cobertura = date(min(ANOS_OPERACOES), 1, 1)`, `fim_cobertura = max(data_operacao)` validado por QUA-02 e `versao_carga`. Não inferir o início pela primeira operação amostrada. Invalidar em transação confirmada antes das mudanças. Nenhuma tentativa parcial devolve validade à carga ou à base.
+
+**Versões por etapa** — `src/projeto_a/versoes.py` expõe `versao_etapa(etapa: str) -> str` e `exigir_versao(etapa, registrada)` com os conjuntos de arquivos de AD-010. Capturar a versão no início e confirmar que continua igual antes de publicar. Versão ausente ou divergente exige repetir a etapa que produziu os dados.
+
+**Grupos pequenos** — `src/projeto_a/privacidade.py` centraliza `MIN_GRUPO = 100` e `suprimir_grupo(n_investidores: int) -> bool`. Calcular primeiro, suprimir na saída. Na cobertura de ligação usar o número de investidores distintos no denominador. Para grupos pequenos, manter a identificação e marcar o valor como suprimido. Checagens técnicas por arquivo, título e par de preços continuam disponíveis.
 
 **Relationships**: `operacoes.codigo_investidor` liga com `investidores.codigo_investidor` (1 para N: uma linha por instituição) e com `entidades` (1 para 1). Não há chave estrangeira: códigos sem cadastro existem e são medidos (QUA-03).
 
@@ -178,9 +209,10 @@ $$;
 | `DATABASE_URL` ausente | `ConfigError` antes de qualquer trabalho | Mensagem de uma linha com a instrução do `.env.example`; código 1 |
 | API do CKAN fora do ar ou `success = false` | `PortalError(url, status)`; arquivos existentes intactos | Código 1 com URL e status |
 | Tamanho baixado ≠ `size` | Apaga o `.part` e repete até 3 vezes | Depois da terceira falha, código 1 com o nome do recurso |
-| Cabeçalho inesperado, ZIP sem exatamente um CSV, UTF-8 inválido | `CargaError` antes ou durante o `COPY`; a transação do arquivo faz rollback | Código 1 com o arquivo e o detalhe |
+| Cabeçalho inesperado ou fora de ordem, ZIP sem exatamente um CSV, UTF-8 inválido | `CargaError` antes ou durante o `COPY` e rollback do arquivo | Código 1 com o arquivo e o detalhe, inclusive a primeira posição divergente no cabeçalho |
 | Data ou número inválido numa linha | Linha fica fora; contagem por arquivo e coluna no relatório | Nenhum; o número aparece no relatório |
-| Premissa violada (QUA-01, QUA-02, QUA-04) | `ChecagemFalhou`; os dados carregados ficam para diagnóstico | Código 1 com a fração, a data ou os nomes |
+| Título desconhecido (QUA-04) | `ChecagemFalhou` na staging, antes do `DELETE`/`INSERT`; rollback do arquivo | Código 1 com arquivo e nomes; versão anterior daquele arquivo preservada |
+| Premissa violada ao fim (QUA-01, QUA-02) | `ChecagemFalhou`; dados ficam para diagnóstico, sem metadados de carga válida | Código 1 com a fração ou a data; etapas seguintes exigem refazer a carga |
 
 ---
 
@@ -188,9 +220,9 @@ $$;
 
 | Concern | Location (file:line) | Impact | Mitigation |
 | ------- | -------------------- | ------ | ---------- |
-| O portal responde 206 a `Range`, mas envia o arquivo inteiro | Portal (conferido em 2026-12-20) | Retomada impossível; download interrompido recomeça do zero | Download inteiro, checagem de tamanho, 3 tentativas, pular o que já está certo |
+| O portal responde 206 a `Range`, mas envia o arquivo inteiro | Portal (conferido em 2026-12-20) | Retomada impossível; download interrompido recomeça do zero | Download inteiro, checagem de tamanho, 3 tentativas; reutilização condicionada à versão e ao sha256 local |
 | O texto dos metadados contradiz os dados sobre o código de compra | Metadados das operações, seção "Operações no Tesouro Direto" | Alvo e variáveis invertidos | AD-005 + QUA-01 a cada carga |
-| Nomes de título mudam entre anos ("NTN-B1" em 2023) | Arquivos de operações | Família errada ou nula | `CASE` por padrão + QUA-04 para a carga |
+| Nomes de título mudam entre anos ("NTN-B1" em 2023) | Arquivos de operações | Família errada ou nula | Função SQL única + QUA-04 na staging antes de inserir |
 | O cadastro de 2021 e o GZ completo têm `last_modified` 2026-05-03; os demais, 2026-12-05 | API do CKAN | Campos de situação diferentes entre anos | Esses campos não entram no modelo (AD-006); o manifest registra as datas |
 | Volume: cerca de 1 GB de CSV por ano de operações | `carga.py` | Carga lenta | Staging `UNLOGGED`, `TRUNCATE` por arquivo, filtro da amostra no `INSERT ... SELECT`, `ANALYZE` ao fim |
 | Testes de integração precisam de um PostgreSQL | CI e máquina local | Testes não rodam sem banco | Serviço `postgres:17` no CI; localmente o PostgreSQL 17 nativo com schema temporário por sessão |
@@ -204,5 +236,5 @@ $$;
 | Como enviar o CSV ao banco | `cursor.copy(...)` do psycopg 3 com `copy.write(bytes)` em blocos, lendo o membro do ZIP | Sem extrair ~1 GB para o disco; API conferida no Context7 (`/psycopg/psycopg`, "Copy block-by-block with Copy.write()") |
 | Hash da amostra | `md5` com sal, primeiros 8 dígitos hex | Estável entre versões; o `hashtext` do PostgreSQL não garante isso |
 | Cliente HTTP | `urllib.request` | Um GET de JSON e downloads em blocos não justificam dependência nova |
-| Família do título | `CASE` em SQL, sem cópia em Python | Uma única implementação, testada na integração |
+| Família do título | `familia_titulo` em SQL, usada pela validação e pela tipagem | Uma única implementação, testada na integração |
 | Código do investidor | `text` | Metadados: "campo de texto, 10 posições" |

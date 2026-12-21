@@ -38,8 +38,8 @@
   | 2026-05-31 | teste | (2025-05-31, 2026-05-31] | (2026-05-31, 2026-11-30] |
 
 - **Reason**: O PRD fixa o corte de teste em 31/05/2026 e exige que os alvos do treino terminem até o corte de validação e que o alvo da validação termine no corte de teste. Aritmética de mês do PostgreSQL erra fins de mês (`2024-11-30 + 6 meses = 2025-05-30`), então as datas são calculadas em Python e passadas prontas ao SQL.
-- **Trade-off**: Se a base de operações não chegar a 30/11/2026, todos os cortes recuam um mês (premissa do PRD). A mudança é feita numa constante.
-- **Scope**: features 02, 03, 05
+- **Trade-off**: Se a base de operações não chegar ao fim do alvo de teste, o recuo de um mês muda `CORTE_TESTE` e todas as datas derivadas, inclusive teste principal por canal, entrada/censura do Kaplan-Meier e estabilidade. O histórico de vencimentos usa o maior m entre 12 e 17 coberto em todos os cortes: com início em 2023-01-01, m = 17 no padrão e 16 no recuo para teste em 2026-04-30. O mesmo m vale para todos os cortes; sem 12 meses completos, a construção para antes de escrever. O início de cobertura vem dos anos completos carregados, não da primeira operação observada na amostra. A carga registra também `fim_cobertura`, a data máxima validada em QUA-02. Revalidar ambos os limites antes de cada construção. Mesmo uma carga aprovada para abril pode não cobrir o alvo de maio.
+- **Scope**: features 01, 02, 03, 05
 - **Date**: 2026-12-20
 - **Status**: active
 
@@ -67,13 +67,14 @@
 ### AD-007
 - **Decision**: A amostra é definida por `bucket(codigo) = int(md5("projeto-a:" + codigo).hexdigest()[:8], 16) % 10000`. Um código entra quando `bucket < 100 × pct`, com `pct = 10` por padrão. A função SQL equivalente tem teste de paridade com a função Python. Modelagem e análises usam só códigos da amostra que existem no cadastro e são pessoas físicas, isto é, sem linha com adesão em 1900 (pessoa jurídica, segundo os metadados) e sem gênero `N` (instituição de caridade, segundo os metadados).
 - **Reason**: RF02 do PRD. O `md5` é estável entre versões e máquinas, ao contrário do `hashtext` do PostgreSQL. Com limiar sobre o mesmo bucket, a amostra de 10% fica contida na de 20%.
-- **Trade-off**: Códigos sem cadastro ficam fora do modelo; a feature 02 publica a taxa de abandono deles para medir o viés.
+- **Trade-off**: Códigos sem cadastro ficam fora do modelo. A feature 02 informa a taxa por corte elegível conforme AD-008. No teste, esse agregado só é divulgado na avaliação registrada.
 - **Scope**: todas as features
 - **Date**: 2026-12-20
 - **Status**: active
 
 ### AD-008
 - **Decision**: O repositório nasce privado e só fica público na etapa 4. Nenhum dado em nível de investidor, arquivo bruto ou modelo treinado entra no git; `reports/` guarda só agregados, e grupos com menos de 100 investidores têm as métricas suprimidas. Os fixtures de teste são sintéticos, gerados por código. O README traz o aviso da ODbL (seção 4.3), e os scripts públicos cumprem a seção 4.6(b), que aceita oferecer "the method of making the alterations" em vez da base derivada.
+- **Aplicação** — Contar códigos distintos no grupo final após qualquer união de categorias. Abaixo de 100, omitir métricas do grupo em CSVs, figuras, notebooks, README, logs e Handoff. Não reconstruir resultados suprimidos. Contagens de cobertura independentes do alvo podem aparecer onde previstas. A auditoria mantém a regra mais estrita de exibir apenas identificação e indicador de supressão. Omitir comparações por canal com alguma taxa suprimida. Recontar `outros` antes do Kaplan-Meier e restringir o log-rank aos grupos elegíveis. Exemplos sintéticos de funções puras continuam válidos.
 - **Reason**: Privacidade e licença do PRD. O texto da ODbL foi conferido em 2026-12-20, e o PRD prevê o repositório público na etapa 4.
 - **Trade-off**: Quem clonar baixa cerca de 1,7 GB de ZIPs. A visibilidade precisa ser confirmada pelo usuário: no projeto-b ele escolheu público desde o início.
 - **Scope**: todas as features
@@ -88,13 +89,65 @@
 - **Date**: 2026-12-20
 - **Status**: active
 
+### AD-010
+- **Decision** — A carga reconcilia as origens e registra manifesto efetivo, pct, sal, início e fim da cobertura e `versao_carga`. A base copia essa proveniência e acrescenta cortes, janelas, FEATURES, código de compra e `versao_base`. Cada etapa valida os insumos antes de invalidar seus metadados e só os publica no sucesso. O treino preserva as versões efetivas e acrescenta `versao_modelagem`, configurações, sementes e calibradores dos três modelos, escolhido e concorrente em `models/manifest_modelos.json`. O registro guarda o contexto e referências numéricas separadas (`atol=1e-4`, `rtol=0`). Alterações nos dados, inclusive só no teste, ou em qualquer modelo avaliado exigem nova entrada explícita.
+
+  | Versão | Arquivos de cálculo incluídos | Primeira etapa a refazer |
+  | --- | --- | --- |
+  | `versao_carga` | `config.py`, `amostra.py`, `db.py`, `carga.py`, `qualidade.py`, SQL `0xx` | `carregar` |
+  | `versao_base` | `cortes.py`, `variaveis.py`, SQL `100` a `140` | `variaveis` |
+  | `versao_modelagem` | `modelos.py`, `avaliacao.py`, `treino.py`, `avaliacao_teste.py` | `treinar` |
+
+  `versoes.py` calcula para cada etapa o sha256 do conjunto acima mais `versoes.py`, `privacidade.py`, `.python-version` e `uv.lock`. Usar módulos de `src/projeto_a/` e arquivos de `sql/` com caminho relativo em ordem, separadores de caminho `/`, UTF-8 e quebras LF. Codificar a lista de pares (caminho, sha256 do conteúdo normalizado) em JSON canônico. CLI, figuras, testes, configuração de pytest, notebooks e documentação ficam fora. Os parâmetros efetivos entram no contexto pelos valores. Capturar a versão no início da etapa e conferir no fim. Comparar as versões persistidas com as locais na ordem da tabela antes de consumir cada produto. Se faltar ou divergir alguma, exigir reconstrução a partir da primeira afetada, mesmo com `--nova-avaliacao`.
+- **Reason**: Corrige a revisão de 2026-12-21: métricas iguais não identificam os dados nem todos os modelos de uma avaliação. O manifest bruto pode ser atualizado antes da carga e não prova o conteúdo do banco.
+- **Trade-off**: Manifest dos modelos local e metadados agregados adicionais no banco/registro; uma carga ou construção parcial deve ser refeita antes de continuar. Commits só de documentação não mudam a identidade, mas ficam registrados como informação da execução.
+- **Scope**: features 01 a 05
+- **Date**: 2026-12-21
+- **Status**: active
+
+## Primeira revisão das specs — 2026-12-21
+
+Os nove achados foram incorporados às specs, designs e tarefas correspondentes, a pedido do usuário. Os casos abaixo são critérios para a implementação futura; ainda não existe código do pipeline para executá-los.
+
+1. **Valores negativos** — logística usa `signed_log1p` nos cinco valores monetários e `log1p` só em contagens/dias; testes incluem −2, −1, 0, positivos e ausência (feature 03, MOD-01/T5).
+2. **Identidade da avaliação** — proveniência efetiva, amostra, calendário, versão e os três modelos; métricas com tolerância separada, registro anterior preservado na reprodução (AD-010; feature 03, AVA-01/T9).
+3. **Cobertura histórica após recuo** — J_m comum, 17 meses no padrão e 16 no recuo; falta de J_12 impede construção (feature 02, COR-03/T1/T4/T8).
+4. **Datas das hipóteses** — corte principal, entrada e censura derivam de `CORTES`; teste integrado com calendário recuado ignora eventos posteriores à censura (feature 02, HIP-03/HIP-04/T12).
+5. **Atualização de mesmo tamanho** — download verifica versão e conteúdo local contra o manifest anterior; metadados novos só acompanham bytes verificados (feature 01, ING-02/ING-04/T6).
+6. **Grade de boosting** — parâmetros recebidos são passados explicitamente e os quatro pares são conferidos por `get_params` (feature 03, MOD-01/T5).
+7. **Título desconhecido** — QUA-04 na staging, antes do `DELETE`/`INSERT`, usando a mesma função SQL da tipagem e preservando `NOT NULL` (feature 01, QUA-04/T9/T11).
+8. **Sensibilidade do alvo** — na mesma população e corte, alvos e taxas satisfazem 3m ≥ 6m ≥ 12m; compra no mês 9 produz `(1, 1, 0)` (feature 05, OPC-01/OPC-03).
+9. **Teste de vazamento no treino** — inspeção das linhas de ajuste e mutação dos alvos de validação, separando modelos-base de escolha/calibrador (feature 03, MOD-01/T6).
+
+## Segunda revisão das specs — 2026-12-21
+
+Os 13 achados foram tratados nos critérios abaixo. São verificações previstas para o pipeline futuro.
+
+| Achado | Correção e verificação |
+| --- | --- |
+| 1. Cobertura do alvo | 01 QUA-02 e 02 COR-03/T4 guardam o limite final e impedem avançar de abril para maio sem novembro completo. |
+| 2. Origens obsoletas | 01 ING-08/T12 compara o lote substituto com uma carga limpa, inclusive após interrupção. |
+| 3. Versões reais | AD-010, 01 T12, 02 T10 e 03 T8–T9 verificam a versão na origem e antes do consumo. |
+| 4. Saídas misturadas | 04 EXE-01/T2–T3 isolam a execução e protegem as saídas publicadas. O registro de AVA-01 é durável e separado. |
+| 5. Grupos pequenos | AD-008, 01 T11, 02 T5/T12, 03 T3/T10 e 04 T1/T5 cobrem supressão e os limites de 99 e 100. |
+| 6. Exposição do alvo | 02 ALV-03/T5/T13–T14 e 03 AVA-01/T10 reservam os agregados do teste à avaliação registrada. |
+| 7. Recência vencedora | 03 MOD-03/AVA-03 e 04 DOC-01 identificam o concorrente na validação e fixam três pares distintos. |
+| 8. Composição | 02 VAR-01/T7 usa apenas parcelas positivas nas participações e preserva os totais líquidos. |
+| 9. Calibração | 03 MOD-04/T10 e 04 DOC-04 registram o desvio do teste sem ajustar nele. |
+| 10. Categorias raras | 03 MOD-01/T4/T6 conta códigos distintos por categoria apenas nos treinos elegíveis. |
+| 11. Ordem dos artefatos | 02 T13 antecede os notebooks da T14. 04 T4 gera os artefatos reais antes do README, clone e publicação. |
+| 12. Atualização mensal | 05 OPC-05/06 distingue cache e lote aplicado, retoma falhas e cobre a virada de ano. |
+| 13. Sensibilidade | 05 OPC-01 a OPC-04 registra a sobreposição descritiva e confronta seis referências pré-calibração. |
+
+Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01. A T7 usa as quatro referências de bucket. A duração da carga fica fora do CSV determinístico. O teste de ponta a ponta da 04 exige manifesto sintético e verifica os hashes.
+
 ## Handoff
 
 - **Feature**: `.specs/features/01-dados-amostra` (primeira a executar)
-- **Phase / Task**: Especificação concluída para as features 01 a 05, tudo em Draft: spec, design e tasks das features 01 a 03; spec e tasks da 04; só spec da 05. Nenhuma task executada.
-- **Completed**: none
+- **Phase / Task** — Features 01 a 05 em Draft. A 04 tem design inline e sete tarefas. A 05 continua opcional, apenas com spec. Nenhuma tarefa de implementação foi executada.
+- **Completed** — Duas revisões documentais em 2026-12-21, com nove achados na primeira e treze na segunda. Os ajustes não confirmam outras premissas abertas.
 - **In-progress** (file:line): none
 - **Next step**: O usuário revisa as specs e aprova (ou corrige) as premissas marcadas com `Confirmed? = n`, a começar por AD-005, AD-006, AD-008 e as quatro questões em aberto do PRD. Depois, executar `01-dados-amostra/tasks.md` a partir da T1 com a skill tlc-spec-driven (janela de execução a partir de 2026-12-27).
 - **Blockers**: Nenhum. Pendências: (1) a cobertura da base de operações até 2026-11-30 não foi conferida; a carga confere (QUA-02). (2) APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
-- **Uncommitted files**: none
+- **Uncommitted files** — `.specs/STATE.md` e specs, designs e tarefas das features 01–05, incluindo as mudanças da revisão anterior.
 - **Branch**: main

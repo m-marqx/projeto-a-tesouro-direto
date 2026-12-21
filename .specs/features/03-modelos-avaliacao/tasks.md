@@ -20,8 +20,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 | Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
 | ---------- | ------------------ | -------------------- | ---------------- | ----------- |
 | Métricas e auditoria (`avaliacao`) | unit | Casos conhecidos da spec com 4 casas; todos os edge cases | `tests/unit/test_avaliacao*.py` | `uv run pytest -m "not integration" -q` |
-| Modelos e escolha (`modelos`) | unit (dados sintéticos em memória) | Cada pipeline ajusta e prevê; regra de escolha nos limites; impressão | `tests/unit/test_modelos.py` | `uv run pytest -m "not integration" -q` |
-| Treino e estabilidade (`treino.treinar`, `treino.estabilidade`) | unit (DataFrame sintético com sinal plantado) | MOD-01 a MOD-04, MOD-06, EST-01 | `tests/unit/test_treino.py` | `uv run pytest -m "not integration" -q` |
+| Modelos e escolha (`modelos`) | unit (dados sintéticos em memória) | Valores monetários negativos; quatro pares de parâmetros; regra de escolha nos limites; identidade do contexto completo | `tests/unit/test_modelos.py` | `uv run pytest -m "not integration" -q` |
+| Treino e estabilidade (`treino.treinar`, `treino.estabilidade`) | unit (DataFrame sintético com sinal plantado) | MOD-01 a MOD-04, MOD-06, EST-01; inspeção das linhas de ajuste e mutação dos alvos de validação | `tests/unit/test_treino.py` | `uv run pytest -m "not integration" -q` |
 | Cascas com banco e CLI (`rodar_treino`, `rodar_avaliacao`, `__main__`) | integration (cenário volumoso do gerador sintético) | Arquivos gerados, registro, códigos de saída | `tests/integration/test_treinar.py`, `tests/integration/test_avaliar_teste.py` | `uv run pytest -m integration -q` |
 | Notebook de resultados | none | — | `notebooks/03_resultados.ipynb` | `uv run jupyter nbconvert --to notebook --execute <nb> --output <nb>` |
 
@@ -50,7 +50,7 @@ Pré-requisito: feature 02 concluída (`base_modelo`, `auditoria_cortes`, `ler_b
 
 ```
 ┌→ T1 [P] → T2 → T3      (avaliacao.py)
-└→ T4 [P] → T5           (config.py, modelos.py)
+└→ T4 [P] → T5           (modelos.py)
 ```
 
 ### Phase 2: Treino (Sequential)
@@ -152,10 +152,10 @@ T11 → T12
 
 ---
 
-### T4: Diretório de modelos, categorias raras e recência [P]
+### T4: Categorias raras e recência [P]
 
-**What**: `config.MODELS_DIR`, `RareGrouper` e `Recencia`.
-**Where**: `src/projeto_a/config.py` (modify), `src/projeto_a/modelos.py`, `tests/unit/test_modelos.py`
+**What**: `RareGrouper` por código distinto e `Recencia`. Reutilizar `config.MODELS_DIR` da feature 01.
+**Where**: `src/projeto_a/modelos.py`, `tests/unit/test_modelos.py`
 **Depends on**: None (feature 02 concluída)
 **Reuses**: padrão de `PROJETO_A_*_DIR` da feature 01
 **Requirement**: MOD-01
@@ -166,10 +166,11 @@ T11 → T12
 
 **Done when**:
 - [ ] `PROJETO_A_MODELS_DIR` muda `MODELS_DIR`
-- [ ] `RareGrouper` com 300 profissões: no máximo 252 categorias (250 + `outras` + `ignorada`); vazio vira `ignorada`; profissão nova no `transform` vira `outras`; o tipo é o mesmo no treino e na previsão
+- [ ] `RareGrouper` com 300 profissões retém até 250 por frequência de códigos distintos e nome. Vazio vira `ignorada`, inédita vira `outras`. Tipo fixo com até 252 categorias no treino e na previsão
+- [ ] Uma profissão com 34 códigos repetidos nos três cortes (102 linhas) e outra com 99 códigos viram `outras`. Com 100 distintos uma categoria dentro das 250 permanece. Repetir para UF e conferir que nenhum identificador fica salvo
 - [ ] `Recencia`: probabilidade não decrescente nos dias; `decision_function` devolve os dias; tem `classes_`
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 5 novos pass
+- [ ] Passam os testes de categorias, contagem distinta, diretório e recência
 
 **Tests**: unit
 **Gate**: quick
@@ -179,7 +180,7 @@ T11 → T12
 
 ### T5: Pipelines e regra de escolha
 
-**What**: `build_logreg`, `build_hgb`, `CANDIDATOS`, `selecionar`, `ranking` e `impressao`.
+**What**: `signed_log1p`, `build_logreg`, `build_hgb`, `CANDIDATOS`, `selecionar`, `ranking` e `impressao(contexto)`.
 **Where**: `src/projeto_a/modelos.py` (modify), `tests/unit/test_modelos.py` (modify)
 **Depends on**: T4
 **Reuses**: interfaces do projeto-a-reclamacoes
@@ -190,12 +191,16 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Os dois pipelines ajustam e preveem em [0, 1] com `dias_desde_adesao` vazio, `uf` vazia e uma profissão nova
+- [ ] Os dois pipelines recebem `raras__codigos` alinhados ao treino e preveem em [0, 1] sem códigos na previsão. Testar `dias_desde_adesao` e UF vazios e profissão nova
+- [ ] `signed_log1p([-2, -1, 0, 1, 2])` dá `[-log(3), -log(2), 0, log(2), log(3)]`; NaN original é preservado. A logística completa ajusta e prevê com esses valores nas cinco colunas monetárias, sem gerar infinito ou imputar negativos como ausentes
 - [ ] O boosting ajusta com 300 profissões (graças ao `RareGrouper`)
+- [ ] Para cada combinação de `learning_rate` ∈ {0,05; 0,1} e `max_leaf_nodes` ∈ {15; 31}, `get_params` do estimador confirma exatamente os valores recebidos; são quatro pares distintos
 - [ ] `selecionar`: logística 0,398 e boosting 0,400 → logística; logística 0,390 e boosting 0,400 → boosting; diferença de exatamente 0,005 → boosting
-- [ ] `impressao` igual para a mesma configuração com métricas que diferem só na 6ª casa; diferente se o PR-AUC muda na 4ª casa ou se um hiperparâmetro muda
+- [ ] Com PR-AUC de 0,398 para recência, 0,400 para logística e 0,402 para o melhor boosting, escolher recência e marcar logística como concorrente pela mesma tolerância. Verificar também vitórias de logística e boosting
+- [ ] `impressao` é estável para o mesmo contexto em ordem diferente de chaves; muda ao alterar o sha256 de um recurso só do teste, pct/sal, um corte/m, FEATURES em ordem, versão do pipeline ou parâmetros/semente/calibrador de qualquer um dos três modelos, inclusive um não escolhido
+- [ ] Conferir os três hashes de AD-010. Documentação, CLI, figuras, configuração de pytest e LF/CRLF não alteram a identidade. Alterar código de cálculo, dependências ou parâmetros efetivos muda a impressão. Métricas numéricas são comparadas separadamente na T9
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 5 novos pass
+- [ ] Test count: cobrir cada caso acima, parametrizando valores monetários, quatro configurações e campos da identidade
 
 **Tests**: unit
 **Gate**: quick
@@ -216,13 +221,14 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Base sintética com sinal na recência e num valor: 6 linhas na tabela, exatamente um `escolhido`, e logística ou boosting acima da recência
-- [ ] Nenhuma linha de validação usada no ajuste (os modelos são idênticos com a validação embaralhada)
+- [ ] A base sintética com sinal na recência e num valor gera 6 linhas, um `escolhido`, um `concorrente` diferente da recência e logística ou boosting acima da recência. Conferir n, taxa base, cortes, PR-AUC, ROC-AUC, Brier e captura a 10% antes da recalibração
+- [ ] Espionar os ajustes dos seis candidatos e dos transformadores. Somente linhas de treino chegam a `fit` e `fit_transform`. Apenas `RareGrouper` recebe os códigos como metadados, fora de `X`
+- [ ] Alterar somente os alvos da validação preserva os seis modelos-base e suas previsões em um X fixo, com a mesma semente; escolha e calibrador podem mudar. Mutação manual que concatena treino e validação antes de ajustar deve fazer o teste falhar, e é desfeita antes do commit
 - [ ] Com `needs_recalibration` forçado a verdadeiro: calibrador sigmoide ajustado na validação e `recalibrado` verdadeiro
 - [ ] `FEATURES` trocada para incluir `genero` (monkeypatch): `LeakageError` antes de qualquer ajuste
-- [ ] Duas execuções: tabelas idênticas e mesma impressão
+- [ ] Duas execuções: tabelas de validação e previsões dos modelos-base idênticas; a impressão, que depende da proveniência do banco, é conferida na T8
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 5 novos pass
+- [ ] Test count: cobrir separadamente os ajustes dos candidatos, transformadores e calibrador, além da mutação dos alvos
 
 **Tests**: unit
 **Gate**: quick
@@ -243,9 +249,10 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Linhas para 2024-11-30, 2025-05-31 e 2025-11-30 com o escolhido e a recência; para 2024-05-31, só a recência, com Brier vazio
-- [ ] `cortes_de_treino` de 2025-05-31 lista só 2024-05-31 e 2024-11-30
-- [ ] Base com o sinal invertido em 2025-05-31: a queda de PR-AUC aparece só nesse corte
+- [ ] Linhas para todos os cortes até a validação. Primeiro treino só recência sem Brier. Demais com escolhido e recência sem duplicar `(corte, modelo)`. Testar recência vencedora e os dois calendários
+- [ ] No calendário padrão, `cortes_de_treino` de 2025-05-31 lista só 2024-05-31 e 2024-11-30; no recuado, as três datas vêm dos respectivos cortes de `CORTES`
+- [ ] Conferir em cada ajuste de janela que as categorias aprendidas usam apenas códigos dos treinos anteriores
+- [ ] Base com o sinal invertido no terceiro corte de treino: a queda de PR-AUC aparece nesse corte, identificado pelo calendário
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
 - [ ] Test count: anteriores + 3 novos pass
 
@@ -269,10 +276,12 @@ T11 → T12
 
 **Done when**:
 - [ ] Cenário volumoso: 3.000 investidores sintéticos, todos com código dentro da amostra de 10% (`na_amostra(codigo, 10)`), de 2023-01 a 2026-11, com abandono ligado à recência e pelo menos 2 famílias de primeiro título com 100 ou mais investidores com adesão a partir de 2023 (coorte do Kaplan-Meier); passa por `carregar` e `variaveis`
-- [ ] `treinar` grava os modelos em `PROJETO_A_MODELS_DIR`, `validacao.csv` com a impressão e `estabilidade.csv`
+- [ ] `treinar` grava modelos e `manifest_modelos.json` em `PROJETO_A_MODELS_DIR`, `validacao.csv` com a impressão da avaliação e `estabilidade.csv`; contexto vem dos metadados da base e contém os três modelos
+- [ ] Alterar só o manifesto bruto não muda a proveniência dos modelos. Ausência de metadados ou calendário incompatível impede o treino antes do ajuste
+- [ ] Mudar SQL de tipagem após a carga exige `carregar`. Mudar `sql/120_*.sql` após a construção exige `variaveis` mesmo com as mesmas colunas. Após reconstrução os hashes efetivos mudam. Alterar só README não exige reconstrução
 - [ ] Duas execuções dão `validacao.csv` idêntico; sem `base_modelo`, código 1 com a instrução
 - [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [ ] Test count: cobrir artefatos, proveniência efetiva, repetição e recusa de base/metadados inválidos
 
 **Tests**: integration
 **Gate**: build
@@ -282,7 +291,7 @@ T11 → T12
 
 ### T9: Registro e métricas do teste
 
-**What**: `verificar_registro`, `rodar_avaliacao` (pontuação, `metricas_teste.csv`, `diferencas_teste.csv`) e o comando `avaliar-teste`.
+**What**: `verificar_registro`, `concluir_registro`, `rodar_avaliacao` (pontuação, `metricas_teste.csv`, `diferencas_teste.csv`) e o comando `avaliar-teste`.
 **Where**: `src/projeto_a/avaliacao_teste.py`, `src/projeto_a/__main__.py` (modify), `tests/unit/test_registro.py`, `tests/integration/test_avaliar_teste.py`
 **Depends on**: T8
 **Reuses**: `avaliacao.paired_bootstrap`, `resumir`, `diferencas`
@@ -293,12 +302,17 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Sem registro: avalia e cria a entrada; mesma impressão: avalia de novo sem mudar o registro; outra impressão: código 1 sem ler o teste; com `--nova-avaliacao`: entrada acrescentada
+- [ ] Sem registro, criar entrada durável antes de ler o teste. Mesmo contexto repete sem mudar a entrada completa. Outro contexto falha antes da leitura. `--nova-avaliacao` acrescenta entrada mesmo se o contexto for igual. As três versões são conferidas mesmo com essa opção
+- [ ] Revisão só nas operações do teste, seguida de carga/variáveis/treino, mantém escolhido e métricas de validação mas muda a identidade e bloqueia a repetição sem `--nova-avaliacao`
+- [ ] Alterar somente um modelo de comparação muda a identidade e exige nova entrada; base diferente da usada pelos modelos pede `treinar`, inclusive quando `--nova-avaliacao` foi passado
+- [ ] Mesma identidade: perturbações de até 1e-4 nas métricas de validação e de teste preservam o registro; diferença maior, chaves/contagens distintas ou ausência em outra posição gera `DivergenciaReproducao` sem sobrescrever os relatórios anteriores. Divergência na validação é detectada antes de ler o teste
 - [ ] Falha simulada depois da pontuação: a entrada existe com `sha256_metricas` vazio e a nova execução a completa
-- [ ] `metricas_teste.csv` com 3 modelos × 3 métricas e IC; `diferencas_teste.csv` com os pares escolhido − recência e escolhido − outro modelo
+- [ ] No modo adiado, a entrada persistente fica incompleta mesmo com métricas temporárias válidas. A conclusão explícita confere a impressão, preenche a entrada uma vez e preserva os bytes nas repetições
+- [ ] `metricas_teste.csv` e `diferencas_teste.csv` têm 9 linhas cada. Testar as três vitórias. Por métrica, pares logística − recência, boosting de referência − recência e boosting de referência − logística. Somente concorrente − recência marcado como principal. Nenhuma autocomparação
+- [ ] Com a base ainda antiga, trocar um SQL de carga ou de variáveis e confirmar a recusa antes de ler o teste. Trocar apenas a versão de modelagem exige `treinar`
 - [ ] Duas execuções com o mesmo modelo: CSVs idênticos
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 6 novos pass
+- [ ] Test count: cobrir cada transição, alterações isoladas de dados/modelos, limites da tolerância e retomada após falha
 
 **Tests**: unit + integration
 **Gate**: full
@@ -308,11 +322,11 @@ T11 → T12
 
 ### T10: Captura, calibração e linha do teste na estabilidade
 
-**What**: `captura.csv`, `calibracao.csv` e a linha do teste em `estabilidade.csv`, a partir da mesma pontuação.
+**What**: `captura.csv`, `calibracao.csv`, estabilidade sem duplicatas e conclusão da população de teste a partir da avaliação registrada.
 **Where**: `src/projeto_a/avaliacao_teste.py` (modify), `tests/integration/test_avaliar_teste.py` (modify)
 **Depends on**: T9
 **Reuses**: `capture_at_k`, `calibration_table`
-**Requirement**: AVA-06, AVA-07, EST-02
+**Requirement**: AVA-01, AVA-06, AVA-07, AVA-08, MOD-04, EST-02
 
 **Tools**:
 - MCP: NONE
@@ -321,9 +335,12 @@ T11 → T12
 **Done when**:
 - [ ] `captura.csv` com 3 modelos × 4 valores de k e as colunas do design
 - [ ] `calibracao.csv` com 10 bins por modelo, mais a linha `todos` com o Brier igual ao de `metricas_teste.csv`
-- [ ] `estabilidade.csv` ganha a linha do teste sem nova pontuação (os valores batem com `metricas_teste.csv`)
+- [ ] Com 999 investidores o decil de 99 fica suprimido sem taxas e os de 100 permanecem publicados. Confirmar que a supressão na exportação não modifica o cálculo interno
+- [ ] `estabilidade.csv` ganha uma linha do teste por modelo distinto entre escolhido e recência. Verificar os números contra `metricas_teste.csv` e a unicidade das chaves após repetição
+- [ ] Com máximo de 0,04 na validação e 0,08 no teste, publicar o desvio de 0,08 sem chamar ajuste. Verificar também o limite de 0,05 e a decisão positiva só na validação
+- [ ] `populacao_cortes.csv` passa de `pendente` para `avaliado` apenas no sucesso. Conferir população e sem cadastro com 99 e 100 investidores, sem alterar outros cortes. Recusa, interrupção e divergência de métricas preservam o CSV anterior
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [ ] Passam os testes de captura, calibração, publicação dos agregados e repetição da estabilidade
 
 **Tests**: integration
 **Gate**: full
@@ -359,7 +376,7 @@ T11 → T12
 ### T12: Execução real e notebook de resultados
 
 **What**: `treinar` e `avaliar-teste` nos dados reais, uma vez, e o notebook que lê os CSVs.
-**Where**: `reports/*.csv` desta feature, `reports/teste_registro.json`, `notebooks/03_resultados.ipynb`, `.specs/STATE.md` (Handoff)
+**Where**: `reports/*.csv` desta feature, `reports/populacao_cortes.csv`, `reports/teste_registro.json`, `notebooks/03_resultados.ipynb`, `.specs/STATE.md` (Handoff)
 **Depends on**: T11
 **Reuses**: —
 **Requirement**: AVA-01, AVA-03, AVA-06, EST-01, AUD-02 (com dados reais)
@@ -369,8 +386,8 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] `treinar` roda uma vez; o escolhido e a decisão de recalibração anotados no Handoff
-- [ ] `avaliar-teste` roda uma vez; `teste_registro.json` com uma entrada completa
+- [ ] `treinar` roda uma vez. Registrar no Handoff os ids de escolhido e concorrente e a decisão de recalibração antes de consultar o teste
+- [ ] `avaliar-teste` roda uma vez. Conferir registro completo, taxas permitidas de população e desvios observados para o README
 - [ ] O notebook roda do início ao fim lendo só `reports/*.csv`
 - [ ] Nenhum ajuste de modelo depois de ver o teste; se for indispensável, `--nova-avaliacao` e registro no Handoff para o README
 
@@ -407,13 +424,13 @@ Phase 4 (Sequential):
 | T1: captura e calibração | 4 funções pequenas | ⚠️ OK (coesas) |
 | T2: bootstrap | 3 funções do mesmo fluxo | ⚠️ OK (coesas) |
 | T3: auditoria | 1 função | ✅ Granular |
-| T4: raras e recência | 1 constante + 2 classes | ⚠️ OK (coesas) |
+| T4: raras e recência | 2 classes | ⚠️ OK (coesas) |
 | T5: pipelines e escolha | 2 construtores + regra | ⚠️ OK (coesos) |
 | T6: treinar | 1 função | ✅ Granular |
 | T7: estabilidade | 1 função | ✅ Granular |
 | T8: comando treinar | casca + CLI + cenário de teste | ⚠️ OK (pré-requisito dos testes de integração) |
 | T9: registro e métricas | 1 módulo novo + comando | ⚠️ OK (uma pontuação) |
-| T10: captura e calibração do teste | 3 saídas | ✅ Granular |
+| T10: captura e calibração do teste | Relatórios da mesma avaliação | ⚠️ OK (mesma pontuação) |
 | T11: auditoria e importância | 2 saídas | ✅ Granular |
 | T12: dados reais | Execução + notebook | ✅ Granular |
 

@@ -46,7 +46,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 | Pessoa jurídica e caridade | Exclui o código se alguma linha tem adesão em 1900 (PJ) ou gênero `N` (caridade) | Observações dos metadados nas colunas Data de Adesão e Gênero | n |
 | Idade `00*` | Vira `NULL` | Metadados: "apresentam erro no cadastro" | y |
 | Duplicatas no cadastro | Remove linhas iguais nas 11 colunas de origem; mantém as que diferem (outra instituição) | Metadados: uma linha por instituição, com o mesmo código | n |
-| Codificação | UTF-8 estrita (conferida no cadastro de 2026). Falha de decodificação para a carga com o nome do arquivo | Não gravar texto corrompido | n |
+| Codificação e colunas | UTF-8 estrita e cabeçalho na ordem do design, verificada nos dois ZIPs de 2026 | `COPY` associa os campos por posição. Qualquer divergência interrompe a carga com o nome do arquivo | n |
 | Cobertura temporal | Esperada até 2026-11-30: o arquivo traz "até o mês anterior" e foi atualizado em 2026-12-05. **Não conferida**; QUA-02 confere | Premissa do PRD | n |
 | Famílias de título | Por padrão de nome, sem diferenciar maiúsculas: `selic`, `prefixado`, `ipca`, `ntnb1` (NTN-B1, RendA+, Educa+) e `outros` (IGP-M). Nome desconhecido para a carga | O arquivo de 2023 usa "NTN-B1" e "Tesouro IGPM+ com Juros Semestrais", diferente dos metadados | n |
 | Orçamento de tempo da carga | Até 20 minutos com 10% | Parte da 1 hora do RNF02 | n |
@@ -68,12 +68,12 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 **Acceptance Criteria**:
 
 1. WHEN `baixar` roda THEN system SHALL consultar `package_show` para os datasets `48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741` (cadastro) e `78739a33-4d2f-4e35-88fd-65f1ccbe81c4` (operações) e selecionar os recursos de formato ZIP: todos os anos do cadastro e os anos de operações listados em `ANOS_OPERACOES = (2023, 2024, 2025, 2026)`.
-2. WHEN um arquivo já existe em `data/raw/` com tamanho igual ao `size` da API THEN system SHALL pular o arquivo sem baixar o conteúdo.
+2. WHEN um arquivo já existe em `data/raw/` THEN system SHALL reutilizá-lo somente se houver entrada no manifest anterior, `id`, URL, `size` e `last_modified` coincidirem com a API, `last_modified` estiver preenchido e o tamanho e sha256 locais coincidirem com essa entrada. Sem essas condições SHALL baixar novamente, inclusive quando só a data de modificação mudou e o tamanho permaneceu igual.
 3. WHEN um download termina com tamanho diferente do `size` da API THEN system SHALL apagar o arquivo temporário e tentar de novo, até 3 tentativas. Na terceira falha SHALL sair com código ≠ 0, citando o nome do recurso.
-4. WHEN todos os arquivos estão presentes THEN system SHALL gravar `data/raw/manifest.json` com, por arquivo: dataset, id do recurso, nome, URL, `size`, `last_modified` e sha256.
+4. WHEN todos os arquivos estão presentes e verificados THEN system SHALL substituir atomicamente `data/raw/manifest.json` com, por arquivo: dataset, id do recurso, nome, URL, `size`, `last_modified` e sha256. Arquivos reutilizados SHALL manter os metadados verificados; uma falha SHALL preservar o manifest anterior, sem associar metadados novos a bytes antigos.
 5. WHEN a API não responde ou devolve `success = false` THEN system SHALL sair com código ≠ 0, citando a URL e o status HTTP, sem apagar arquivos já baixados.
 
-**Independent Test**: Rodar `baixar` duas vezes. A segunda não baixa nada, e o manifest é idêntico.
+**Independent Test**: Rodar `baixar` duas vezes com os mesmos metadados completos: a segunda não baixa conteúdo e o manifest é idêntico. Alterar o conteúdo e `last_modified` no servidor mantendo o tamanho: a terceira baixa de novo e registra o novo sha256. Manifest ausente, data ausente ou conteúdo local divergente também exigem download.
 
 ---
 
@@ -87,12 +87,13 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 
 1. WHEN `carregar` roda THEN system SHALL criar o schema (idempotente) e, para cada ZIP, enviar o CSV interno por `COPY ... FROM STDIN` (`FORMAT csv`, delimitador `;`, cabeçalho, UTF-8) para a staging `UNLOGGED` correspondente, sem extrair para o disco.
 2. WHEN a staging é convertida para a tabela tipada THEN system SHALL converter datas `DD/MM/YYYY` e números com vírgula decimal e manter só códigos da amostra (AMO-01). Linhas com data ou número inválido SHALL ser contadas por arquivo e coluna em `reports/qualidade_carga.csv` e não carregadas.
-3. WHEN um arquivo é carregado de novo THEN system SHALL apagar as linhas daquele `arquivo_origem` e inserir as novas na mesma transação, de modo que carregar duas vezes dá as mesmas contagens.
-4. WHEN o cabeçalho de um CSV difere das colunas esperadas THEN system SHALL parar antes de inserir, citando o arquivo e as colunas faltantes e extras.
+3. WHEN um arquivo é carregado de novo THEN system SHALL substituir as linhas do mesmo `arquivo_origem` numa transação. Após processar o lote completo, SHALL remover de `operacoes` e `investidores_bruto` as origens ausentes do respectivo conjunto do manifesto, inclusive sobras de tentativas interrompidas. A limpeza do cadastro e as checagens finais usam apenas o lote reconciliado.
+4. WHEN nomes, quantidade ou ordem das colunas diferem do cabeçalho esperado THEN system SHALL parar antes do `COPY`, citando arquivo, colunas faltantes e extras e a primeira divergência de posição, mesmo quando os conjuntos de nomes são iguais.
 5. WHEN um ZIP não tem exatamente um CSV THEN system SHALL parar, citando o arquivo.
 6. WHEN o CSV não decodifica como UTF-8 THEN system SHALL parar sem inserir nada daquele arquivo, citando o arquivo.
+7. WHEN `carregar` inicia THEN system SHALL exigir manifesto, um ZIP por origem esperada sem nomes ambíguos, todos os anos de `ANOS_OPERACOES` e os recursos anuais do cadastro, validando os sha256 antes de alterar dados. Manifesto ausente, lote incompleto ou hash divergente preserva o estado anterior. Após essa validação, SHALL invalidar e confirmar a remoção dos metadados `carga` e `base` antes de mudar dados. Somente após reconciliação e checagens SHALL gravar `metadados_pipeline['carga']` com manifesto efetivo, `pct`, sal, `inicio_cobertura`, `fim_cobertura` e `versao_carga` de AD-010. Falha durante a carga deixa os metadados inválidos.
 
-**Independent Test**: Carregar os ZIPs sintéticos duas vezes; as contagens das tabelas são iguais nas duas execuções.
+**Independent Test** — Carregar A e depois B com um ZIP renomeado e uma linha removida. Repetir B e comparar as linhas, contagens, somas e o relatório determinístico com B em banco vazio. Repetir após interromper A no meio.
 
 ---
 
@@ -141,9 +142,9 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 **Acceptance Criteria**:
 
 1. WHEN a carga termina THEN system SHALL formar os pares (`data_operacao`, `tipo_titulo`, `vencimento`) fora do Tesouro Selic que têm operações `C` e `V` e calcular a fração de pares em que o preço unitário médio de `CODIGO_COMPRA` é maior. WHEN há menos de 100 pares ou a fração é menor que 0,90 THEN system SHALL parar, citando a fração e o número de pares. Caso contrário, SHALL gravar a fração no relatório.
-2. WHEN `max(data_operacao)` é menor que o fim do alvo do corte de teste (2026-11-30) THEN system SHALL parar, citando a data máxima e a instrução de recuar os cortes (AD-004).
-3. WHEN a carga termina THEN system SHALL reportar: códigos amostrados nas operações, quantos têm linha no cadastro e o percentual, no total e entre os que compraram em cada janela de histórico da tabela de AD-004.
-4. WHEN algum `tipo_titulo` não casa com nenhuma família THEN system SHALL parar, listando os nomes desconhecidos.
+2. WHEN `max(data_operacao)` das operações tipadas é nulo ou menor que o fim do alvo de teste (2026-11-30 no padrão) THEN system SHALL parar, citando a data máxima e a instrução de recuar os cortes (AD-004). A partir da feature 02 o limite vem de `CORTES`. No sucesso, SHALL registrar a data máxima observada como `fim_cobertura` e 1º de janeiro do primeiro ano completo carregado como `inicio_cobertura`. A feature 02 volta a conferir os dois extremos a cada construção.
+3. WHEN a carga termina THEN system SHALL calcular códigos amostrados nas operações, quantos têm linha no cadastro e o percentual, no total e entre os compradores de cada histórico de AD-004. Publicar métricas de investidores conforme AD-008. Duração da carga vai para o log, fora de `qualidade_carga.csv`.
+4. WHEN a staging de um arquivo de operações contém, nos códigos da amostra, algum `tipo_titulo` sem família THEN system SHALL levantar `ChecagemFalhou` com o arquivo e os nomes desconhecidos antes do `DELETE` ou `INSERT` na tabela tipada. A transação SHALL preservar os dados anteriores daquele arquivo; `operacoes.familia` SHALL continuar `NOT NULL`.
 5. WHEN a carga termina THEN system SHALL reportar a fração de operações do Tesouro Selic com Valor do Título igual a zero.
 6. WHEN `tipo_operacao` está fora de {C, V, R, D} ou `canal` está fora de {S, H} THEN system SHALL contar essas linhas por arquivo no relatório e não carregá-las.
 
@@ -176,13 +177,13 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 | --------- | -------- |
 | Input validation & bounds | Cabeçalho, datas, números, domínios de código e canal, `pct` de 1 a 100 (ING-06, ING-10, AMO-05, QUA-06) |
 | Failure / partial-failure states | Arquivo temporário renomeado ao fim, 3 tentativas, uma transação por arquivo (ING-03, ING-08) |
-| Idempotency / retry / duplicate handling | Pula arquivo com tamanho certo, substitui por `arquivo_origem`, remove duplicata exata (ING-02, ING-08, LIM-01) |
+| Idempotency / retry / duplicate handling | Reutiliza versões verificadas, reconcilia as origens com o manifesto para cada base e remove duplicata exata (ING-02, ING-08, LIM-01) |
 | Auth boundaries & rate limits | N/A: o portal é público e sem autenticação, e os downloads são sequenciais |
 | Concurrency / ordering | N/A: o pipeline roda num processo, em sequência |
 | Data lifecycle / expiry | O portal revisa dados todo mês; o manifest guarda `last_modified` e sha256, e os ZIPs ficam em `data/raw/` até serem apagados à mão (ING-04) |
 | Observability | Log por etapa com contagens e `reports/qualidade_carga.csv` |
 | External-dependency failure | Portal ou API fora do ar: código ≠ 0 com a URL, sem apagar o que já existe (ING-05) |
-| State-transition integrity | N/A: não há estados de entidade; a carga é um lote determinístico |
+| State-transition integrity | Pré-validação preserva o banco. Após a invalidação, só um lote reconciliado e verificado recebe versão e cobertura válidas (ING-08, QUA-02) |
 
 ---
 
@@ -191,7 +192,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 - WHEN o mesmo código aparece em dois arquivos anuais do cadastro com linhas idênticas THEN system SHALL tratar como duplicata exata.
 - WHEN um código tem uma linha com adesão em 1900 e outra normal THEN system SHALL classificar como `pj`.
 - WHEN o Valor da Operação é zero ou negativo THEN system SHALL manter a linha e contar no relatório.
-- WHEN a API lista anos fora de `ANOS_OPERACOES` (por exemplo, 2027) THEN system SHALL ignorá-los.
+- WHEN o portal lista operações fora de `ANOS_OPERACOES` (por exemplo, 2027) THEN o experimento histórico SHALL ignorá-las. A atualização mensal tem calendário próprio (OPC-05).
 - WHEN o disco enche durante o download THEN system SHALL apagar o temporário e sair com código ≠ 0.
 - WHEN uma linha do CSV vem com `\r\n` THEN o valor do canal SHALL ser lido sem o `\r`.
 
@@ -208,7 +209,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 | ING-05 | P1: Download (AC5) | RF01 | Tasks | In Tasks |
 | ING-06 | P1: Carga (AC1, AC4, AC5) | RF01 | Tasks | In Tasks |
 | ING-07 | P1: Carga (AC2) | RF01 | Tasks | In Tasks |
-| ING-08 | P1: Carga (AC3) | RF01 | Tasks | In Tasks |
+| ING-08 | P1: Carga (AC3, AC7) | RF01, RNF01 | Tasks | In Tasks |
 | ING-09 | P1: Carga (AC6) | RF01 | Tasks | In Tasks |
 | ING-10 | Edge cases | RF01 | Tasks | In Tasks |
 | AMO-01 | P1: Amostra (AC1) | RF02 | Tasks | In Tasks |
@@ -238,7 +239,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 
 ## Success Criteria
 
-- [ ] Rodar `baixar` e `carregar` de novo dá o mesmo manifest e as mesmas contagens.
+- [ ] Com as mesmas fontes, `baixar` e `carregar` repetem manifesto, dados e relatório de qualidade, inclusive depois de trocar os nomes das origens. Os tempos ficam no log.
 - [ ] `reports/qualidade_carga.csv` traz cobertura da ligação, fração do teste de preço, contagens por classe e data máxima das operações.
 - [ ] `carregar` com 10% termina em até 20 minutos, com o tempo registrado.
 - [ ] CI verde.

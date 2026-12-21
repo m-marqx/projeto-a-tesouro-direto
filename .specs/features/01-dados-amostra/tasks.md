@@ -19,8 +19,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 | Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
 | ---------- | ------------------ | -------------------- | ---------------- | ----------- |
-| Lógica pura (`config`, `amostra`) | unit | Todos os ramos; 1:1 com os ACs; todo edge case listado | `tests/unit/test_*.py` | `uv run pytest -m "not integration" -q` |
-| Download (`download`) | unit (HTTP falso em `localhost`, `http.server` numa thread, porta 0) | Seleção, pulo por tamanho, 3 tentativas, falha da API, manifest | `tests/unit/test_download.py` | `uv run pytest -m "not integration" -q` |
+| Lógica pura (`config`, `amostra`, `versoes`) | unit | Todos os ramos; 1:1 com os ACs; todo edge case listado | `tests/unit/test_*.py` | `uv run pytest -m "not integration" -q` |
+| Download (`download`) | unit (HTTP falso em `localhost`, `http.server` numa thread, porta 0) | Seleção, reutilização por versão/conteúdo, atualização de mesmo tamanho, 3 tentativas, falha da API, manifest | `tests/unit/test_download.py` | `uv run pytest -m "not integration" -q` |
 | SQL e acesso a dados (`db`, `carga`, `qualidade`, `sql/*.sql`) | integration (PostgreSQL + ZIPs sintéticos gerados por `tests/fixtures/sintetico.py`) | Todos os ACs de Carga, Amostra (paridade), Cadastro e Checagens, mais edge cases e caminhos de erro | `tests/integration/test_*.py` | `uv run pytest -m integration -q` |
 | CLI (`__main__`) | unit (ajuda, comandos ainda não implementados) + integration (`baixar` com HTTP falso, `carregar` nos fixtures) | Sucesso e cada código de saída ≠ 0 | `tests/unit/test_cli.py`, `tests/integration/test_cli.py` | as duas acima |
 | Política de arquivos versionados | unit | INF-04 | `tests/unit/test_politica_arquivos.py` | `uv run pytest -m "not integration" -q` |
@@ -153,7 +153,7 @@ T12 → T13
 
 ### T4: Módulo de configuração
 
-**What**: Constantes, caminhos sobrescrevíveis por ambiente e `get_database_url()`.
+**What**: Constantes, os três diretórios sobrescrevíveis por ambiente e `get_database_url()`.
 **Where**: `src/projeto_a/config.py`, `tests/unit/test_config.py`
 **Depends on**: T3
 **Reuses**: `get_database_url` do design do projeto-a-reclamacoes
@@ -165,7 +165,7 @@ T12 → T13
 
 **Done when**:
 - [ ] Constantes do design (`SEED = 42`, `PCT_PADRAO = 10`, `CODIGO_COMPRA = "C"`, ids dos datasets, `ANOS_OPERACOES`)
-- [ ] `PROJETO_A_RAW_DIR` e `PROJETO_A_REPORTS_DIR` mudam os caminhos
+- [ ] `PROJETO_A_RAW_DIR`, `PROJETO_A_REPORTS_DIR` e `PROJETO_A_MODELS_DIR` mudam os caminhos correspondentes
 - [ ] `get_database_url()` lê o ambiente ou o `.env`; sem valor, levanta `ConfigError` com a instrução
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
 - [ ] Test count: 4 tests pass (2 do CLI + 2 da política) + 4 novos (valor do ambiente, valor do `.env`, ausente, caminhos sobrescritos)
@@ -216,12 +216,13 @@ T12 → T13
 
 **Done when**:
 - [ ] `selecionar` escolhe só ZIP; nas operações, só os anos de `ANOS_OPERACOES` (um recurso de 2022 e um de 2027 no fixture ficam de fora)
-- [ ] Arquivo existente com tamanho certo não gera requisição ao servidor falso
+- [ ] Arquivo existente com id, URL, size e last_modified iguais ao manifest anterior e tamanho/sha256 locais corretos não gera requisição de conteúdo
+- [ ] Conteúdo remoto e last_modified mudam, mas o tamanho é igual: baixa de novo e atualiza o sha256; manifest ausente, last_modified ausente ou sha256 local divergente também exigem download
 - [ ] Servidor que entrega bytes a menos duas vezes e certo na terceira: sucesso; sempre a menos: `DownloadError` depois de 3 tentativas, sem `.part` sobrando
 - [ ] API com `success = false` ou status 500: `PortalError` com URL e status; arquivos existentes intactos
-- [ ] Manifest com dataset, id, nome, url, size, last_modified e sha256, ordenado por nome
+- [ ] Manifest com dataset, id, nome, url, size, last_modified e sha256, ordenado por nome; falha na atualização preserva o manifest e o arquivo anterior sem associar metadados novos a bytes antigos
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: 12 anteriores + 6 novos pass
+- [ ] Test count: cobrir todos os cenários acima, incluindo atualização de mesmo tamanho e falha antes da substituição
 
 **Tests**: unit
 **Gate**: quick
@@ -243,10 +244,10 @@ T12 → T13
 
 **Done when**:
 - [ ] Rodar o schema duas vezes não dá erro
-- [ ] `bucket_amostra(codigo)` no SQL é igual a `amostra.bucket` para 1.000 códigos sintéticos e para os 5 códigos de referência da T5
-- [ ] O gerador produz ZIPs com o cabeçalho real das duas bases (texto exato do design), sem dado real
+- [ ] `bucket_amostra(codigo)` no SQL é igual a `amostra.bucket` para 1.000 códigos sintéticos e para os 4 códigos de referência da T5
+- [ ] O gerador produz ZIPs com os dois cabeçalhos exatos do design, sem dado real, e `manifest.json` no formato de ING-04, com sha256 dos ZIPs gerados. Permite variantes sem manifesto, com ano ausente e com hash inválido
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: 18 unitários + 2 de integração pass
+- [ ] Test count: unitários anteriores + 2 de integração pass
 
 **Tests**: integration
 **Gate**: full
@@ -268,11 +269,11 @@ T12 → T13
 
 **Done when**:
 - [ ] ZIP válido: número de linhas copiadas = linhas do CSV − 1
-- [ ] Cabeçalho com coluna faltante e com coluna extra: `CargaError` citando as colunas, staging vazia
+- [ ] Cabeçalhos com falta, excesso ou troca de posição (inclusive `Valor do Titulo` e `Valor da Operacao`) causam `CargaError` antes do `COPY`, citando o arquivo, as diferenças e a primeira posição divergente. Testar os dois layouts e conferir que nada foi copiado
 - [ ] ZIP com dois CSVs e ZIP sem CSV: `CargaError`
 - [ ] CSV em Latin-1 com acento: `CargaError` e nada inserido
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 5 de integração pass
+- [ ] Testes dos dois layouts, troca de ordem, quantidade de CSVs e codificação passam
 
 **Tests**: integration
 **Gate**: full
@@ -282,11 +283,11 @@ T12 → T13
 
 ### T9: Tipagem das operações
 
-**What**: `sql/010_tipar_operacoes.sql` (datas, vírgula decimal, família, domínios, filtro da amostra, contagem de inválidos) e a carga idempotente por arquivo.
-**Where**: `sql/010_tipar_operacoes.sql`, `src/projeto_a/carga.py`, `tests/integration/test_tipar_operacoes.py`
+**What**: `sql/010_tipar_operacoes.sql` (datas, vírgula decimal, família, domínios, filtro da amostra, contagem de inválidos), função SQL `familia_titulo`, QUA-04 na staging e carga idempotente por arquivo.
+**Where**: `sql/001_schema.sql` (modify), `sql/010_tipar_operacoes.sql`, `sql/035_familias.sql`, `src/projeto_a/carga.py`, `src/projeto_a/qualidade.py`, `tests/integration/test_tipar_operacoes.py`
 **Depends on**: T8
 **Reuses**: carga por `arquivo_origem` (projeto-a-reclamacoes)
-**Requirement**: ING-07, ING-08, ING-10, QUA-06
+**Requirement**: ING-07, ING-08, ING-10, QUA-04, QUA-06
 
 **Tools**:
 - MCP: NONE
@@ -296,11 +297,12 @@ T12 → T13
 - [ ] `"13/05/2026"` vira `2026-05-13`; `"8903,20"` vira `8903.20`; linha com data `"31/02/2026"` fica fora e é contada na coluna `data_operacao`
 - [ ] Só entram códigos com `bucket_amostra(codigo) < 100 × pct`
 - [ ] "NTN-B1" → `ntnb1`; "Tesouro IGPM+ com Juros Semestrais" → `outros`; "Tesouro IPCA+ com Juros Semestrais" → `ipca`
+- [ ] Título desconhecido no arquivo substituto: `ChecagemFalhou` cita arquivo e nome antes do `DELETE`/`INSERT`; as operações anteriores ficam intactas, sem erro genérico de `NOT NULL`
 - [ ] Linha com `tipo_operacao = 'X'` ou canal vazio fica fora e é contada; canal `"H\r"` vira `H`
 - [ ] Valor da Operação zero ou negativo é mantido e contado
 - [ ] Carregar o mesmo arquivo duas vezes dá a mesma contagem em `operacoes`
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 6 de integração pass
+- [ ] Test count: anteriores + 7 de integração pass
 
 **Tests**: integration
 **Gate**: full
@@ -335,8 +337,8 @@ T12 → T13
 
 ### T11: Checagens e relatório de qualidade
 
-**What**: `qualidade.py` e `sql/031` a `sql/036` com QUA-01 a QUA-05 e o CSV do relatório.
-**Where**: `src/projeto_a/qualidade.py`, `sql/031_codigo_compra.sql` … `sql/036_selic_preco_zero.sql`, `tests/integration/test_qualidade.py`
+**What**: Completar `qualidade.py` e `sql/031` a `sql/036` com QUA-01 a QUA-05 e o CSV do relatório, reutilizando a QUA-04 já implementada na T9.
+**Where**: `src/projeto_a/qualidade.py`, `src/projeto_a/privacidade.py`, `sql/031_codigo_compra.sql` … `sql/036_selic_preco_zero.sql`, `tests/integration/test_qualidade.py`
 **Depends on**: T10
 **Reuses**: —
 **Requirement**: QUA-01, QUA-02, QUA-03, QUA-04, QUA-05, AMO-04
@@ -347,12 +349,12 @@ T12 → T13
 
 **Done when**:
 - [ ] Fixture com `C` mais caro em 95 de 100 pares: passa e grava 0,95; com 80 de 100: `ChecagemFalhou`; com 50 pares: `ChecagemFalhou` por poucos pares
-- [ ] Data máxima 2026-10-31 com fim do alvo de teste 2026-11-30: `ChecagemFalhou` citando 2026-10-31
-- [ ] Cobertura da ligação: fixture com 10 códigos amostrados, 8 no cadastro → 80% no total e por janela (janelas da tabela de AD-004 como constante até a feature 02)
-- [ ] Título "Tesouro Novo XYZ" → `ChecagemFalhou` listando o nome
+- [ ] Data máxima nula ou 2026-10-31 para fim do alvo de teste 2026-11-30 causa `ChecagemFalhou`. Data suficiente é devolvida pela checagem e registrada no CSV
+- [ ] Cobertura da ligação com 10 códigos amostrados e 8 ligados calcula 80% internamente. Verificar supressão no CSV com 99 códigos e publicação de 80% com 80 de 100 no total e por janela (AD-008)
+- [ ] Fluxo completo com título "Tesouro Novo XYZ" → `ChecagemFalhou` na staging listando arquivo e nome, antes de inserir
 - [ ] Relatório com `pct`, sal, códigos amostrados por base e fração de Selic com preço zero
 - [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 7 de integração pass
+- [ ] Passam os casos de preço, cobertura, supressão, títulos e relatório
 
 **Tests**: integration
 **Gate**: full
@@ -362,24 +364,28 @@ T12 → T13
 
 ### T12: Comandos `baixar` e `carregar`
 
-**What**: Ligar `download` e `carga.carregar` à CLI, com os códigos de saída do design.
-**Where**: `src/projeto_a/__main__.py` (modify), `tests/integration/test_cli.py`
+**What**: Ligar `download` e `carga.carregar` à CLI, reconciliar as origens e gravar cobertura e versão do lote.
+**Where**: `src/projeto_a/__main__.py`, `src/projeto_a/carga.py`, `src/projeto_a/versoes.py`, `tests/integration/test_cli.py`, `tests/unit/test_versoes.py`
 **Depends on**: T6, T11
 **Reuses**: —
-**Requirement**: ING-01 a ING-09 (ponta a ponta), AMO-04, AMO-05
+**Requirement**: ING-01 a ING-09 (ponta a ponta), AMO-04, AMO-05, QUA-02
 
 **Tools**:
 - MCP: NONE
 - Skill: NONE
 
 **Done when**:
-- [ ] `carregar --pct 10` nos ZIPs sintéticos, duas vezes: mesmas contagens e mesmo relatório
+- [ ] `carregar --pct 10` nos ZIPs sintéticos, duas vezes, gera as mesmas contagens e o mesmo CSV. A duração fica no log separado
+- [ ] `metadados_pipeline['carga']` registra manifesto verificado, pct, sal, início e fim de cobertura e `versao_carga`. Manifesto ausente, sha256 divergente, ano obrigatório ausente ou origem ambígua falha antes de alterar dados ou metadados
+- [ ] Carregar A e depois B com ZIP renomeado, remoção de linha e uma origem obsoleta no cadastro. Comparar as duas tabelas tipadas, cadastro limpo, entidades, somas e relatório com B em banco vazio e com a repetição de B. Repetir com A interrompido e sem metadados válidos
+- [ ] Alterar SQL de tipagem muda `versao_carga`. Alterar só README ou LF/CRLF mantém a versão. Uma alteração durante a carga impede publicar metadados
+- [ ] Iniciar nova carga invalida as entradas `carga` e `base`; falha no meio não publica metadados de carga completa, mesmo que arquivos anteriores já tenham sido carregados
 - [ ] `carregar --pct 0`: código 1 sem tocar no banco
 - [ ] `baixar` contra o HTTP falso: código 0 e manifest gravado; API fora: código 1 com a URL
 - [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Test count: anteriores + 4 de integração pass
+- [ ] Passam as verificações de versão, reconciliação, idempotência e erros da CLI
 
-**Tests**: integration
+**Tests**: unit + integration
 **Gate**: build
 **Commit**: `feat(cli): wire baixar and carregar commands`
 
@@ -399,7 +405,7 @@ T12 → T13
 
 **Done when**:
 - [ ] Manifest com todos os ZIPs do cadastro e os 4 anos de operações
-- [ ] `carregar` termina com QUA-01 e QUA-02 aprovadas e com o tempo registrado no relatório (meta: até 20 minutos)
+- [ ] `carregar` termina com QUA-01 e QUA-02 aprovadas e registra a duração no log e no Handoff (meta de até 20 minutos). O CSV de qualidade não inclui tempos
 - [ ] Se QUA-01 ou QUA-02 falhar: parar, registrar a falha no Handoff e propor ao usuário a mudança em AD-004 ou AD-005, sem contornar a checagem
 - [ ] `reports/qualidade_carga.csv` versionado (só agregados)
 
@@ -441,10 +447,10 @@ Phase 4 (Sequential):
 | T6: download | 1 módulo | ✅ Granular |
 | T7: schema + conexão + fixtures | 1 SQL + 2 funções + infraestrutura de teste | ⚠️ OK (pré-requisito comum dos testes de integração) |
 | T8: copiar_zip | 1 função | ✅ Granular |
-| T9: tipar operações | 1 SQL + 1 função | ✅ Granular |
+| T9: tipar operações | Tipagem, mapeamento SQL compartilhado e checagem prévia de famílias | ⚠️ OK (mesmo fluxo de validação e carga) |
 | T10: cadastro | 2 SQL do mesmo fluxo | ⚠️ OK (coesos) |
-| T11: checagens | 1 módulo + SQL das checagens | ⚠️ OK (coesos) |
-| T12: CLI | 2 comandos | ✅ Granular |
+| T11: checagens | Qualidade, supressão e SQL das checagens | ⚠️ OK (publicação do relatório) |
+| T12: CLI e lote | Orquestração, reconciliação e controle de versão | ⚠️ OK (uma carga) |
 | T13: carga real | Execução | ✅ Granular |
 
 ## Diagram-Definition Cross-Check
@@ -482,7 +488,7 @@ T5 e T6 dependem só de T4 e não um do outro: `[P]` válido.
 | T9 | SQL e acesso a dados | integration | integration | ✅ OK |
 | T10 | SQL e acesso a dados | integration | integration | ✅ OK |
 | T11 | SQL e acesso a dados | integration | integration | ✅ OK |
-| T12 | CLI | integration | integration | ✅ OK |
+| T12 | Versões, reconciliação e CLI | unit + integration | unit + integration | ✅ OK |
 | T13 | Nenhum código (execução com dados reais) | — | none | ✅ OK |
 
 ## Tools per task (to confirm before Execute)

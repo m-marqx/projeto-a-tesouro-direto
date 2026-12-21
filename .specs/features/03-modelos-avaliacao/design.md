@@ -71,7 +71,7 @@ graph TD
   - `CANDIDATOS: tuple[str, ...]`, do mais simples ao mais complexo: `recencia`, `logistica`, `hgb_15_0.05`, `hgb_15_0.1`, `hgb_31_0.05`, `hgb_31_0.1`
   - `selecionar(pr_auc: Mapping[str, float], tol: float = 0.005) -> str`: o primeiro de `CANDIDATOS` presente no mapa com PR-AUC > máximo − `tol`. O "boosting de referência" do teste é `selecionar` restrito aos `hgb_*`
   - `ranking(modelo, X) -> np.ndarray`: `decision_function` na recência, `predict_proba(X)[:, 1]` nos demais
-  - `impressao(prob_validacao: np.ndarray) -> str`: `sha256(np.round(prob, 10).tobytes()).hexdigest()`, com as linhas na ordem de `ler_base`
+  - `impressao(modelo: str, params: Mapping[str, object], recalibrado: bool, metricas_validacao: Mapping[str, float]) -> str`: sha256 do JSON canônico (`sort_keys=True`), com as métricas arredondadas a 4 casas
 - **Dependencies**: scikit-learn, numpy, pandas
 - **Reuses**: `build_logreg`, `build_hgb`, `RareGrouper` (interfaces do projeto-a-reclamacoes)
 
@@ -163,7 +163,7 @@ Todos os CSVs usam `float_format="%.6f"` e ordem fixa de linhas, para que duas e
 | Concern | Location (file:line) | Impact | Mitigation |
 | ------- | -------------------- | ------ | ---------- |
 | Profissão com mais de 255 valores | `modelos.RareGrouper` | O boosting falha com `ValueError` (conferido) | Agrupamento aprendido no treino, máximo de 250 categorias |
-| Bytes do modelo salvo mudam entre execuções iguais | `modelos.impressao` | Registro bloquearia uma reprodução legítima | Impressão pelas previsões da validação, não pelo arquivo |
+| Bytes do modelo e previsões exatas variam entre máquinas | `modelos.impressao` | Registro bloquearia uma reprodução legítima | Impressão pela configuração e pelas métricas da validação a 4 casas; se ainda assim mudar, a mensagem explica e `--nova-avaliacao` registra a entrada |
 | Bootstrap lento: 1.000 × 3 modelos × 2 métricas de ordenação | `avaliacao.paired_bootstrap` | Pode estourar 1 hora (RNF02) | Tempo registrado em `tempos.csv` (feature 04); se estourar, limitar linhas por reamostragem como o `max_rows` do projeto-a-reclamacoes, com nota no README |
 | Calibrador ajustado na validação deixa o Brier da validação otimista | `treino.treinar` | Leitura errada da validação | A validação só decide; o Brier reportado é o do teste |
 | Empates na recência | `avaliacao.ordenar` | Captura dependeria da ordem das linhas | Desempate pelo bucket do código |

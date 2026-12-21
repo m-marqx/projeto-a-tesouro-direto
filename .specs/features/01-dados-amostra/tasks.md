@@ -142,7 +142,7 @@ T12 → T13
 
 **Done when**:
 - [ ] Gatilho em `push` e `pull_request`; serviço `postgres:17` com healthcheck; `DATABASE_URL` apontando para ele
-- [ ] Passos: `uv sync`, `ruff check`, `ruff format --check`, `pytest -m "not integration"`, `pytest -m integration`
+- [ ] Passos: `uv sync`, `ruff check`, `ruff format --check` e um único `pytest -q` com `DATABASE_URL` (um passo só com `-m integration` sairia com código 5 até a T7, quando surge o primeiro teste de integração)
 - [ ] Primeiro push com o workflow verde no GitHub
 
 **Tests**: none

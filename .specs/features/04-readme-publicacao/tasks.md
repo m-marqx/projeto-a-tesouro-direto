@@ -104,8 +104,8 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 ### T3: Teste ponta a ponta no CI
 
-**What**: `tests/e2e/test_pipeline.py` com schema próprio e o passo no workflow.
-**Where**: `tests/e2e/test_pipeline.py`, `pyproject.toml` (marcador `e2e`), `.github/workflows/ci.yml` (modify)
+**What**: `tests/e2e/test_pipeline.py` com schema próprio; o `pytest -q` do CI já o executa.
+**Where**: `tests/e2e/test_pipeline.py`, `pyproject.toml` (marcador `e2e`)
 **Depends on**: T2
 **Reuses**: cenário volumoso de `tests/fixtures/sintetico.py`
 **Requirement**: E2E-01, E2E-02, E2E-03
@@ -165,7 +165,7 @@ T1 → T2 → T3 → T4 → T5 → T6
 - Skill: NONE
 
 **Done when**:
-- [ ] Com os mesmos sha256 do manifest: `metricas_teste.csv` idêntico e registro intacto
+- [ ] Com os mesmos sha256 do manifest: `metricas_teste.csv` igual ao versionado até a 4ª casa e registro intacto
 - [ ] Com arquivos mais novos: a diferença e o caminho com `--nova-avaliacao` descritos no README
 - [ ] Tempo total sem download anotado
 

@@ -142,8 +142,9 @@ T2, T3, T11 → T12 → T13 → T14
 - [ ] Coorte de 4 investidores com eventos em 3, 5, 8 e 9 dias: S(4) = 0,75, IC [0,1279; 0,9605] e número em risco em t = 4 igual a 3
 - [ ] Exemplo do HIP-06: estatística 1,0800, p 0,5827 e 2 graus de liberdade (valores conferidos com lifelines 0.30.3)
 - [ ] `agrupar_raros` junta em `outros` os grupos com menos de 100; grupo vazio some da tabela
+- [ ] Um grupo só: `logrank` devolve estatística e p `NaN`, sem exceção
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 4 novos pass
+- [ ] Test count: anteriores + 5 novos pass
 
 **Tests**: unit
 **Gate**: quick
@@ -287,7 +288,7 @@ T2, T3, T11 → T12 → T13 → T14
 
 **Done when**:
 - [ ] Código com 3 instituições, uma aberta depois do corte: `n_instituicoes = 2` e `dias_desde_adesao` pela mais antiga
-- [ ] Código só com adesão depois do corte: `dias_desde_adesao` `NULL` e `n_instituicoes` 0
+- [ ] Código só com adesão depois do corte: `dias_desde_adesao`, `uf` e `profissao` `NULL` e `n_instituicoes` 0
 - [ ] Estrangeiro: `uf = 'EX'` e região `Exterior`; idade `NULL`: faixa `ignorada`; idade 30 na extração com corte 3 anos antes: faixa 25–34
 - [ ] Gate check passes: `uv run pytest -q`
 - [ ] Test count: anteriores + 4 novos pass

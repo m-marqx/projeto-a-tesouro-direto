@@ -193,7 +193,7 @@ T11 → T12
 - [ ] Os dois pipelines ajustam e preveem em [0, 1] com `dias_desde_adesao` vazio, `uf` vazia e uma profissão nova
 - [ ] O boosting ajusta com 300 profissões (graças ao `RareGrouper`)
 - [ ] `selecionar`: logística 0,398 e boosting 0,400 → logística; logística 0,390 e boosting 0,400 → boosting; diferença de exatamente 0,005 → boosting
-- [ ] `impressao` igual para as mesmas probabilidades e diferente se uma muda na 9ª casa
+- [ ] `impressao` igual para a mesma configuração com métricas que diferem só na 6ª casa; diferente se o PR-AUC muda na 4ª casa ou se um hiperparâmetro muda
 - [ ] Gate check passes: `uv run pytest -m "not integration" -q`
 - [ ] Test count: anteriores + 5 novos pass
 
@@ -268,7 +268,7 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Cenário volumoso: 3.000 investidores sintéticos de 2023-01 a 2026-11, com abandono ligado à recência, passando por `carregar` e `variaveis`
+- [ ] Cenário volumoso: 3.000 investidores sintéticos, todos com código dentro da amostra de 10% (`na_amostra(codigo, 10)`), de 2023-01 a 2026-11, com abandono ligado à recência e pelo menos 2 famílias de primeiro título com 100 ou mais investidores com adesão a partir de 2023 (coorte do Kaplan-Meier); passa por `carregar` e `variaveis`
 - [ ] `treinar` grava os modelos em `PROJETO_A_MODELS_DIR`, `validacao.csv` com a impressão e `estabilidade.csv`
 - [ ] Duas execuções dão `validacao.csv` idêntico; sem `base_modelo`, código 1 com a instrução
 - [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`

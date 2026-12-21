@@ -41,7 +41,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 | Frequência | Número de datas distintas com compra na janela | Uma compra pode virar várias linhas no mesmo dia (visto nos dados de 2026) | n |
 | Tempo de casa | `dias_desde_adesao` = corte − menor data de adesão ≤ corte, no lugar de "tempo desde a primeira compra" | Com operações só desde 2023, o tempo desde a primeira compra fica censurado e muda de escala entre cortes. A adesão é data de evento, filtrada pelo corte (AD-006) | n |
 | Número de instituições | Linhas do código no cadastro com adesão ≤ corte | A contagem bruta é da data da extração e vazaria contas abertas depois do corte | n |
-| Linha de perfil (UF e profissão) | Linha de menor data de adesão; empate pela menor UF e depois pela menor profissão | Determinístico; UF e profissão são tratadas como estáveis no PRD | n |
+| Linha de perfil (UF e profissão) | Linha de menor data de adesão entre as com adesão ≤ corte (`NULL` se não houver); empate pela menor UF e depois pela menor profissão | Determinístico; UF e profissão são tratadas como estáveis no PRD; o filtro pelo corte mantém válido o teste de vazamento | n |
 | Valor a vencer | Soma, por (título, vencimento) com vencimento em (corte, fim do alvo], de max(0, valor comprado − valor de `V` e `R`) nos 17 meses antes do corte | 17 meses é a maior janela comum a todos os cortes com dados desde 2023-01-01, o que evita deriva entre cortes; vencimentos não são operações. Posições mais antigas ficam de fora (limitação do README) | n |
 | Famílias de título | `selic`, `prefixado`, `ipca`, `ntnb1`, `outros` (feature 01) | Nomes mudam entre anos | n |
 | Canal no RF06 | Canal predominante = mais operações (todos os tipos) no histórico de 12 meses; empate = `misto`, fora do teste e contado | O mesmo investidor usa os dois canais | n |
@@ -130,7 +130,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 
 **Acceptance Criteria**:
 
-1. WHEN o perfil é calculado THEN `uf` e `profissao` SHALL vir da linha de menor data de adesão do código (empate: menor UF, depois menor profissão). `uf` SHALL ser `EX` quando o país não é `BRASIL` e `NULL` quando vazia.
+1. WHEN o perfil é calculado para c THEN `uf` e `profissao` SHALL vir da linha de menor data de adesão do código entre as com adesão ≤ c (empate: menor UF, depois menor profissão), e SHALL ser `NULL` se não houver essa linha. `uf` SHALL ser `EX` quando o país não é `BRASIL` e `NULL` quando vazia.
 2. WHEN o relacionamento é calculado para c THEN `dias_desde_adesao` SHALL ser c − menor adesão entre as linhas com adesão ≤ c (`NULL` se não houver), e `n_instituicoes` SHALL ser o número dessas linhas.
 3. WHEN a auditoria é calculada para c THEN a tabela `auditoria_cortes` SHALL ter gênero (`M`, `F` ou `NULL`), faixa etária no corte (idade da extração − anos completos entre c e a data da extração) e região (Norte, Nordeste, Centro-Oeste, Sudeste, Sul, Exterior, Ignorada).
 4. WHEN `base_modelo` é gravada THEN ela SHALL ter uma linha por (corte, código), as 21 variáveis de `variaveis.FEATURES` (as 17 de comportamento do VAR-01, `dias_desde_adesao`, `n_instituicoes`, `uf` e `profissao`), `papel` e `alvo`, e SHALL NOT ter nenhuma coluna da auditoria.
@@ -222,9 +222,10 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 - WHEN a última compra cai exatamente no corte THEN `dias_desde_ultima_compra` SHALL ser 0.
 - WHEN o investidor só tem operações `R` ou `D` no histórico THEN SHALL ficar fora da população (não comprou).
 - WHEN as saídas de um (título, vencimento) superam as compras na janela de 17 meses THEN a contribuição para `valor_a_vencer_6m` SHALL ser 0, nunca negativa.
-- WHEN um código só tem linhas de cadastro com adesão depois do corte THEN `dias_desde_adesao` SHALL ser `NULL` e `n_instituicoes` SHALL ser 0.
+- WHEN um código só tem linhas de cadastro com adesão depois do corte THEN `dias_desde_adesao`, `uf` e `profissao` SHALL ser `NULL` e `n_instituicoes` SHALL ser 0.
 - WHEN o canal predominante é `misto` para todos THEN o teste SHALL gravar a linha com n = 0 nos grupos e estatísticas `NULL`, sem erro.
 - WHEN um grupo do Kaplan-Meier fica vazio depois de juntar os raros THEN SHALL ser omitido do CSV.
+- WHEN restam menos de 2 grupos THEN `km_logrank.csv` SHALL gravar o número de grupos com estatística e p vazios, sem erro.
 
 ---
 

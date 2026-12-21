@@ -104,7 +104,7 @@ Quem avalia o portfólio lê o README por poucos minutos. O resultado tem de apa
 
 **Acceptance Criteria**:
 
-1. WHEN o repositório é clonado numa pasta nova e `make all` roda com banco vazio e os mesmos arquivos (mesmos sha256 de `reports/manifest_dados.json`) THEN `metricas_teste.csv` SHALL ser idêntico ao versionado e o registro do teste SHALL ficar intacto (RNF01).
+1. WHEN o repositório é clonado numa pasta nova e `make all` roda com banco vazio e os mesmos arquivos (mesmos sha256 de `reports/manifest_dados.json`) THEN os valores de `metricas_teste.csv` SHALL ser iguais aos versionados até a 4ª casa e o registro do teste SHALL ficar intacto (RNF01).
 2. WHEN o usuário diz "sim" no chat THEN o repositório SHALL ficar público, depois de conferir que o teste de política de arquivos (INF-04) passa no `main` (AD-008).
 
 ---

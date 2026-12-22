@@ -100,6 +100,7 @@ def test_idade_00_vira_nulo_e_data_ou_idade_invalida_fica_fora(
                 investidor(C, idade=""),
                 investidor(F, idade='""'),
                 investidor(D, idade="4x"),
+                investidor(D, idade="1234"),
                 investidor(D, adesao="31/02/2020"),
                 investidor("6", idade="00*"),  # fora da amostra
             ]
@@ -114,7 +115,7 @@ def test_idade_00_vira_nulo_e_data_ou_idade_invalida_fica_fora(
     }
     assert relatorio["linhas_carregadas", "2020.zip"] == 5
     assert relatorio["idade_00", "2020.zip"] == 2
-    assert relatorio["linhas_invalidas", "2020.zip/idade"] == 1
+    assert relatorio["linhas_invalidas", "2020.zip/idade"] == 2
     assert relatorio["linhas_invalidas", "2020.zip/data_adesao"] == 1
 
 

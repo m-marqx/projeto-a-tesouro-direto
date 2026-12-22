@@ -150,11 +150,13 @@ def test_zip_corrompido_para_citando_o_arquivo(engine: Engine, tmp_path: Path) -
     truncado = gravar_zip(tmp_path / "ruim.zip", {"a.csv": conteudo})
     integro = truncado.read_bytes()
     meio = len(integro) // 2
+    central = integro.index(b"PK\x01\x02")
     inicio = 30 + len("a.csv")  # fim do cabeçalho local: aqui o deflate fica inválido
     for bytes_ruins in (
         b"<html>",
         integro[:meio] + b"\0" * 20 + integro[meio + 20 :],
         integro[:inicio] + b"\xff" * 20 + integro[inicio + 20 :],
+        integro[: central + 10] + b"\x63" + integro[central + 11 :],  # método desconhecido
     ):
         truncado.write_bytes(bytes_ruins)
         with pytest.raises(CargaError, match="ruim.zip.*corrompido"), engine.begin() as conn:

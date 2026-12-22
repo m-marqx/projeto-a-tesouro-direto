@@ -78,7 +78,7 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
 - **Interfaces**:
   - `listar_recursos(dataset_id: str) -> list[Recurso]`: `Recurso(id, nome, formato, url, size, last_modified)`; levanta `PortalError(url, status)`
   - `selecionar(recursos: list[Recurso], base: Literal["cadastro", "operacoes"]) -> list[Recurso]`: só formato ZIP; para operações, só nomes que terminam num ano de `ANOS_OPERACOES`
-  - `baixar(recurso: Recurso, destino: Path, anterior: ItemManifest | None = None, tentativas: int = 3) -> Path`: reutiliza só se id, URL, tamanho e `last_modified` preenchido coincidirem com a entrada anterior e tamanho/sha256 locais forem os registrados. Caso contrário grava em `<nome>.part`, retoma cortes com `Range` e `If-Range` (ETag), confere tamanho e CRC e substitui o destino somente após sucesso; falha preserva o arquivo anterior. `tentativas` conta só as seguidas sem progresso, com pausa de 5 s entre elas. Um `.part` de execução anterior é descartado
+  - `baixar(recurso: Recurso, destino: Path, anterior: ItemManifest | None = None, tentativas: int = 3) -> Path`: reutiliza só se id, URL, tamanho e `last_modified` preenchido coincidirem com a entrada anterior e tamanho/sha256 locais forem os registrados. Caso contrário grava em `<nome>.part`, retoma cortes com `Range` e `If-Range` (ETag), confere tamanho e CRC e substitui o destino somente após sucesso; falha preserva o arquivo anterior. `tentativas` limita as seguidas sem avanço e, em separado, os recomeços do zero no total, com pausa de 5 s entre elas. Um `.part` de execução anterior é descartado
   - `gravar_manifest(itens: list[ItemManifest], caminho: Path) -> None`: JSON ordenado por nome, com sha256, substituído atomicamente após verificar todos os recursos; sem mudança de conteúdo ou versão, o manifest é idêntico
   - `baixar_bases(raw_dir: Path = RAW_DIR) -> Path`: lista as duas bases antes de baixar qualquer arquivo, chama `baixar` para cada recurso com a entrada do manifest anterior e só no fim grava o manifest. O nome do ZIP em disco é o último trecho da URL, porque no portal o ZIP e o CSV têm o mesmo nome de recurso
 - **Dependencies**: `urllib.request`, `json`, `hashlib`
@@ -216,7 +216,7 @@ $$;
 | -------------- | -------- | ----------- |
 | `DATABASE_URL` ausente | `ConfigError` antes de qualquer trabalho | Mensagem de uma linha com a instrução do `.env.example`; código 1 |
 | API do CKAN fora do ar ou `success = false` | `PortalError(url, status)`; arquivos existentes intactos | Código 1 com URL e status |
-| Download cortado | Continua do último byte se a versão for a mesma; senão recomeça | Depois de 3 tentativas seguidas sem progresso, código 1 com o nome do recurso |
+| Download cortado | Continua do último byte se a versão for a mesma; senão recomeça | Depois de 3 tentativas seguidas sem avançar, ou 3 recomeços, código 1 com o nome do recurso |
 | Tamanho baixado ≠ `size` ou CRC errado | Recomeça do zero; conta como tentativa sem progresso | O mesmo |
 | Manifest anterior ilegível | `baixar` avisa e baixa tudo de novo; `carregar` para | `carregar` sai com código 1 e a instrução de rodar `baixar` |
 | Arquivo de operações sem nenhuma linha válida na amostra | `CargaError`, sem metadados de carga válida | Código 1 com o arquivo |

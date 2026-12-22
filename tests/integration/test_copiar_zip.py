@@ -180,6 +180,7 @@ def test_zip_danificado_nao_expoe_bytes_do_csv(conn: Connection, tmp_path: Path)
         copiar_zip(conn.connection, caminho, "stg_operacoes", CABECALHO_OPERACOES)
     assert "Codigo" not in str(erro.value)
     assert "987654" not in str(erro.value)
+    assert erro.value.__cause__ is None
 
 
 def test_zip_com_posicao_invalida_para_citando_o_arquivo(conn: Connection, tmp_path: Path) -> None:

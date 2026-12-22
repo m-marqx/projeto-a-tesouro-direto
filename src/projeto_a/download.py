@@ -123,7 +123,8 @@ def _zip_integro(caminho: Path) -> bool:
     try:
         with ZipFile(caminho) as pacote:
             return pacote.testzip() is None
-    except (BadZipFile, zlib.error, EOFError, RuntimeError):  # RuntimeError: cabeçalho danificado
+    except (BadZipFile, zlib.error, EOFError, RuntimeError, UnicodeDecodeError):
+        # As duas últimas vêm de cabeçalho danificado: método, senha ou nome inválidos.
         return False
 
 

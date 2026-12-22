@@ -323,11 +323,11 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] Fixture com uma duplicata exata em dois arquivos anuais: 1 linha removida e contada
-- [ ] Idade `"00*"` → `NULL` e contada; `"045"` → 45
-- [ ] Código com uma linha de 1900 e outra normal → `pj`; código com gênero `N` → `caridade`; código com duas instituições → `pf` e 2 linhas em `investidores`
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 4 de integração pass
+- [x] Fixture com uma duplicata exata em dois arquivos anuais: 1 linha removida e contada
+- [x] Idade `"00*"` → `NULL` e contada; `"045"` → 45
+- [x] Código com uma linha de 1900 e outra normal → `pj`; código com gênero `N` → `caridade`; código com duas instituições → `pf` e 2 linhas em `investidores`
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Test count: anteriores + 4 de integração pass
 
 **Tests**: integration
 **Gate**: full

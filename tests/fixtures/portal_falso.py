@@ -3,6 +3,7 @@
 Como o portal real, manda os arquivos em `chunked`, com ETag, e em `Range` só respeita o início.
 """
 
+import contextlib
 import json
 import threading
 from collections.abc import Iterator, Mapping
@@ -23,6 +24,8 @@ class PortalFalso:
         self.consultas: list[str] = []
         self.downloads: list[str] = []
         self.intervalos: list[str | None] = []  # cabeçalho Range de cada download
+        self.condicoes: list[str | None] = []  # cabeçalho If-Range de cada download
+        self.recusa_range = False  # 416 a qualquer Range
         # Bytes enviados em cada download antes de derrubar a conexão; vazio não corta.
         self.cortes: list[int] = []
         self.manda_etag = True
@@ -74,6 +77,9 @@ class PortalFalso:
         cabecalhos = {"ETag": etag} if self.manda_etag else {}
         intervalo = pedido.get("Range")
         self.intervalos.append(intervalo)
+        self.condicoes.append(pedido.get("If-Range"))
+        if intervalo and self.recusa_range:
+            return 416, {}, b""
         mesma_versao = pedido.get("If-Range", etag) == etag or not self.respeita_if_range
         if not (intervalo and self.aceita_range and mesma_versao):
             return 200, cabecalhos, corpo
@@ -88,6 +94,10 @@ class PortalFalso:
 def portal_falso() -> Iterator[PortalFalso]:
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+
+        def handle(self) -> None:
+            with contextlib.suppress(ConnectionError):  # o cliente desistiu da resposta
+                super().handle()
 
         def do_GET(self) -> None:  # noqa: N802
             status, cabecalhos, corpo = portal.responder(self.path, self.headers)

@@ -115,6 +115,7 @@ def test_carregar_duas_vezes_da_o_mesmo_resultado(
     primeira = fotografar(engine)
     assert capsys.readouterr().out.strip() == str(config.REPORTS_DIR / "qualidade_carga.csv")
     assert "duração" in caplog.text
+    assert "operacoestesourodireto2024.zip: 120 linhas carregadas" in caplog.text
     assert b"dura" not in primeira["relatorio"]
 
     assert main(["carregar", "--pct", "10"]) == 0

@@ -123,7 +123,7 @@ def _zip_integro(caminho: Path) -> bool:
     try:
         with ZipFile(caminho) as pacote:
             return pacote.testzip() is None
-    except (BadZipFile, zlib.error):
+    except (BadZipFile, zlib.error, EOFError, RuntimeError):  # RuntimeError: cabeçalho danificado
         return False
 
 
@@ -132,8 +132,8 @@ def baixar(
 ) -> Path:
     """Baixa o recurso, retomando de onde parou: o portal corta transferências de 2 minutos.
 
-    Só desiste depois de `tentativas` seguidas sem passar do ponto já alcançado. O arquivo anterior
-    só é substituído por um ZIP com o tamanho da API e CRC correto.
+    Desiste depois de `tentativas` seguidas sem avançar, ou de `tentativas` recomeços do zero no
+    total. O arquivo anterior só é substituído por um ZIP com o tamanho da API e CRC correto.
     """
     if _pode_reutilizar(recurso, destino, anterior):
         log.info("%s: reutilizado", destino.name)
@@ -141,23 +141,21 @@ def baixar(
     parcial = destino.with_name(destino.name + ".part")
     parcial.unlink(missing_ok=True)  # sobra de execução interrompida: versão desconhecida
     etag: str | None = None  # versão remota dos bytes em `parcial`; sem ela, recomeça do zero
-    recorde = falhas = 0
+    tamanho = falhas = recomecos = 0
     try:
         while True:
-            inicio = parcial.stat().st_size if etag else 0
-            tamanho = 0
+            antes = tamanho
+            recomecou = False
             try:
-                cabecalhos = {"Range": f"bytes={inicio}-", "If-Range": etag} if etag else {}
+                cabecalhos = {"Range": f"bytes={antes}-", "If-Range": etag} if etag else {}
                 pedido = urllib.request.Request(recurso.url, headers=cabecalhos)
                 with urllib.request.urlopen(pedido, timeout=TIMEOUT_S) as resposta:
-                    etag_anterior, etag = etag, resposta.headers["ETag"]
-                    continua = inicio > 0 and resposta.status == 206
-                    if continua and (
-                        etag != etag_anterior
-                        or not (resposta.headers["Content-Range"] or "").startswith(
-                            f"bytes {inicio}-"
-                        )
-                    ):
+                    continua = bool(etag) and antes > 0 and resposta.status == 206
+                    recomecou = antes > 0 and not continua
+                    posicao = resposta.headers["Content-Range"] or ""
+                    mesma_versao = resposta.headers["ETag"] == etag
+                    etag = resposta.headers["ETag"]
+                    if continua and not (mesma_versao and posicao.startswith(f"bytes {antes}-")):
                         etag = None
                         raise OSError("retomada com outra versão ou posição; recomeçando do zero")
                     with parcial.open("ab" if continua else "wb") as saida:
@@ -173,18 +171,17 @@ def baixar(
             except (OSError, HTTPException) as erro:
                 motivo = str(erro) or type(erro).__name__
                 tamanho = parcial.stat().st_size if parcial.exists() else 0
+                if getattr(erro, "code", None) == 416:  # o servidor recusou a posição pedida
+                    etag = None
             if tamanho >= recurso.size:
                 etag = None
-            if recorde < tamanho < recurso.size:
-                recorde = tamanho
-                falhas = 0
-            else:
-                falhas += 1
+            recomecos += recomecou
+            falhas = 0 if antes < tamanho < recurso.size else falhas + 1
             log.warning("%s: parou em %d bytes: %s", destino.name, tamanho, motivo)
-            if falhas == tentativas:
+            if tentativas in (falhas, recomecos):
                 raise DownloadError(
-                    f"Falha ao baixar {recurso.nome!r} depois de {tentativas} tentativas seguidas "
-                    f"sem progresso: {motivo}"
+                    f"Falha ao baixar {recurso.nome!r} depois de {falhas} tentativas seguidas "
+                    f"sem progresso e {recomecos} recomeços: {motivo}"
                 )
             time.sleep(PAUSA_S)
     finally:

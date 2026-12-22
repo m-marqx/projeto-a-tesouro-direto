@@ -4,7 +4,7 @@ import json
 import time
 from collections.abc import Iterator
 from dataclasses import replace
-from hashlib import sha256
+from hashlib import md5, sha256
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
@@ -39,6 +39,8 @@ def pacote(texto: str) -> bytes:
 
 
 V1 = pacote("operacoes v1")
+CENTRAL = V1.index(b"PK\x01\x02")  # o método de compressão fica 10 bytes depois
+METODO_DESCONHECIDO = V1[: CENTRAL + 10] + b"\x63" + V1[CENTRAL + 11 :]
 
 
 @pytest.fixture
@@ -306,6 +308,51 @@ def test_versao_nova_no_meio_nao_mistura_bytes(
     assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == v2
 
 
+def test_retomada_pede_a_mesma_versao(portal: PortalFalso, tmp_path: Path) -> None:
+    portal.cortes = [10]
+    baixar(recurso_operacoes(), tmp_path / OPERACOES)
+    assert portal.condicoes == [None, f'"{md5(V1).hexdigest()}"']
+
+
+def test_versao_nova_nao_gasta_o_limite_de_quem_avanca(portal: PortalFalso, tmp_path: Path) -> None:
+    v2 = pacote("operacoes v2")
+    portal.corpos[OPERACOES] = [V1, v2]
+    portal.cortes = [100] + [15] * 6  # a versão nova só passa do byte 100 no sétimo pedido
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == v2
+
+
+def test_versao_que_muda_sempre_nao_repete_para_sempre(portal: PortalFalso, tmp_path: Path) -> None:
+    v2 = pacote("operacoes v2")
+    portal.corpos[OPERACOES] = [V1, V1, v2, v2, V1, V1, v2, v2, V1, V1]
+    portal.cortes = [10] * 20
+    with pytest.raises(DownloadError, match="3 recomeços"):
+        baixar(recurso_operacoes(), tmp_path / OPERACOES)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_range_recusado_recomeca_do_zero(portal: PortalFalso, tmp_path: Path) -> None:
+    portal.recusa_range = True
+    portal.cortes = [10]
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == V1
+    assert portal.intervalos == [None, "bytes=10-", None]
+
+
+def test_falha_ao_criar_o_temporario_mostra_a_causa(
+    portal: PortalFalso, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recurso = recurso_operacoes()
+    abrir = Path.open
+
+    def sem_permissao(self: Path, *args: object) -> object:
+        if self.suffix == ".part":
+            raise PermissionError(errno.EACCES, "Permission denied")
+        return abrir(self, *args)
+
+    monkeypatch.setattr(Path, "open", sem_permissao)
+    with pytest.raises(DownloadError, match=f"{NOME_2026}.*Permission denied"):
+        baixar(recurso, tmp_path / OPERACOES)
+
+
 def test_sem_etag_nao_ha_retomada(portal: PortalFalso, tmp_path: Path) -> None:
     portal.manda_etag = False
     portal.cortes = [10]
@@ -320,7 +367,11 @@ def test_sobra_de_execucao_interrompida_nao_e_usada(portal: PortalFalso, tmp_pat
     assert portal.intervalos[0] is None
 
 
-@pytest.mark.parametrize("corpo", [V1.replace(b"operacoes v1", b"operacoes vX", 1), b"x" * len(V1)])
+@pytest.mark.parametrize(
+    "corpo",
+    [V1.replace(b"operacoes v1", b"operacoes vX", 1), b"x" * len(V1), METODO_DESCONHECIDO],
+    ids=["crc", "nao_e_zip", "metodo_desconhecido"],
+)
 def test_zip_corrompido_do_tamanho_certo_e_recusado(
     portal: PortalFalso, tmp_path: Path, corpo: bytes
 ) -> None:
@@ -344,6 +395,11 @@ def test_ha_pausa_entre_tentativas(
     portal.cortes = [10, 10]
     baixar(recurso_operacoes(), tmp_path / OPERACOES)
     assert pausas == [5, 5]
+
+
+def test_recurso_sem_formato_e_ignorado(portal: PortalFalso) -> None:
+    portal.recursos[DATASET_OPERACOES][0]["format"] = None
+    assert [r.formato for r in listar_recursos(DATASET_OPERACOES)][0] == ""
 
 
 # ING-04

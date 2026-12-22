@@ -97,5 +97,6 @@ def copiar_zip(
     except psycopg.DataError as erro:
         # Só a mensagem primária: o contexto do COPY traz a linha do investidor (AD-008).
         raise CargaError(f"{caminho_zip.name}: {erro.diag.message_primary}") from None
-    except (BadZipFile, zlib.error) as erro:
-        raise CargaError(f"{caminho_zip.name}: ZIP corrompido ({erro})") from erro
+    except (BadZipFile, zlib.error, EOFError, RuntimeError, OSError) as erro:
+        # RuntimeError e OSError: cabeçalho do ZIP com método, senha ou posição inválidos.
+        raise CargaError(f"{caminho_zip.name}: ZIP corrompido ou ilegível ({erro})") from erro

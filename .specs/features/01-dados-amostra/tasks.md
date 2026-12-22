@@ -243,11 +243,11 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] Rodar o schema duas vezes não dá erro
-- [ ] `bucket_amostra(codigo)` no SQL é igual a `amostra.bucket` para 1.000 códigos sintéticos e para os 4 códigos de referência da T5
-- [ ] O gerador produz ZIPs com os dois cabeçalhos exatos do design, sem dado real, e `manifest.json` no formato de ING-04, com sha256 dos ZIPs gerados. Permite variantes sem manifesto, com ano ausente e com hash inválido
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: unitários anteriores + 2 de integração pass
+- [x] Rodar o schema duas vezes não dá erro
+- [x] `bucket_amostra(codigo)` no SQL é igual a `amostra.bucket` para 1.000 códigos sintéticos e para os 4 códigos de referência da T5
+- [x] O gerador produz ZIPs com os dois cabeçalhos exatos do design, sem dado real, e `manifest.json` no formato de ING-04, com sha256 dos ZIPs gerados. Permite variantes sem manifesto, com ano ausente e com hash inválido
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Test count: unitários anteriores + 2 de integração pass
 
 **Tests**: integration
 **Gate**: full

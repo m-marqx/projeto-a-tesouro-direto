@@ -90,7 +90,7 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
 - **Location**: `src/projeto_a/db.py`
 - **Interfaces**:
   - `criar_engine(url: str | None = None) -> Engine`
-  - `executar_sql(conn: Connection, arquivo: str, params: Mapping[str, object] | None = None) -> None`: lê `sql/<arquivo>` e executa com parâmetros nomeados
+  - `executar_sql(conn: Connection, arquivo: str, params: Mapping[str, object] | None = None) -> CursorResult`: lê `sql/<arquivo>`, executa com parâmetros nomeados e devolve o resultado, que as checagens leem. Com parâmetros, o arquivo só pode ter um comando (limite do protocolo do psycopg 3)
   - `copiar_zip(raw_conn, caminho_zip: Path, tabela: str, colunas_esperadas: list[str]) -> int` abre o único CSV, decodifica a primeira linha em UTF-8 estrita, retira apenas o terminador de linha e compara a lista ordenada antes de enviar os bytes. Reabre o membro ou repõe a primeira linha no fluxo para `COPY ... FROM STDIN (FORMAT csv, DELIMITER ';', HEADER true, ENCODING 'UTF8')` em blocos de 1 MiB. Usa a conexão da transação do arquivo e devolve as linhas copiadas.
 - **Dependencies**: SQLAlchemy, psycopg 3, `zipfile`
 - **Reuses**: —

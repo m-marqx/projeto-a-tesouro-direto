@@ -7,7 +7,7 @@ WITH amostra AS (
     estado_civil, genero, profissao,
     CASE WHEN idade ~ '^\d{1,3}$' AND idade !~ '^00' THEN idade::smallint END AS idade,
     coalesce(idade ~ '^00', false)          AS idade_00,
-    coalesce(idade !~ '^(00.*|\d{1,3})$', false) AS idade_invalida,
+    coalesce(idade !~ '^(00.*|\d{0,3})$', false) AS idade_invalida,
     uf, cidade, pais, situacao_conta, operou_12m,
     md5(s::text)::uuid AS linha_md5
   FROM stg_investidores AS s

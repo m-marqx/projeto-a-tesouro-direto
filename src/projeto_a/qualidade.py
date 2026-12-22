@@ -128,13 +128,18 @@ def conferir_carga(conn: Connection, pct: int) -> tuple[list[LinhaRelatorio], da
 def gravar_relatorio(linhas: Iterable[LinhaRelatorio], caminho: Path) -> None:
     """Grava o CSV na ordem recebida, sem as métricas de grupos pequenos (AD-008)."""
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    with caminho.open("w", encoding="utf-8", newline="") as arquivo:
-        saida = csv.writer(arquivo, lineterminator="\n")
-        saida.writerow(["checagem", "chave", "valor", "detalhe"])
-        for linha in linhas:
-            valor, detalhe = linha.valor, linha.detalhe
-            if linha.n_investidores is not None and suprimir_grupo(linha.n_investidores):
-                valor, detalhe = "suprimido", f"menos de {MIN_GRUPO} investidores"
-            elif isinstance(valor, float):
-                valor = round(valor, 4)
-            saida.writerow([linha.checagem, linha.chave, valor, detalhe])
+    parcial = caminho.with_name(caminho.name + ".part")
+    try:
+        with parcial.open("w", encoding="utf-8", newline="") as arquivo:
+            saida = csv.writer(arquivo, lineterminator="\n")
+            saida.writerow(["checagem", "chave", "valor", "detalhe"])
+            for linha in linhas:
+                valor, detalhe = linha.valor, linha.detalhe
+                if linha.n_investidores is not None and suprimir_grupo(linha.n_investidores):
+                    valor, detalhe = "suprimido", f"menos de {MIN_GRUPO} investidores"
+                elif isinstance(valor, float):
+                    valor = round(valor, 4)
+                saida.writerow([linha.checagem, linha.chave, valor, detalhe])
+        parcial.replace(caminho)
+    finally:
+        parcial.unlink(missing_ok=True)

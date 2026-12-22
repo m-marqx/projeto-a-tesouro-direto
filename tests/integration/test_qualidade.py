@@ -1,5 +1,5 @@
 import csv
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -292,3 +292,18 @@ def test_conferir_carga_reune_as_checagens_no_relatorio(
     assert relatorio["cobertura_ligacao_pct", "total"] == ("100.0", "120 de 120 códigos")
     assert sum(checagem == "cobertura_ligacao_pct" for checagem, _ in relatorio) == 6
     assert relatorio["selic_preco_zero", "selic"][0] == "1.0"
+
+
+def test_falha_ao_gravar_preserva_o_relatorio_anterior(tmp_path: Path) -> None:
+    caminho = tmp_path / "qualidade_carga.csv"
+    gravar_relatorio([LinhaRelatorio("a", "b", 1)], caminho)
+    antes = caminho.read_bytes()
+
+    def linhas_com_falha() -> Iterator[LinhaRelatorio]:
+        yield LinhaRelatorio("c", "d", 2)
+        raise OSError("disco cheio")
+
+    with pytest.raises(OSError, match="disco cheio"):
+        gravar_relatorio(linhas_com_falha(), caminho)
+    assert caminho.read_bytes() == antes
+    assert list(tmp_path.iterdir()) == [caminho]

@@ -1,9 +1,10 @@
 """Acesso ao PostgreSQL: conexão, execução do SQL versionado e COPY dos ZIPs."""
 
+import zlib
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 import psycopg
 from psycopg import sql
@@ -47,6 +48,9 @@ def _conferir_cabecalho(arquivo: str, primeira_linha: bytes, esperadas: list[str
         raise CargaError(f"{arquivo}: o cabeçalho não está em UTF-8") from erro
     if recebidas == esperadas:
         return
+    if not set(recebidas) & set(esperadas):
+        # Sem cabeçalho, a primeira linha é de um investidor: não citar o conteúdo (AD-008).
+        raise CargaError(f"{arquivo}: a primeira linha não é o cabeçalho esperado")
     faltantes = [c for c in esperadas if c not in recebidas]
     extras = [c for c in recebidas if c not in esperadas]
     posicao = next(
@@ -75,19 +79,23 @@ def copiar_zip(
     comando = sql.SQL(
         "COPY {} FROM STDIN (FORMAT csv, DELIMITER ';', HEADER true, ENCODING 'UTF8')"
     ).format(sql.Identifier(tabela))
-    with ZipFile(caminho_zip) as pacote:
-        csvs = [nome for nome in pacote.namelist() if nome.lower().endswith(".csv")]
-        if len(csvs) != 1:
-            raise CargaError(f"{caminho_zip.name}: esperado 1 CSV no ZIP, encontrados {len(csvs)}")
-        with pacote.open(csvs[0]) as membro, raw_conn.cursor() as cursor:
-            primeira_linha = membro.readline()
-            _conferir_cabecalho(caminho_zip.name, primeira_linha, colunas_esperadas)
-            try:
+    try:
+        with ZipFile(caminho_zip) as pacote:
+            csvs = [nome for nome in pacote.namelist() if nome.lower().endswith(".csv")]
+            if len(csvs) != 1:
+                raise CargaError(
+                    f"{caminho_zip.name}: esperado 1 CSV no ZIP, encontrados {len(csvs)}"
+                )
+            with pacote.open(csvs[0]) as membro, raw_conn.cursor() as cursor:
+                primeira_linha = membro.readline()
+                _conferir_cabecalho(caminho_zip.name, primeira_linha, colunas_esperadas)
                 with cursor.copy(comando) as copia:
                     copia.write(primeira_linha)
                     while bloco := membro.read(BLOCO):
                         copia.write(bloco)
-            except psycopg.DataError as erro:
-                # Só a mensagem primária: o contexto do COPY traz a linha do investidor (AD-008).
-                raise CargaError(f"{caminho_zip.name}: {erro.diag.message_primary}") from None
-            return cursor.rowcount
+                return cursor.rowcount
+    except psycopg.DataError as erro:
+        # Só a mensagem primária: o contexto do COPY traz a linha do investidor (AD-008).
+        raise CargaError(f"{caminho_zip.name}: {erro.diag.message_primary}") from None
+    except (BadZipFile, zlib.error) as erro:
+        raise CargaError(f"{caminho_zip.name}: ZIP corrompido ({erro})") from erro

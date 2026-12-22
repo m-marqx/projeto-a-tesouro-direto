@@ -19,7 +19,7 @@ pytestmark = pytest.mark.integration
 
 Relatorio = dict[tuple[str, str], object]
 Carregar = Callable[[dict[str, list[Linha]]], Relatorio]
-A, B, C, D, E = codigos_na_amostra(5)
+A, B, C, D, E, F = codigos_na_amostra(6)
 
 
 @pytest.fixture
@@ -98,6 +98,7 @@ def test_idade_00_vira_nulo_e_data_ou_idade_invalida_fica_fora(
                 investidor(B, idade="045"),
                 investidor(E, idade="007"),
                 investidor(C, idade=""),
+                investidor(F, idade='""'),
                 investidor(D, idade="4x"),
                 investidor(D, adesao="31/02/2020"),
                 investidor("6", idade="00*"),  # fora da amostra
@@ -109,8 +110,9 @@ def test_idade_00_vira_nulo_e_data_ou_idade_invalida_fica_fora(
         B: 45,
         C: None,
         E: None,
+        F: None,
     }
-    assert relatorio["linhas_carregadas", "2020.zip"] == 4
+    assert relatorio["linhas_carregadas", "2020.zip"] == 5
     assert relatorio["idade_00", "2020.zip"] == 2
     assert relatorio["linhas_invalidas", "2020.zip/idade"] == 1
     assert relatorio["linhas_invalidas", "2020.zip/data_adesao"] == 1

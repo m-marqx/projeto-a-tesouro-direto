@@ -138,10 +138,11 @@ def test_titulo_desconhecido_para_e_preserva_as_operacoes(
                 operacao(valor_operacao="222,00"),
                 operacao(titulo="Tesouro Novo XYZ"),
                 operacao(titulo="Tesouro Outro"),
+                operacao(titulo=""),
             ]
         )
 
-    for trecho in (ARQUIVO, "Tesouro Novo XYZ", "Tesouro Outro"):
+    for trecho in (ARQUIVO, "Tesouro Novo XYZ", "Tesouro Outro", "(vazio)"):
         assert trecho in str(erro.value)
     assert consultar(engine, "SELECT * FROM operacoes") == antes
 

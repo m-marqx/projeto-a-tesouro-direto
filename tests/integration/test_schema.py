@@ -25,6 +25,12 @@ def test_schema_e_idempotente_e_preserva_os_dados(conn: Connection) -> None:
     }
 
 
+def test_so_as_stagings_sao_unlogged(conn: Connection) -> None:
+    consulta = "SELECT relname FROM pg_class WHERE relpersistence = 'u' AND relkind = 'r'"
+    consulta += " AND relnamespace = current_schema()::regnamespace"
+    assert set(conn.scalars(text(consulta))) == {"stg_operacoes", "stg_investidores"}
+
+
 def test_bucket_sql_igual_ao_python(conn: Connection) -> None:
     codigos = ["3", "11", "6", "2317", *(str(10**9 + 7919 * i) for i in range(1000))]
     consulta = text("SELECT c, bucket_amostra(c) FROM unnest(:codigos) AS c").bindparams(

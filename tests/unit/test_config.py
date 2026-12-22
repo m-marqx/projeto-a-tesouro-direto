@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from projeto_a import config
+from projeto_a.download import API_URL
 
 URL_FALSA = "postgresql+psycopg://u:s=1@localhost/falso"
 
@@ -46,3 +47,11 @@ def test_diretorios_sobrescritos_pelo_ambiente(tmp_path: Path) -> None:
         check=True,
     ).stdout
     assert saida.splitlines() == [str(tmp_path / nome) for nome in nomes]
+
+
+def test_constantes_do_projeto() -> None:
+    assert (config.SEED, config.PCT_PADRAO, config.CODIGO_COMPRA) == (42, 10, "C")
+    assert config.ANOS_OPERACOES == (2023, 2024, 2025, 2026)
+    assert config.DATASET_CADASTRO == "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741"
+    assert config.DATASET_OPERACOES == "78739a33-4d2f-4e35-88fd-65f1ccbe81c4"
+    assert API_URL == ("https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show")

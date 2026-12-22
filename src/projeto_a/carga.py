@@ -224,7 +224,13 @@ def carregar(pct: int = PCT_PADRAO) -> Path:
         carregar_arquivo = (
             carregar_investidores if item.dataset == DATASET_CADASTRO else carregar_operacoes
         )
-        linhas += carregar_arquivo(engine, arquivo, pct)
+        do_arquivo = carregar_arquivo(engine, arquivo, pct)
+        carregadas = do_arquivo[0].valor
+        log.info("%s: %d linhas carregadas", arquivo.name, carregadas)
+        if item.dataset == DATASET_OPERACOES and not carregadas:
+            # A cobertura publicada supõe todos os anos carregados (AD-004).
+            raise CargaError(f"{arquivo.name}: nenhuma operação válida da amostra no ano")
+        linhas += do_arquivo
 
     with engine.begin() as conn:
         reconciliar_origens(conn, manifesto)

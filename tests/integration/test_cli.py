@@ -240,6 +240,14 @@ def com_mesmo_arquivo(itens: list[dict[str, object]]) -> None:
         (sem("Investidores do Tesouro Direto de 2026"), "faltam: de 2026"),
         (sem("até 2017"), "faltam: até 2017"),
         (editar_manifest(lambda itens: itens.append(dict(itens[-1]))), "repetidos: de 2026"),
+        (
+            editar_manifest(lambda itens: itens.append({**itens[0], "nome": "Base completa"})),
+            "inesperados: Base completa",
+        ),
+        (
+            editar_manifest(lambda itens: itens[0].update(dataset="outro")),
+            "dataset desconhecido",
+        ),
         (editar_manifest(com_mesmo_arquivo), "Mais de um recurso no manifest usa o arquivo"),
     ],
     ids=[
@@ -252,6 +260,8 @@ def com_mesmo_arquivo(itens: list[dict[str, object]]) -> None:
         "ultimo_ano_do_cadastro_ausente",
         "cadastro_sem_ate_2017",
         "periodo_repetido",
+        "periodo_inesperado",
+        "dataset_desconhecido",
         "nome_de_arquivo_repetido",
     ],
 )
@@ -312,6 +322,17 @@ def test_checagem_final_reprovada_deixa_os_dados_sem_metadados(
     assert metadados(engine) == {}
     assert len(fotografar(engine)["operacoes"]) == 240 + 2 * 120 + 1
     assert (config.REPORTS_DIR / "qualidade_carga.csv").read_bytes() == relatorio
+
+
+def test_ano_sem_operacao_valida_nao_publica_cobertura(
+    engine: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    operacoes = operacoes_padrao()
+    operacoes["2024"] = [operacao(data="31/02/2024"), operacao("6")]
+    gravar_lote(config.RAW_DIR, operacoes)
+    assert main(["carregar"]) == 1
+    assert "operacoestesourodireto2024.zip: nenhuma operação válida" in capsys.readouterr().err
+    assert metadados(engine) == {}
 
 
 def test_codigo_alterado_durante_a_carga_impede_publicar(

@@ -132,3 +132,32 @@ def test_cabecalho_em_latin1_para(conn: Connection, tmp_path: Path) -> None:
     with pytest.raises(CargaError, match="latin.zip.*UTF-8"):
         copiar_zip(conn.connection, caminho, "stg_operacoes", CABECALHO_OPERACOES)
     assert contar(conn, "stg_operacoes") == 0
+
+
+def test_csv_sem_cabecalho_nao_expoe_o_primeiro_investidor(
+    conn: Connection, tmp_path: Path
+) -> None:
+    sem_cabecalho = csv_bytes(investidor("987654", cidade="CIDADE X"), [investidor("3")])
+    caminho = gravar_zip(tmp_path / "sem.zip", {"a.csv": sem_cabecalho})
+    with pytest.raises(CargaError, match="sem.zip.*não é o cabeçalho") as erro:
+        copiar_zip(conn.connection, caminho, "stg_investidores", CABECALHO_INVESTIDORES)
+    assert "987654" not in str(erro.value)
+    assert "CIDADE X" not in str(erro.value)
+
+
+def test_zip_corrompido_para_citando_o_arquivo(engine: Engine, tmp_path: Path) -> None:
+    conteudo = csv_bytes(CABECALHO_OPERACOES, [operacao(str(i)) for i in range(1000)])
+    truncado = gravar_zip(tmp_path / "ruim.zip", {"a.csv": conteudo})
+    integro = truncado.read_bytes()
+    meio = len(integro) // 2
+    inicio = 30 + len("a.csv")  # fim do cabeçalho local: aqui o deflate fica inválido
+    for bytes_ruins in (
+        b"<html>",
+        integro[:meio] + b"\0" * 20 + integro[meio + 20 :],
+        integro[:inicio] + b"\xff" * 20 + integro[inicio + 20 :],
+    ):
+        truncado.write_bytes(bytes_ruins)
+        with pytest.raises(CargaError, match="ruim.zip.*corrompido"), engine.begin() as conn:
+            copiar_zip(conn.connection, truncado, "stg_operacoes", CABECALHO_OPERACOES)
+        with engine.connect() as conn:
+            assert contar(conn, "stg_operacoes") == 0

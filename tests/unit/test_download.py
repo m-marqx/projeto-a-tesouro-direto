@@ -1,10 +1,12 @@
 import errno
+import io
 import json
-import shutil
+import time
 from collections.abc import Iterator
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
+from zipfile import ZipFile, ZipInfo
 
 import pytest
 
@@ -28,14 +30,29 @@ CADASTRO = "cadastro2026.zip"
 OPERACOES = "operacoes2026.zip"
 
 
+def pacote(texto: str) -> bytes:
+    """ZIP sem compressão: textos do mesmo tamanho dão ZIPs do mesmo tamanho."""
+    memoria = io.BytesIO()
+    with ZipFile(memoria, "w") as arquivo:
+        arquivo.writestr(ZipInfo("a.csv"), texto)
+    return memoria.getvalue()
+
+
+V1 = pacote("operacoes v1")
+
+
 @pytest.fixture
 def portal(monkeypatch: pytest.MonkeyPatch) -> Iterator[PortalFalso]:
     with portal_falso() as falso:
         monkeypatch.setattr(download, "API_URL", falso.api)
+        monkeypatch.setattr(download, "PAUSA_S", 0)
         falso.publicar(
-            DATASET_CADASTRO, "Investidores do Tesouro Direto de 2026", CADASTRO, b"cadastro v1"
+            DATASET_CADASTRO,
+            "Investidores do Tesouro Direto de 2026",
+            CADASTRO,
+            pacote("cadastro v1"),
         )
-        falso.publicar(DATASET_OPERACOES, NOME_2026, OPERACOES, b"operacoes v1")
+        falso.publicar(DATASET_OPERACOES, NOME_2026, OPERACOES, pacote("operacoes v1"))
         yield falso
 
 
@@ -65,7 +82,7 @@ def test_listar_recursos_le_os_campos_da_api(portal: PortalFalso) -> None:
             nome=NOME_2026,
             formato="ZIP",
             url=f"{portal.raiz}/{OPERACOES}",
-            size=12,
+            size=len(V1),
             last_modified="2026-12-05T13:00:00",
         )
     ]
@@ -108,15 +125,17 @@ def test_segunda_execucao_nao_baixa_conteudo_e_repete_o_manifest(
 
 def test_atualizacao_de_mesmo_tamanho_baixa_de_novo(portal: PortalFalso, tmp_path: Path) -> None:
     manifest = baixar_bases(tmp_path)
-    portal.publicar(DATASET_OPERACOES, NOME_2026, OPERACOES, b"operacoes v2", "2027-01-05T00:00:00")
+    portal.publicar(
+        DATASET_OPERACOES, NOME_2026, OPERACOES, pacote("operacoes v2"), "2027-01-05T00:00:00"
+    )
     portal.downloads.clear()
 
     baixar_bases(tmp_path)
 
     assert portal.downloads == [OPERACOES]
-    assert (tmp_path / OPERACOES).read_bytes() == b"operacoes v2"
+    assert (tmp_path / OPERACOES).read_bytes() == pacote("operacoes v2")
     novo = next(i for i in json.loads(manifest.read_bytes()) if i["nome"] == NOME_2026)
-    assert novo["sha256"] == sha256(b"operacoes v2").hexdigest()
+    assert novo["sha256"] == sha256(pacote("operacoes v2")).hexdigest()
     assert novo["last_modified"] == "2027-01-05T00:00:00"
 
 
@@ -127,15 +146,30 @@ def test_manifest_ausente_exige_download(portal: PortalFalso, tmp_path: Path) ->
     assert sorted(portal.downloads) == [CADASTRO, OPERACOES]
 
 
+@pytest.mark.parametrize("conteudo", ["{", "[1]", '[{"id": "x"}]'])
+def test_manifest_ilegivel_exige_download(
+    portal: PortalFalso, tmp_path: Path, conteudo: str
+) -> None:
+    manifest = baixar_bases(tmp_path)
+    antes = manifest.read_bytes()
+    manifest.write_text(conteudo, encoding="utf-8")
+    portal.downloads.clear()
+    baixar_bases(tmp_path)
+    assert sorted(portal.downloads) == [CADASTRO, OPERACOES]
+    assert manifest.read_bytes() == antes
+
+
 def test_last_modified_ausente_exige_download(portal: PortalFalso, tmp_path: Path) -> None:
-    portal.publicar(DATASET_OPERACOES, NOME_2026, OPERACOES, b"operacoes v1", last_modified=None)
+    portal.publicar(
+        DATASET_OPERACOES, NOME_2026, OPERACOES, pacote("operacoes v1"), last_modified=None
+    )
     baixar_bases(tmp_path)
     portal.downloads.clear()
     baixar_bases(tmp_path)
     assert portal.downloads == [OPERACOES]
 
 
-@pytest.mark.parametrize("local", [b"operacoes vX", b"operacoes", None])
+@pytest.mark.parametrize("local", [pacote("operacoes vX"), b"operacoes", None])
 def test_conteudo_local_divergente_exige_download(
     portal: PortalFalso, tmp_path: Path, local: bytes | None
 ) -> None:
@@ -147,7 +181,7 @@ def test_conteudo_local_divergente_exige_download(
     baixar_bases(tmp_path)
 
     assert portal.downloads == [OPERACOES]
-    assert arquivo.read_bytes() == b"operacoes v1"
+    assert arquivo.read_bytes() == pacote("operacoes v1")
 
 
 @pytest.mark.parametrize(
@@ -166,8 +200,8 @@ def test_reutiliza_so_se_toda_a_entrada_anterior_coincide(
 ) -> None:
     recurso = recurso_operacoes()
     destino = tmp_path / OPERACOES
-    destino.write_bytes(b"operacoes v1")
-    anterior = replace(item(recurso, b"operacoes v1"), **diferenca)
+    destino.write_bytes(pacote("operacoes v1"))
+    anterior = replace(item(recurso, pacote("operacoes v1")), **diferenca)
 
     assert baixar(recurso, destino, anterior) == destino
     assert portal.downloads == ([OPERACOES] if diferenca else [])
@@ -177,18 +211,21 @@ def test_reutiliza_so_se_toda_a_entrada_anterior_coincide(
 
 
 def test_tamanho_errado_duas_vezes_e_certo_na_terceira(portal: PortalFalso, tmp_path: Path) -> None:
-    portal.corpos[OPERACOES] = [b"oper", b"operacoes v1 com sobra", b"operacoes v1"]
+    portal.corpos[OPERACOES] = [b"oper", pacote("operacoes v1") + b"sobra", pacote("operacoes v1")]
     destino = baixar(recurso_operacoes(), tmp_path / OPERACOES)
     assert portal.downloads == [OPERACOES] * 3
-    assert destino.read_bytes() == b"operacoes v1"
+    assert destino.read_bytes() == pacote("operacoes v1")
     assert list(tmp_path.iterdir()) == [destino]
 
 
-def test_tres_falhas_levantam_download_error(portal: PortalFalso, tmp_path: Path) -> None:
+def test_tres_falhas_seguidas_sem_progresso_levantam_download_error(
+    portal: PortalFalso, tmp_path: Path
+) -> None:
+    # O primeiro pedido avança 4 bytes; os três seguintes, nada.
     portal.corpos[OPERACOES] = [b"oper"]
     with pytest.raises(DownloadError, match=NOME_2026):
         baixar(recurso_operacoes(), tmp_path / OPERACOES)
-    assert portal.downloads == [OPERACOES] * 3
+    assert portal.downloads == [OPERACOES] * 4
     assert list(tmp_path.iterdir()) == []
 
 
@@ -196,22 +233,126 @@ def test_disco_cheio_apaga_o_temporario(
     portal: PortalFalso, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     recurso = recurso_operacoes()
+    abrir = Path.open
 
-    def disco_cheio(origem: object, saida: object, *args: object) -> None:
-        saida.write(b"oper")
-        raise OSError(errno.ENOSPC, "No space left on device")
+    class DiscoCheio(io.BytesIO):
+        def write(self, *args: object) -> int:
+            raise OSError(errno.ENOSPC, "No space left on device")
 
-    monkeypatch.setattr(shutil, "copyfileobj", disco_cheio)
+    def abrir_com_disco_cheio(self: Path, *args: object) -> object:
+        arquivo = abrir(self, *args)
+        if self.suffix != ".part":
+            return arquivo
+        arquivo.close()
+        return DiscoCheio()
+
+    monkeypatch.setattr(Path, "open", abrir_com_disco_cheio)
     with pytest.raises(DownloadError, match=f"{NOME_2026}.*No space left"):
         baixar(recurso, tmp_path / OPERACOES)
     assert list(tmp_path.iterdir()) == []
+
+
+# ING-03: retomada
+
+
+def test_transferencia_cortada_continua_de_onde_parou(portal: PortalFalso, tmp_path: Path) -> None:
+    # Mais cortes que o limite de 3: tentativa que avança não conta como falha.
+    portal.cortes = [10] * 5
+    destino = baixar(recurso_operacoes(), tmp_path / OPERACOES)
+    assert destino.read_bytes() == V1
+    assert portal.intervalos == [None, *(f"bytes={n}-" for n in (10, 20, 30, 40, 50))]
+    assert list(tmp_path.iterdir()) == [destino]
+
+
+def test_tentativa_com_progresso_zera_a_contagem_de_falhas(
+    portal: PortalFalso, tmp_path: Path
+) -> None:
+    portal.cortes = [10, 0, 0, 10, 0, 0]
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == V1
+    portal.cortes = [10, 0, 0, 0]
+    with pytest.raises(DownloadError):
+        baixar(recurso_operacoes(), tmp_path / OPERACOES)
+
+
+def test_servidor_que_ignora_range_recomeca_do_zero(portal: PortalFalso, tmp_path: Path) -> None:
+    portal.aceita_range = False
+    portal.cortes = [10]
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == V1
+
+    # Cortando sempre no mesmo ponto não há progresso: precisa desistir, não repetir para sempre.
+    portal.downloads.clear()
+    portal.cortes = [10] * 20
+    with pytest.raises(DownloadError):
+        baixar(recurso_operacoes(), tmp_path / OPERACOES)
+    assert portal.downloads == [OPERACOES] * 4
+
+
+def test_retomada_na_posicao_errada_e_descartada(portal: PortalFalso, tmp_path: Path) -> None:
+    portal.deslocamento = 1
+    portal.cortes = [10]
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == V1
+    assert portal.intervalos == [None, "bytes=10-", None]
+
+
+@pytest.mark.parametrize("respeita_if_range", [True, False])
+def test_versao_nova_no_meio_nao_mistura_bytes(
+    portal: PortalFalso, tmp_path: Path, respeita_if_range: bool
+) -> None:
+    v2 = pacote("operacoes v2")
+    assert len(v2) == len(V1)
+    portal.respeita_if_range = respeita_if_range
+    portal.corpos[OPERACOES] = [V1, v2]
+    portal.cortes = [45]  # depois do texto do ZIP: a mistura teria o tamanho certo
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == v2
+
+
+def test_sem_etag_nao_ha_retomada(portal: PortalFalso, tmp_path: Path) -> None:
+    portal.manda_etag = False
+    portal.cortes = [10]
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == V1
+    assert portal.intervalos == [None, None]
+
+
+def test_sobra_de_execucao_interrompida_nao_e_usada(portal: PortalFalso, tmp_path: Path) -> None:
+    (tmp_path / f"{OPERACOES}.part").write_bytes(b"bytes de outra versao")
+    portal.cortes = [0]
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == V1
+    assert portal.intervalos[0] is None
+
+
+@pytest.mark.parametrize("corpo", [V1.replace(b"operacoes v1", b"operacoes vX", 1), b"x" * len(V1)])
+def test_zip_corrompido_do_tamanho_certo_e_recusado(
+    portal: PortalFalso, tmp_path: Path, corpo: bytes
+) -> None:
+    destino = tmp_path / OPERACOES
+    destino.write_bytes(b"anterior")
+    portal.corpos[OPERACOES] = [corpo]
+    with pytest.raises(DownloadError, match="corrompido"):
+        baixar(recurso_operacoes(), destino)
+    assert portal.downloads == [OPERACOES] * 3
+    assert portal.intervalos == [None] * 3
+    assert destino.read_bytes() == b"anterior"
+    assert list(tmp_path.iterdir()) == [destino]
+
+
+def test_ha_pausa_entre_tentativas(
+    portal: PortalFalso, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pausas: list[float] = []
+    monkeypatch.setattr(download, "PAUSA_S", 5)
+    monkeypatch.setattr(time, "sleep", pausas.append)
+    portal.cortes = [10, 10]
+    baixar(recurso_operacoes(), tmp_path / OPERACOES)
+    assert pausas == [5, 5]
 
 
 # ING-04
 
 
 def test_manifest_tem_todos_os_campos_em_ordem_de_nome(portal: PortalFalso, tmp_path: Path) -> None:
-    portal.publicar(DATASET_CADASTRO, "Investidores até 2017", "ate2017.zip", b"antigo", None)
+    portal.publicar(
+        DATASET_CADASTRO, "Investidores até 2017", "ate2017.zip", pacote("antigo"), None
+    )
     manifest = baixar_bases(tmp_path)
     assert manifest == tmp_path / "manifest.json"
     assert json.loads(manifest.read_bytes()) == [
@@ -225,15 +366,21 @@ def test_manifest_tem_todos_os_campos_em_ordem_de_nome(portal: PortalFalso, tmp_
             "sha256": sha256(corpo).hexdigest(),
         }
         for dataset, nome, arquivo, corpo, modificado in [
-            (DATASET_CADASTRO, "Investidores até 2017", "ate2017.zip", b"antigo", None),
+            (DATASET_CADASTRO, "Investidores até 2017", "ate2017.zip", pacote("antigo"), None),
             (
                 DATASET_CADASTRO,
                 "Investidores do Tesouro Direto de 2026",
                 CADASTRO,
-                b"cadastro v1",
+                pacote("cadastro v1"),
                 "2026-12-05T13:00:00",
             ),
-            (DATASET_OPERACOES, NOME_2026, OPERACOES, b"operacoes v1", "2026-12-05T13:00:00"),
+            (
+                DATASET_OPERACOES,
+                NOME_2026,
+                OPERACOES,
+                pacote("operacoes v1"),
+                "2026-12-05T13:00:00",
+            ),
         ]
     ]
 
@@ -248,25 +395,27 @@ def test_falha_na_atualizacao_preserva_manifest_e_arquivo_anterior(
         DATASET_CADASTRO,
         "Investidores do Tesouro Direto de 2026",
         CADASTRO,
-        b"cadastro v2",
+        pacote("cadastro v2"),
         "2027-01-05T00:00:00",
     )
-    portal.publicar(DATASET_OPERACOES, NOME_2026, OPERACOES, b"operacoes v2", "2027-01-05T00:00:00")
+    portal.publicar(
+        DATASET_OPERACOES, NOME_2026, OPERACOES, pacote("operacoes v2"), "2027-01-05T00:00:00"
+    )
     portal.corpos[OPERACOES] = [b"oper"]
 
     with pytest.raises(DownloadError):
         baixar_bases(tmp_path)
 
     assert manifest.read_bytes() == antes
-    assert (tmp_path / OPERACOES).read_bytes() == b"operacoes v1"
+    assert (tmp_path / OPERACOES).read_bytes() == pacote("operacoes v1")
     assert not list(tmp_path.glob("*.part"))
 
     # Com o portal normalizado, a execução seguinte leva tudo à versão nova.
-    portal.corpos[OPERACOES] = [b"operacoes v2"]
+    portal.corpos[OPERACOES] = [pacote("operacoes v2")]
     baixar_bases(tmp_path)
     assert {i["sha256"] for i in json.loads(manifest.read_bytes())} == {
-        sha256(b"cadastro v2").hexdigest(),
-        sha256(b"operacoes v2").hexdigest(),
+        sha256(pacote("cadastro v2")).hexdigest(),
+        sha256(pacote("operacoes v2")).hexdigest(),
     }
 
 

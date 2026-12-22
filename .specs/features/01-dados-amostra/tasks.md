@@ -326,7 +326,7 @@ T12 → T13
 **Done when**:
 - [x] Fixture com uma duplicata exata em dois arquivos anuais: 1 linha removida e contada
 - [x] Idade `"00*"` → `NULL` e contada; `"045"` → 45
-- [x] Código com uma linha de 1900 e outra normal → `pj`; código com gênero `N` → `caridade`; código com duas instituições → `pf` e 2 linhas em `investidores`
+- [x] Código com uma linha de 1900, gênero `N` e "Não se aplica" → `pj`; código com só parte dos sinais → `pf`, com a adesão de 1900 nula (AD-013); código com duas instituições → `pf` e 2 linhas em `investidores`
 - [x] Gate check passes: `uv run pytest -q`
 - [x] Test count: anteriores + 4 de integração pass
 

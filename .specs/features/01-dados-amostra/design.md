@@ -185,8 +185,8 @@ CREATE TABLE IF NOT EXISTS investidores_bruto (
   arquivo_origem text NOT NULL);
 
 -- sql/020_limpar_cadastro.sql recria as duas tabelas abaixo
--- investidores: investidores_bruto sem duplicatas exatas (sem linha_md5 e arquivo_origem)
--- entidades(codigo_investidor text PRIMARY KEY, classe text CHECK (classe IN ('pf','pj','caridade')))
+-- investidores: investidores_bruto sem duplicatas exatas (sem linha_md5 e arquivo_origem); adesão em 1900 vira NULL
+-- entidades(codigo_investidor text PRIMARY KEY, classe text CHECK (classe IN ('pf','pj')))
 
 CREATE OR REPLACE FUNCTION bucket_amostra(codigo text) RETURNS integer
 LANGUAGE sql IMMUTABLE AS $$

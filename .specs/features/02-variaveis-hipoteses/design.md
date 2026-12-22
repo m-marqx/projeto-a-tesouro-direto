@@ -183,5 +183,5 @@ Em `121_diversidade_saidas_canal.sql`, restringir a compras de J_12 e calcular `
 | -------- | ------ | --------- |
 | Uma tabela por grupo de variáveis | `rfv`, `diversidade_saidas_canal`, `vencimentos`, `relacionamento_perfil`, unidas em `base_modelo` | Cada SQL é pequeno, testável e depurável sozinho |
 | p-valor sem SciPy | `math.erfc` | Uma linha da biblioteca padrão |
-| Classe da entidade fora do truncamento | `entidades` é calculada uma vez com o cadastro inteiro (AD-006, item 4) | PF, PJ ou caridade é atributo fixo, não comportamento |
+| Classe da entidade fora do truncamento | `entidades` é calculada uma vez com o cadastro inteiro (AD-006, item 4) | PF ou PJ é atributo fixo, não comportamento |
 | IC do Kaplan-Meier | O padrão do lifelines (Greenwood exponencial, "log-log") | Conferido rodando o lifelines 0.30.3: o IC do exemplo da spec bate com a fórmula |

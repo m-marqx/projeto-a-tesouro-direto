@@ -10,7 +10,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 
 - o cadastro vem dividido por ano de adesão, com uma linha por instituição;
 - o código de compra contradiz o texto dos metadados (AD-005);
-- pessoas jurídicas e instituições de caridade aparecem misturadas às pessoas físicas;
+- pessoas jurídicas aparecem misturadas às pessoas físicas;
 - os nomes dos títulos mudam entre os anos (em 2023 aparece "NTN-B1").
 
 ## Goals
@@ -43,7 +43,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 | Formato baixado | ZIP (cerca de 5× menor que o CSV), lido com `zipfile` sem extrair para o disco | Cerca de 1,7 GB em vez de cerca de 9 GB | n |
 | Download parcial | Com retomada por `Range` e `If-Range` (corrigido em 2026-12-22). O portal ignora o fim do intervalo, mas começa na posição pedida: 118.472.920 bytes de um pedido cortado mais o resto pedido por `Range` deram o ZIP de 176.048.788 bytes do cadastro de 2021, com CRC correto. Desiste após 3 tentativas seguidas sem avançar ou 3 recomeços do zero | A premissa anterior ("sem retomada", de 2026-12-20) estava errada. O portal corta transferências longas: em 2026-12-22, quatro pedidos inteiros desse arquivo caíram depois de cerca de 2 minutos | n |
 | Percentual da amostra | 10% (premissa do RNF02); 20% = `carregar --pct 20`, sem novo download | Questão em aberto do PRD | n |
-| Pessoa jurídica e caridade | Exclui o código se alguma linha tem adesão em 1900 (PJ) ou gênero `N` (caridade) | Observações dos metadados nas colunas Data de Adesão e Gênero. **A carga real contradiz esta leitura** (2026-12-22): ver a pendência 1 do Handoff em STATE.md | n |
+| Pessoa jurídica | `pj` só com adesão em 1900, gênero `N` e profissão "Não se aplica" na mesma linha; os demais são `pf` (AD-013) | Decisão do usuário em 2026-12-22: a carga real contradisse a leitura dos metadados, que excluía pessoas com data ou gênero não informado | y |
 | Idade `00*` | Vira `NULL` | Metadados: "apresentam erro no cadastro" | y |
 | Duplicatas no cadastro | Remove linhas iguais nas 11 colunas de origem; mantém as que diferem (outra instituição) | Metadados: uma linha por instituição, com o mesmo código | n |
 | Codificação e colunas | UTF-8 estrita e cabeçalho na ordem do design, verificada nos dois ZIPs de 2026 | `COPY` associa os campos por posição. Qualquer divergência interrompe a carga com o nome do arquivo | n |
@@ -117,7 +117,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 
 ### P1: Cadastro limpo e classe da entidade ⭐ MVP
 
-**User Story**: Como analista, quero o cadastro sem duplicatas e com pessoas jurídicas e instituições de caridade identificadas, para modelar só pessoas físicas.
+**User Story**: Como analista, quero o cadastro sem duplicatas e com as pessoas jurídicas identificadas, para modelar só pessoas físicas.
 
 **Why P1**: "Apenas pessoas físicas" é recorte do PRD, e contar instituições depende das linhas por código.
 
@@ -125,11 +125,11 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 
 1. WHEN o cadastro é limpo THEN system SHALL remover linhas idênticas nas 11 colunas de origem e reportar quantas removeu.
 2. WHEN a idade começa com `00` THEN system SHALL gravar `NULL` e reportar a contagem.
-3. WHEN alguma linha de um código tem ano de adesão 1900 THEN a classe do código SHALL ser `pj`. WHEN alguma linha tem gênero `N` e nenhuma tem 1900 THEN a classe SHALL ser `caridade`. Nos demais casos SHALL ser `pf`. As contagens por classe SHALL ir para o relatório.
+3. WHEN alguma linha de um código tem, juntos, ano de adesão 1900, gênero `N` e profissão "Não se aplica" THEN a classe do código SHALL ser `pj`. Nos demais casos SHALL ser `pf`. A adesão em 1900 SHALL virar `NULL` em `investidores`, com a linha mantida. As contagens por classe SHALL ir para o relatório.
 4. WHEN um código `pf` tem linhas que diferem (outras instituições) THEN system SHALL manter todas.
 5. WHEN a limpeza termina THEN a tabela `entidades` SHALL ter uma linha por código da amostra presente no cadastro, com a classe.
 
-**Independent Test**: Fixture com uma duplicata exata, um código com linha de 1900, um com gênero `N` e um com duas instituições. Conferir as classes e o número de linhas.
+**Independent Test**: Fixture com uma duplicata exata, uma empresa, códigos com só parte dos três sinais e um código com duas instituições. Conferir as classes e o número de linhas.
 
 ---
 
@@ -190,7 +190,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 ## Edge Cases
 
 - WHEN o mesmo código aparece em dois arquivos anuais do cadastro com linhas idênticas THEN system SHALL tratar como duplicata exata.
-- WHEN um código tem uma linha com adesão em 1900 e outra normal THEN system SHALL classificar como `pj`.
+- WHEN um código tem uma linha com os três sinais de empresa e outra normal THEN system SHALL classificar como `pj`. Sinais em linhas diferentes não bastam.
 - WHEN o Valor da Operação é zero ou negativo THEN system SHALL manter a linha e contar no relatório.
 - WHEN o portal lista operações fora de `ANOS_OPERACOES` (por exemplo, 2027) THEN o experimento histórico SHALL ignorá-las. A atualização mensal tem calendário próprio (OPC-05).
 - WHEN o disco enche durante o download THEN system SHALL apagar o temporário e sair com código ≠ 0.

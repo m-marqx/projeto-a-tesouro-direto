@@ -132,6 +132,7 @@ Codigo do Investidor;Data da Operacao;Tipo Titulo;Vencimento do Titulo;Quantidad
   - `cobertura_ligacao(conn, janelas: list[tuple[date, date]]) -> list[LinhaRelatorio]`
   - `checar_familias(conn, arquivo: str, pct: int) -> LinhaRelatorio`: `sql/035_familias.sql` consulta a staging com o filtro da amostra e `familia_titulo(tipo_titulo) IS NULL`, antes de qualquer escrita na tabela tipada; levanta `ChecagemFalhou` com o arquivo e os nomes
   - `fracao_selic_preco_zero(conn) -> LinhaRelatorio`
+  - `conferir_carga(conn, pct: int) -> tuple[list[LinhaRelatorio], date]`: roda as checagens do fim da carga e devolve as linhas (com `pct`, sal e data máxima) e o fim da cobertura
   - `gravar_relatorio(linhas: list[LinhaRelatorio], caminho: Path) -> None` grava `checagem, chave, valor, detalhe` em ordem fixa. Aplica AD-008 às métricas por grupo de investidores. O tempo vai para o log e, na feature 04, para `tempos.csv`.
 - **Dependencies**: `db`; as janelas de histórico vêm de `cortes.py` (feature 02). Até lá, a T11 usa a tabela de AD-004 como constante e a feature 02 troca pela função
 - **Reuses**: —
@@ -201,7 +202,7 @@ $$;
 
 **Versões por etapa** — `src/projeto_a/versoes.py` expõe `versao_etapa(etapa: str) -> str` e `exigir_versao(etapa, registrada)` com os conjuntos de arquivos de AD-010. Capturar a versão no início e confirmar que continua igual antes de publicar. Versão ausente ou divergente exige repetir a etapa que produziu os dados.
 
-**Grupos pequenos** — `src/projeto_a/privacidade.py` centraliza `MIN_GRUPO = 100` e `suprimir_grupo(n_investidores: int) -> bool`. Calcular primeiro, suprimir na saída. Na cobertura de ligação usar o número de investidores distintos no denominador. Para grupos pequenos, manter a identificação e marcar o valor como suprimido. Checagens técnicas por arquivo, título e par de preços continuam disponíveis.
+**Grupos pequenos** — `src/projeto_a/privacidade.py` centraliza `MIN_GRUPO = 100` e `suprimir_grupo(n_investidores: int) -> bool`. Calcular primeiro, suprimir na saída. Na cobertura de ligação usar o número de investidores distintos no denominador. Para grupos pequenos, manter a identificação e marcar o valor como suprimido. Checagens técnicas por arquivo, título e par de preços continuam disponíveis. `LinhaRelatorio.n_investidores` marca as métricas de grupo; o valor bruto fica no objeto e só `gravar_relatorio` decide publicar, então essas linhas não vão para log nem exceção. As contagens de códigos por base (AMO-04) e por classe (LIM-03) são previstas na spec, não dependem do alvo e saem sem supressão.
 
 **Relationships**: `operacoes.codigo_investidor` liga com `investidores.codigo_investidor` (1 para N: uma linha por instituição) e com `entidades` (1 para 1). Não há chave estrangeira: códigos sem cadastro existem e são medidos (QUA-03).
 

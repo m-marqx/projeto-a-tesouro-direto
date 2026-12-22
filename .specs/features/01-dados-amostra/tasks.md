@@ -348,13 +348,13 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] Fixture com `C` mais caro em 95 de 100 pares: passa e grava 0,95; com 80 de 100: `ChecagemFalhou`; com 50 pares: `ChecagemFalhou` por poucos pares
-- [ ] Data máxima nula ou 2026-10-31 para fim do alvo de teste 2026-11-30 causa `ChecagemFalhou`. Data suficiente é devolvida pela checagem e registrada no CSV
-- [ ] Cobertura da ligação com 10 códigos amostrados e 8 ligados calcula 80% internamente. Verificar supressão no CSV com 99 códigos e publicação de 80% com 80 de 100 no total e por janela (AD-008)
-- [ ] Fluxo completo com título "Tesouro Novo XYZ" → `ChecagemFalhou` na staging listando arquivo e nome, antes de inserir
-- [ ] Relatório com `pct`, sal, códigos amostrados por base e fração de Selic com preço zero
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Passam os casos de preço, cobertura, supressão, títulos e relatório
+- [x] Fixture com `C` mais caro em 95 de 100 pares: passa e grava 0,95; com 80 de 100: `ChecagemFalhou`; com 50 pares: `ChecagemFalhou` por poucos pares
+- [x] Data máxima nula ou 2026-10-31 para fim do alvo de teste 2026-11-30 causa `ChecagemFalhou`. Data suficiente é devolvida pela checagem e registrada no CSV
+- [x] Cobertura da ligação com 10 códigos amostrados e 8 ligados calcula 80% internamente. Verificar supressão no CSV com 99 códigos e publicação de 80% com 80 de 100 no total e por janela (AD-008)
+- [x] Fluxo completo com título "Tesouro Novo XYZ" → `ChecagemFalhou` na staging listando arquivo e nome, antes de inserir
+- [x] Relatório com `pct`, sal, códigos amostrados por base e fração de Selic com preço zero
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Passam os casos de preço, cobertura, supressão, títulos e relatório
 
 **Tests**: integration
 **Gate**: full

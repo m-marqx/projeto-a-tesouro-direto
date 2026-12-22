@@ -1,10 +1,30 @@
 """Checagens de qualidade da carga (QUA-01 a QUA-06)."""
 
+import csv
+from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
 
 from sqlalchemy import Connection
 
+from projeto_a.config import CODIGO_COMPRA, SAL_AMOSTRA
 from projeto_a.db import executar_sql
+from projeto_a.privacidade import MIN_GRUPO, suprimir_grupo
+
+MIN_PARES = 100
+MIN_FRACAO_COMPRA = 0.90
+
+# Históricos (exclusive, inclusive] e fim do alvo de teste de AD-004. A feature 02 passa a
+# obter os dois de cortes.py.
+JANELAS_HISTORICO = [
+    (date(2023, 5, 31), date(2024, 5, 31)),
+    (date(2023, 11, 30), date(2024, 11, 30)),
+    (date(2024, 5, 31), date(2025, 5, 31)),
+    (date(2024, 11, 30), date(2025, 11, 30)),
+    (date(2025, 5, 31), date(2026, 5, 31)),
+]
+FIM_ALVO_TESTE = date(2026, 11, 30)
 
 
 class ChecagemFalhou(Exception):
@@ -13,10 +33,16 @@ class ChecagemFalhou(Exception):
 
 @dataclass(frozen=True)
 class LinhaRelatorio:
+    """`n_investidores` é o tamanho do grupo quando `valor` é uma métrica dele (AD-008).
+
+    O valor bruto fica aqui; quem suprime é `gravar_relatorio`. Não escrever a linha em log.
+    """
+
     checagem: str
     chave: str
     valor: int | float | str
     detalhe: str = ""
+    n_investidores: int | None = None
 
 
 def checar_familias(conn: Connection, arquivo: str, pct: int) -> LinhaRelatorio:
@@ -28,3 +54,87 @@ def checar_familias(conn: Connection, arquivo: str, pct: int) -> LinhaRelatorio:
             + "; ".join(desconhecidos)
         )
     return LinhaRelatorio("titulos_desconhecidos", arquivo, 0)
+
+
+def checar_codigo_compra(conn: Connection) -> LinhaRelatorio:
+    """QUA-01: confere nos preços que `CODIGO_COMPRA` é a compra do investidor."""
+    pares, mais_cara = executar_sql(conn, "031_codigo_compra.sql", {"compra": CODIGO_COMPRA}).one()
+    fracao = mais_cara / pares if pares else 0.0
+    if pares < MIN_PARES or fracao < MIN_FRACAO_COMPRA:
+        raise ChecagemFalhou(
+            f"QUA-01: {CODIGO_COMPRA!r} é o código mais caro em {fracao:.4f} de {pares} pares; "
+            f"o mínimo é {MIN_FRACAO_COMPRA} em {MIN_PARES} pares. Rever AD-005."
+        )
+    return LinhaRelatorio("codigo_compra_mais_caro", CODIGO_COMPRA, fracao, f"{pares} pares")
+
+
+def checar_cobertura_temporal(conn: Connection, fim_alvo_teste: date) -> date:
+    """QUA-02: devolve a última data das operações, que precisa cobrir o alvo de teste."""
+    fim = executar_sql(conn, "032_cobertura_temporal.sql").scalar_one()
+    if fim is None or fim < fim_alvo_teste:
+        raise ChecagemFalhou(
+            f"QUA-02: as operações vão até {fim or 'nenhuma data'}, antes do fim do alvo de teste "
+            f"({fim_alvo_teste}). Recuar os cortes (AD-004)."
+        )
+    return fim
+
+
+def cobertura_ligacao(
+    conn: Connection, janelas: Iterable[tuple[date, date]]
+) -> list[LinhaRelatorio]:
+    """QUA-03: percentual dos códigos com cadastro, no total e entre os compradores da janela."""
+    linhas = []
+    for inicio, fim in [(None, None), *janelas]:
+        codigos, ligados = executar_sql(
+            conn,
+            "033_cobertura_ligacao.sql",
+            {"inicio": inicio, "fim": fim, "compra": CODIGO_COMPRA},
+        ).one()
+        linhas.append(
+            LinhaRelatorio(
+                "cobertura_ligacao_pct",
+                f"compradores ({inicio}, {fim}]" if inicio else "total",
+                100 * ligados / codigos if codigos else 0.0,
+                f"{ligados} de {codigos} códigos",
+                n_investidores=codigos,
+            )
+        )
+    return linhas
+
+
+def fracao_selic_preco_zero(conn: Connection) -> LinhaRelatorio:
+    """QUA-05."""
+    fracao = executar_sql(conn, "036_selic_preco_zero.sql").scalar_one()
+    return LinhaRelatorio(
+        "selic_preco_zero", "selic", "sem operações" if fracao is None else fracao
+    )
+
+
+def conferir_carga(conn: Connection, pct: int) -> tuple[list[LinhaRelatorio], date]:
+    """Checagens do fim da carga. Devolve as linhas do relatório e o fim da cobertura."""
+    codigo_compra = checar_codigo_compra(conn)
+    fim_cobertura = checar_cobertura_temporal(conn, FIM_ALVO_TESTE)
+    linhas = [
+        LinhaRelatorio("amostra", "pct", pct),
+        LinhaRelatorio("amostra", "sal", SAL_AMOSTRA),
+        codigo_compra,
+        LinhaRelatorio("fim_cobertura", "operacoes", str(fim_cobertura)),
+        *cobertura_ligacao(conn, JANELAS_HISTORICO),
+        fracao_selic_preco_zero(conn),
+    ]
+    return linhas, fim_cobertura
+
+
+def gravar_relatorio(linhas: Iterable[LinhaRelatorio], caminho: Path) -> None:
+    """Grava o CSV na ordem recebida, sem as métricas de grupos pequenos (AD-008)."""
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    with caminho.open("w", encoding="utf-8", newline="") as arquivo:
+        saida = csv.writer(arquivo, lineterminator="\n")
+        saida.writerow(["checagem", "chave", "valor", "detalhe"])
+        for linha in linhas:
+            valor, detalhe = linha.valor, linha.detalhe
+            if linha.n_investidores is not None and suprimir_grupo(linha.n_investidores):
+                valor, detalhe = "suprimido", f"menos de {MIN_GRUPO} investidores"
+            elif isinstance(valor, float):
+                valor = round(valor, 4)
+            saida.writerow([linha.checagem, linha.chave, valor, detalhe])

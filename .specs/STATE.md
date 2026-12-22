@@ -105,6 +105,23 @@
 - **Date**: 2026-12-21
 - **Status**: active
 
+### AD-011
+- **Decision**: Cada feature é executada com o nível de esforço do modelo (`effort`) abaixo. Os níveis valem para o Claude Opus 5.6.
+
+  | Feature | Esforço | Exceções por tarefa |
+  | --- | --- | --- |
+  | 01-dados-amostra | `medium` | `high` em T6, T9 e T12 |
+  | 02-variaveis-hipoteses | `high` | `medium` em T1–T3 e T13–T14 |
+  | 03-modelos-avaliacao | `high` | `medium` em T1–T4; testar `xhigh` só na T9 |
+  | 04-readme-publicacao | `medium` | `high` em T2–T3; `low` na T7 |
+  | 05-opcionais | `high` no design e nas tasks | Na implementação: `high` na carga mensal e na sensibilidade, `medium` na API |
+
+- **Reason**: A documentação do Opus 5.6 manda começar em `medium` e subir quando o ganho de qualidade compensa o custo. O nível sobe só onde um erro sutil passaria por um teste ingênuo: vazamento, fronteiras de janela, identidade das versões, promoção atômica e o registro do teste único. A T9 da feature 03 protege esse registro, e expor o resultado do teste antes da hora não tem volta.
+- **Trade-off**: Os níveis são um julgamento a partir das tarefas, sem comparação medida. Se o Verifier continuar achando lacunas, subir um nível. Trocar de nível no meio da conversa pode invalidar o cache do prompt, então a troca fica para a mudança de fase. Outro modelo exige rever a tabela.
+- **Scope**: features 01 a 05
+- **Date**: 2026-12-22
+- **Status**: active
+
 ## Primeira revisão das specs — 2026-12-21
 
 Os nove achados foram incorporados às specs, designs e tarefas correspondentes, a pedido do usuário. Os casos abaixo são critérios para a implementação futura; ainda não existe código do pipeline para executá-los.

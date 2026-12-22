@@ -117,7 +117,7 @@ def limpar_cadastro(conn: Connection) -> list[LinhaRelatorio]:
         LinhaRelatorio("duplicatas_removidas", "cadastro", contagens["duplicatas_removidas"]),
         *(
             LinhaRelatorio("codigos_por_classe", classe, contagens[classe])
-            for classe in ("pf", "pj", "caridade")
+            for classe in ("pf", "pj")
         ),
     ]
 

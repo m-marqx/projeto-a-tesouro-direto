@@ -16,6 +16,7 @@ from tests.fixtures.sintetico import (
     Lote,
     cadastro_padrao,
     codigos_na_amostra,
+    empresa,
     gravar_lote,
     investidor,
     operacao,
@@ -74,8 +75,8 @@ def lote_a() -> tuple[Lote, Lote]:
     cadastro["de 2026"] += [
         investidor(SO_EM_A, "10/02/2026"),
         # Se esta linha sobrar, o código muda de classe em B.
-        investidor(CODIGOS[0], "01/01/1900"),
-        investidor(PJ_SO_EM_A, "01/01/1900"),
+        empresa(CODIGOS[0]),
+        empresa(PJ_SO_EM_A),
     ]
     return operacoes, cadastro
 

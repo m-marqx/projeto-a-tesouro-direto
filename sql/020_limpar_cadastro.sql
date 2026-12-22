@@ -1,9 +1,10 @@
 -- Recria o cadastro limpo e a classe de cada código a partir de investidores_bruto.
 DROP TABLE IF EXISTS investidores, entidades;
 
--- Uma linha por instituição: só saem as linhas iguais em todas as colunas de origem.
+-- Uma linha por instituição: só saem as linhas com o mesmo texto de origem nas 11 colunas.
+-- Linhas que a tipagem iguala (idade "00*" e vazia, por exemplo) ficam.
 CREATE TABLE investidores AS
-SELECT DISTINCT
+SELECT DISTINCT ON (linha_md5)
   codigo_investidor, data_adesao, estado_civil, genero, profissao, idade, uf, cidade, pais,
   situacao_conta, operou_12m
 FROM investidores_bruto;

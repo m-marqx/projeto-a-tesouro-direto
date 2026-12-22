@@ -8,16 +8,17 @@ WITH amostra AS (
     CASE WHEN idade ~ '^\d{1,3}$' AND idade !~ '^00' THEN idade::smallint END AS idade,
     coalesce(idade ~ '^00', false)          AS idade_00,
     coalesce(idade !~ '^(00.*|\d{1,3})$', false) AS idade_invalida,
-    uf, cidade, pais, situacao_conta, operou_12m
-  FROM stg_investidores
+    uf, cidade, pais, situacao_conta, operou_12m,
+    md5(s::text)::uuid AS linha_md5
+  FROM stg_investidores AS s
   WHERE bucket_amostra(codigo_investidor) < 100 * :pct
 ), inserida AS (
   INSERT INTO investidores_bruto (
     codigo_investidor, data_adesao, estado_civil, genero, profissao, idade, uf, cidade, pais,
-    situacao_conta, operou_12m, arquivo_origem)
+    situacao_conta, operou_12m, linha_md5, arquivo_origem)
   SELECT
     codigo_investidor, data_adesao, estado_civil, genero, profissao, idade, uf, cidade, pais,
-    situacao_conta, operou_12m, :arquivo
+    situacao_conta, operou_12m, linha_md5, :arquivo
   FROM amostra
   WHERE data_adesao IS NOT NULL AND NOT idade_invalida
   RETURNING 1

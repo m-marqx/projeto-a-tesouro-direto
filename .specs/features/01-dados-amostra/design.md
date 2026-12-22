@@ -226,7 +226,7 @@ $$;
 | Nomes de título mudam entre anos ("NTN-B1" em 2023) | Arquivos de operações | Família errada ou nula | Função SQL única + QUA-04 na staging antes de inserir |
 | O cadastro de 2021 e o GZ completo têm `last_modified` 2026-05-03; os demais, 2026-12-05 | API do CKAN | Campos de situação diferentes entre anos | Esses campos não entram no modelo (AD-006); o manifest registra as datas |
 | Volume: cerca de 1 GB de CSV por ano de operações | `carga.py` | Carga lenta | Staging `UNLOGGED`, `TRUNCATE` por arquivo, filtro da amostra no `INSERT ... SELECT`, `ANALYZE` ao fim |
-| Testes de integração precisam de um PostgreSQL | CI e máquina local | Testes não rodam sem banco | Serviço `postgres:17` no CI; localmente o PostgreSQL 17 nativo com schema temporário por sessão |
+| Testes de integração precisam de um PostgreSQL | CI e máquina local | Testes não rodam sem banco | Serviço `postgres:17` no CI; localmente o contêiner `postgres:17` de AD-012, com schema temporário por sessão |
 
 ---
 

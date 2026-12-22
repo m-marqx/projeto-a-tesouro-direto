@@ -189,12 +189,12 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] Valores de referência calculados pela fórmula da spec: `bucket("3") == 45`, `bucket("11") == 6`, `bucket("6") == 1234`, `bucket("2317") == 9009`
-- [ ] `na_amostra("3", 10)` é verdadeiro; `na_amostra("6", 10)` é falso e `na_amostra("6", 20)` é verdadeiro; `na_amostra("2317", 20)` é falso
-- [ ] Para 10.000 códigos sintéticos, a amostra de 10% está contida na de 20%
-- [ ] `validar_pct(0)` e `validar_pct(101)` levantam `ValueError`
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: 12 tests pass (8 anteriores + 4 novos)
+- [x] Valores de referência calculados pela fórmula da spec: `bucket("3") == 45`, `bucket("11") == 6`, `bucket("6") == 1234`, `bucket("2317") == 9009`
+- [x] `na_amostra("3", 10)` é verdadeiro; `na_amostra("6", 10)` é falso e `na_amostra("6", 20)` é verdadeiro; `na_amostra("2317", 20)` é falso
+- [x] Para 10.000 códigos sintéticos, a amostra de 10% está contida na de 20%
+- [x] `validar_pct(0)` e `validar_pct(101)` levantam `ValueError`
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: 12 tests pass (8 anteriores + 4 novos)
 
 **Tests**: unit
 **Gate**: quick

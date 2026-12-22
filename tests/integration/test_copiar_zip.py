@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from sqlalchemy import Connection, Engine, text
@@ -157,9 +158,35 @@ def test_zip_corrompido_para_citando_o_arquivo(engine: Engine, tmp_path: Path) -
         integro[:meio] + b"\0" * 20 + integro[meio + 20 :],
         integro[:inicio] + b"\xff" * 20 + integro[inicio + 20 :],
         integro[: central + 10] + b"\x63" + integro[central + 11 :],  # método desconhecido
+        integro[: central + 9]  # nome marcado como UTF-8 (bit 11), mas inválido
+        + b"\x08"
+        + integro[central + 10 :].replace(b"a.csv", b"\xff.csv"),
     ):
         truncado.write_bytes(bytes_ruins)
         with pytest.raises(CargaError, match="ruim.zip.*corrompido"), engine.begin() as conn:
             copiar_zip(conn.connection, truncado, "stg_operacoes", CABECALHO_OPERACOES)
         with engine.connect() as conn:
             assert contar(conn, "stg_operacoes") == 0
+
+
+def test_zip_danificado_nao_expoe_bytes_do_csv(conn: Connection, tmp_path: Path) -> None:
+    caminho = tmp_path / "ruim.zip"
+    with ZipFile(caminho, "w") as pacote:  # sem compressão, os bytes do CSV ficam legíveis
+        pacote.writestr("a.csv", csv_bytes(CABECALHO_OPERACOES, [operacao("987654")]))
+    danificado = bytearray(caminho.read_bytes())
+    danificado[27] = 1  # nome 256 bytes maior: o zipfile lê o CSV como parte do nome
+    caminho.write_bytes(danificado)
+    with pytest.raises(CargaError, match="ruim.zip.*corrompido") as erro:
+        copiar_zip(conn.connection, caminho, "stg_operacoes", CABECALHO_OPERACOES)
+    assert "Codigo" not in str(erro.value)
+    assert "987654" not in str(erro.value)
+
+
+def test_zip_com_posicao_invalida_para_citando_o_arquivo(conn: Connection, tmp_path: Path) -> None:
+    caminho = gravar_zip(tmp_path / "ruim.zip", {"a.csv": csv_bytes(CABECALHO_OPERACOES, [])})
+    integro = caminho.read_bytes()
+    fim = integro.index(b"PK\x05\x06")  # a posição do diretório central fica 16 bytes depois
+    posicao = int.from_bytes(integro[fim + 16 : fim + 20], "little") + 100
+    caminho.write_bytes(integro[: fim + 16] + posicao.to_bytes(4, "little") + integro[fim + 20 :])
+    with pytest.raises(CargaError, match="ruim.zip.*corrompido"):
+        copiar_zip(conn.connection, caminho, "stg_operacoes", CABECALHO_OPERACOES)

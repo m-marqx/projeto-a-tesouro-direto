@@ -25,6 +25,7 @@ class PortalFalso:
         self.downloads: list[str] = []
         self.intervalos: list[str | None] = []  # cabeçalho Range de cada download
         self.condicoes: list[str | None] = []  # cabeçalho If-Range de cada download
+        self.erros_http: dict[int, int] = {}  # número do download -> status de erro
         self.recusa_range = False  # 416 a qualquer Range
         # Bytes enviados em cada download antes de derrubar a conexão; vazio não corta.
         self.cortes: list[int] = []
@@ -78,6 +79,8 @@ class PortalFalso:
         intervalo = pedido.get("Range")
         self.intervalos.append(intervalo)
         self.condicoes.append(pedido.get("If-Range"))
+        if status := self.erros_http.get(len(self.intervalos)):
+            return status, {}, b""
         if intervalo and self.recusa_range:
             return 416, {}, b""
         mesma_versao = pedido.get("If-Range", etag) == etag or not self.respeita_if_range

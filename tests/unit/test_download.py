@@ -337,6 +337,13 @@ def test_range_recusado_recomeca_do_zero(portal: PortalFalso, tmp_path: Path) ->
     assert portal.intervalos == [None, "bytes=10-", None]
 
 
+def test_erro_http_no_meio_mantem_os_bytes(portal: PortalFalso, tmp_path: Path) -> None:
+    portal.cortes = [10]
+    portal.erros_http = {2: 503}
+    assert baixar(recurso_operacoes(), tmp_path / OPERACOES).read_bytes() == V1
+    assert portal.intervalos == [None, "bytes=10-", "bytes=10-"]
+
+
 def test_falha_ao_criar_o_temporario_mostra_a_causa(
     portal: PortalFalso, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -369,8 +376,14 @@ def test_sobra_de_execucao_interrompida_nao_e_usada(portal: PortalFalso, tmp_pat
 
 @pytest.mark.parametrize(
     "corpo",
-    [V1.replace(b"operacoes v1", b"operacoes vX", 1), b"x" * len(V1), METODO_DESCONHECIDO],
-    ids=["crc", "nao_e_zip", "metodo_desconhecido"],
+    [
+        V1.replace(b"operacoes v1", b"operacoes vX", 1),
+        b"x" * len(V1),
+        METODO_DESCONHECIDO,
+        # Marca o nome do arquivo como UTF-8 (bit 11) e estraga o nome.
+        V1[: CENTRAL + 9] + b"\x08" + V1[CENTRAL + 10 :].replace(b"a.csv", b"\xff.csv"),
+    ],
+    ids=["crc", "nao_e_zip", "metodo_desconhecido", "nome_invalido"],
 )
 def test_zip_corrompido_do_tamanho_certo_e_recusado(
     portal: PortalFalso, tmp_path: Path, corpo: bytes

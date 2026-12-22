@@ -28,7 +28,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 | Comando `all`, README final e figuras | Feature 04 |
 | Carga mensal incremental (pg_cron) | Feature 05 (RF15) |
 | Operações anteriores a 2023 | Recorte do PRD |
-| Docker / Compose | AD-002: PostgreSQL nativo |
+| Arquivo Docker Compose | AD-012: o banco local roda num contêiner criado fora do repositório; o código só conhece `DATABASE_URL` |
 | Tabelas com dados em nível de investidor fora do banco local | RNF06 e AD-008 |
 
 ---

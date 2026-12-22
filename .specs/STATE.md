@@ -16,7 +16,7 @@
 - **Trade-off**: Sem Docker Compose, cada pessoa instala o PostgreSQL. O pg_cron (RF15, opcional) não roda no Windows e exigiria Linux ou Docker.
 - **Scope**: todas as features
 - **Date**: 2026-12-20
-- **Status**: active
+- **Status**: active, exceto onde o banco local roda (PostgreSQL nativo, sem Docker), substituído por AD-012
 
 ### AD-003
 - **Decision**: O ponto de entrada real é `python -m projeto_a <comando>`, com os comandos `baixar`, `carregar`, `variaveis`, `hipoteses`, `treinar`, `avaliar-teste`, `figuras` e `all`. O `Makefile` é um invólucro fino: cada alvo só chama `uv run python -m projeto_a <comando>`, e `make all` cumpre o RNF01 em Linux, macOS e CI.
@@ -119,6 +119,14 @@
 - **Reason**: A documentação do Opus 5.6 manda começar em `medium` e subir quando o ganho de qualidade compensa o custo. O nível sobe só onde um erro sutil passaria por um teste ingênuo: vazamento, fronteiras de janela, identidade das versões, promoção atômica e o registro do teste único. A T9 da feature 03 protege esse registro, e expor o resultado do teste antes da hora não tem volta.
 - **Trade-off**: Os níveis são um julgamento a partir das tarefas, sem comparação medida. Se o Verifier continuar achando lacunas, subir um nível. Trocar de nível no meio da conversa pode invalidar o cache do prompt, então a troca fica para a mudança de fase. Outro modelo exige rever a tabela.
 - **Scope**: features 01 a 05
+- **Date**: 2026-12-22
+- **Status**: active
+
+### AD-012
+- **Decision**: Nesta máquina, o banco local do projeto roda no contêiner Docker `projeto-a-db` (imagem `postgres:17`), publicado só em `127.0.0.1:5434`, com os dados no volume nomeado `projeto-a-pgdata`, `--shm-size 1g` e `--restart unless-stopped`. Substitui em AD-002 apenas o trecho que punha o banco local no PostgreSQL 17 nativo, sem Docker. O resto de AD-002 continua valendo: `DATABASE_URL` é o único acesso ao banco, o código não sabe que existe um contêiner e o CI segue com o serviço `postgres:17`. O repositório não ganha arquivo Compose; quem clonar usa qualquer PostgreSQL 16 ou mais recente.
+- **Reason**: O usuário pediu o Docker em 2026-12-22. A máquina tem Docker, ao contrário do que AD-002 registrava, e o contêiner usa a mesma versão principal do CI, separado do PostgreSQL nativo (porta 5432) e dos bancos de outros projetos.
+- **Trade-off**: Os dados ficam no disco virtual do Docker, em `C:`, que cresce com a carga e não encolhe sozinho. Conferir o espaço livre em `C:` antes da carga real. O `psql` é usado por `docker exec projeto-a-db psql`.
+- **Scope**: todas as features
 - **Date**: 2026-12-22
 - **Status**: active
 

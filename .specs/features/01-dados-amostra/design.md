@@ -80,6 +80,7 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
   - `selecionar(recursos: list[Recurso], base: Literal["cadastro", "operacoes"]) -> list[Recurso]`: só formato ZIP; para operações, só nomes que terminam num ano de `ANOS_OPERACOES`
   - `baixar(recurso: Recurso, destino: Path, anterior: ItemManifest | None = None, tentativas: int = 3) -> Path`: reutiliza só se id, URL, tamanho e `last_modified` preenchido coincidirem com a entrada anterior e tamanho/sha256 locais forem os registrados. Caso contrário grava em `<nome>.part`, confere o tamanho e substitui o destino somente após sucesso; falha preserva o arquivo anterior
   - `gravar_manifest(itens: list[ItemManifest], caminho: Path) -> None`: JSON ordenado por nome, com sha256, substituído atomicamente após verificar todos os recursos; sem mudança de conteúdo ou versão, o manifest é idêntico
+  - `baixar_bases(raw_dir: Path = RAW_DIR) -> Path`: lista as duas bases antes de baixar qualquer arquivo, chama `baixar` para cada recurso com a entrada do manifest anterior e só no fim grava o manifest. O nome do ZIP em disco é o último trecho da URL, porque no portal o ZIP e o CSV têm o mesmo nome de recurso
 - **Dependencies**: `urllib.request`, `json`, `hashlib`
 - **Reuses**: padrão `.part` do projeto-a-reclamacoes
 

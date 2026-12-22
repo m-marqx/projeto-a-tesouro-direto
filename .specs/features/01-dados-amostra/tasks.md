@@ -215,14 +215,14 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] `selecionar` escolhe só ZIP; nas operações, só os anos de `ANOS_OPERACOES` (um recurso de 2022 e um de 2027 no fixture ficam de fora)
-- [ ] Arquivo existente com id, URL, size e last_modified iguais ao manifest anterior e tamanho/sha256 locais corretos não gera requisição de conteúdo
-- [ ] Conteúdo remoto e last_modified mudam, mas o tamanho é igual: baixa de novo e atualiza o sha256; manifest ausente, last_modified ausente ou sha256 local divergente também exigem download
-- [ ] Servidor que entrega bytes a menos duas vezes e certo na terceira: sucesso; sempre a menos: `DownloadError` depois de 3 tentativas, sem `.part` sobrando
-- [ ] API com `success = false` ou status 500: `PortalError` com URL e status; arquivos existentes intactos
-- [ ] Manifest com dataset, id, nome, url, size, last_modified e sha256, ordenado por nome; falha na atualização preserva o manifest e o arquivo anterior sem associar metadados novos a bytes antigos
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: cobrir todos os cenários acima, incluindo atualização de mesmo tamanho e falha antes da substituição
+- [x] `selecionar` escolhe só ZIP; nas operações, só os anos de `ANOS_OPERACOES` (um recurso de 2022 e um de 2027 no fixture ficam de fora)
+- [x] Arquivo existente com id, URL, size e last_modified iguais ao manifest anterior e tamanho/sha256 locais corretos não gera requisição de conteúdo
+- [x] Conteúdo remoto e last_modified mudam, mas o tamanho é igual: baixa de novo e atualiza o sha256; manifest ausente, last_modified ausente ou sha256 local divergente também exigem download
+- [x] Servidor que entrega bytes a menos duas vezes e certo na terceira: sucesso; sempre a menos: `DownloadError` depois de 3 tentativas, sem `.part` sobrando
+- [x] API com `success = false` ou status 500: `PortalError` com URL e status; arquivos existentes intactos
+- [x] Manifest com dataset, id, nome, url, size, last_modified e sha256, ordenado por nome; falha na atualização preserva o manifest e o arquivo anterior sem associar metadados novos a bytes antigos
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: cobrir todos os cenários acima, incluindo atualização de mesmo tamanho e falha antes da substituição
 
 **Tests**: unit
 **Gate**: quick

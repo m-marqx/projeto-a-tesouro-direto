@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS investidores_bruto (
   pais              text,
   situacao_conta    char(1),
   operou_12m        char(1),
+  linha_md5         uuid NOT NULL, -- texto de origem das 11 colunas, para achar duplicatas exatas
   arquivo_origem    text NOT NULL
 );
 

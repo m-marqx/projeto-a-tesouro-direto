@@ -69,6 +69,25 @@ def test_linhas_que_diferem_em_uma_so_coluna_nao_sao_duplicatas(
     assert consultar(engine, "SELECT count(*) FROM investidores") == [(11,)]
 
 
+@pytest.mark.parametrize(
+    ("coluna", "textos"),
+    [
+        ("idade", ("00*", "")),
+        ("idade", ("001", "002")),
+        ("idade", ("45", "045")),
+        ("operou", ("S", "S ")),
+    ],
+)
+def test_textos_de_origem_diferentes_que_a_tipagem_iguala_ficam(
+    engine: Engine, carregar: Carregar, coluna: str, textos: tuple[str, str]
+) -> None:
+    linhas = [investidor(A, **{coluna: texto}) for texto in textos]
+    relatorio = carregar({"2018.zip": linhas, "2019.zip": linhas})
+    assert consultar(engine, "SELECT count(*) FROM investidores") == [(2,)]
+    # Só saem as cópias exatas do segundo arquivo.
+    assert relatorio["duplicatas_removidas", "cadastro"] == 2
+
+
 def test_idade_00_vira_nulo_e_data_ou_idade_invalida_fica_fora(
     engine: Engine, carregar: Carregar
 ) -> None:

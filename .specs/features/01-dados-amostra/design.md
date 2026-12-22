@@ -180,10 +180,12 @@ CREATE INDEX IF NOT EXISTS operacoes_codigo_data ON operacoes (codigo_investidor
 CREATE TABLE IF NOT EXISTS investidores_bruto (
   codigo_investidor text NOT NULL, data_adesao date NOT NULL, estado_civil text, genero char(1),
   profissao text, idade smallint, uf text, cidade text, pais text,
-  situacao_conta char(1), operou_12m char(1), arquivo_origem text NOT NULL);
+  situacao_conta char(1), operou_12m char(1),
+  linha_md5 uuid NOT NULL,  -- md5 do texto de origem das 11 colunas
+  arquivo_origem text NOT NULL);
 
 -- sql/020_limpar_cadastro.sql recria as duas tabelas abaixo
--- investidores: investidores_bruto sem duplicatas exatas (sem arquivo_origem)
+-- investidores: investidores_bruto sem duplicatas exatas (sem linha_md5 e arquivo_origem)
 -- entidades(codigo_investidor text PRIMARY KEY, classe text CHECK (classe IN ('pf','pj','caridade')))
 
 CREATE OR REPLACE FUNCTION bucket_amostra(codigo text) RETURNS integer
@@ -196,7 +198,7 @@ $$;
 
 **Conversões e contagens** — `001_schema.sql` define `data_br` e `numero_br`, que devolvem `NULL` para valor inválido (com `pg_input_is_valid`, do PostgreSQL 16). `010_tipar_operacoes.sql` converte, insere e devolve as contagens num só comando. As contagens de linhas inválidas (ING-07) e fora do domínio (QUA-06) consideram só os códigos da amostra, como a QUA-04, e uma linha com dois campos inválidos conta nas duas colunas. A staging é esvaziada no fim da transação de cada arquivo.
 
-**Idade no cadastro** — idade que começa com `00` ou vazia vira `NULL` e a linha fica; outra idade que não seja um número de até 3 dígitos é número inválido (ING-07) e a linha sai. As duplicatas são comparadas depois da tipagem.
+**Idade no cadastro** — idade que começa com `00` ou vazia vira `NULL` e a linha fica; outra idade que não seja um número de até 3 dígitos é número inválido (ING-07) e a linha sai. As duplicatas exatas (LIM-01) são comparadas pelo texto de origem das 11 colunas, guardado como md5 da linha da staging em `investidores_bruto.linha_md5`. Assim, linhas que a tipagem iguala (idade `00*` e vazia, `45` e `045`, ou um código de uma letra com e sem espaço no fim) continuam sendo duas. `linha_md5` não vai para `investidores`.
 
 **Proveniência** — `metadados_pipeline['carga']` guarda o manifesto efetivamente carregado, `pct`, sal, `inicio_cobertura = date(min(ANOS_OPERACOES), 1, 1)`, `fim_cobertura = max(data_operacao)` validado por QUA-02 e `versao_carga`. Não inferir o início pela primeira operação amostrada. Invalidar em transação confirmada antes das mudanças. Nenhuma tentativa parcial devolve validade à carga ou à base.
 

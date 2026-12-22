@@ -141,9 +141,9 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] Gatilho em `push` e `pull_request`; serviço `postgres:17` com healthcheck; `DATABASE_URL` apontando para ele
-- [ ] Passos: `uv sync`, `ruff check`, `ruff format --check` e um único `pytest -q` com `DATABASE_URL` (um passo só com `-m integration` sairia com código 5 até a T7, quando surge o primeiro teste de integração)
-- [ ] Primeiro push com o workflow verde no GitHub
+- [x] Gatilho em `push` e `pull_request`; serviço `postgres:17` com healthcheck; `DATABASE_URL` apontando para ele
+- [x] Passos: `uv sync`, `ruff check`, `ruff format --check` e um único `pytest -q` com `DATABASE_URL` (um passo só com `-m integration` sairia com código 5 até a T7, quando surge o primeiro teste de integração)
+- [x] Primeiro push com o workflow verde no GitHub
 
 **Tests**: none
 **Gate**: build
@@ -164,11 +164,11 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] Constantes do design (`SEED = 42`, `PCT_PADRAO = 10`, `CODIGO_COMPRA = "C"`, ids dos datasets, `ANOS_OPERACOES`)
-- [ ] `PROJETO_A_RAW_DIR`, `PROJETO_A_REPORTS_DIR` e `PROJETO_A_MODELS_DIR` mudam os caminhos correspondentes
-- [ ] `get_database_url()` lê o ambiente ou o `.env`; sem valor, levanta `ConfigError` com a instrução
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: 4 tests pass (2 do CLI + 2 da política) + 4 novos (valor do ambiente, valor do `.env`, ausente, caminhos sobrescritos)
+- [x] Constantes do design (`SEED = 42`, `PCT_PADRAO = 10`, `CODIGO_COMPRA = "C"`, ids dos datasets, `ANOS_OPERACOES`)
+- [x] `PROJETO_A_RAW_DIR`, `PROJETO_A_REPORTS_DIR` e `PROJETO_A_MODELS_DIR` mudam os caminhos correspondentes
+- [x] `get_database_url()` lê o ambiente ou o `.env`; sem valor, levanta `ConfigError` com a instrução
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: 4 tests pass (2 do CLI + 2 da política) + 4 novos (valor do ambiente, valor do `.env`, ausente, caminhos sobrescritos)
 
 **Tests**: unit
 **Gate**: quick

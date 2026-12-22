@@ -268,12 +268,12 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] ZIP válido: número de linhas copiadas = linhas do CSV − 1
-- [ ] Cabeçalhos com falta, excesso ou troca de posição (inclusive `Valor do Titulo` e `Valor da Operacao`) causam `CargaError` antes do `COPY`, citando o arquivo, as diferenças e a primeira posição divergente. Testar os dois layouts e conferir que nada foi copiado
-- [ ] ZIP com dois CSVs e ZIP sem CSV: `CargaError`
-- [ ] CSV em Latin-1 com acento: `CargaError` e nada inserido
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Testes dos dois layouts, troca de ordem, quantidade de CSVs e codificação passam
+- [x] ZIP válido: número de linhas copiadas = linhas do CSV − 1
+- [x] Cabeçalhos com falta, excesso ou troca de posição (inclusive `Valor do Titulo` e `Valor da Operacao`) causam `CargaError` antes do `COPY`, citando o arquivo, as diferenças e a primeira posição divergente. Testar os dois layouts e conferir que nada foi copiado
+- [x] ZIP com dois CSVs e ZIP sem CSV: `CargaError`
+- [x] CSV em Latin-1 com acento: `CargaError` e nada inserido
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Testes dos dois layouts, troca de ordem, quantidade de CSVs e codificação passam
 
 **Tests**: integration
 **Gate**: full

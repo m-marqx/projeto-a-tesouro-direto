@@ -72,10 +72,12 @@ def carregar_investidores(engine: Engine, caminho_zip: Path, pct: int) -> list[L
 
 
 def limpar_cadastro(conn: Connection) -> list[LinhaRelatorio]:
-    """Recria `investidores` e `entidades` e devolve duplicatas removidas e códigos por classe."""
+    """Recria `investidores` e `entidades` e devolve as contagens de códigos e duplicatas."""
     executar_sql(conn, "020_limpar_cadastro.sql")
     contagens = executar_sql(conn, "034_cadastro.sql").mappings().one()
     return [
+        LinhaRelatorio("codigos_amostrados", "operacoes", contagens["codigos_operacoes"]),
+        LinhaRelatorio("codigos_amostrados", "cadastro", contagens["codigos_cadastro"]),
         LinhaRelatorio("duplicatas_removidas", "cadastro", contagens["duplicatas_removidas"]),
         *(
             LinhaRelatorio("codigos_por_classe", classe, contagens[classe])

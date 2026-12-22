@@ -1,0 +1,129 @@
+from collections.abc import Callable, Sequence
+from datetime import date
+from pathlib import Path
+
+import pytest
+from sqlalchemy import Engine, text
+
+from projeto_a.carga import carregar_investidores, limpar_cadastro
+from projeto_a.db import CABECALHO_INVESTIDORES
+from tests.fixtures.sintetico import (
+    Linha,
+    codigos_na_amostra,
+    csv_bytes,
+    gravar_zip,
+    investidor,
+)
+
+pytestmark = pytest.mark.integration
+
+Relatorio = dict[tuple[str, str], object]
+Carregar = Callable[[dict[str, list[Linha]]], Relatorio]
+A, B, C, D, E = codigos_na_amostra(5)
+
+
+@pytest.fixture
+def carregar(engine: Engine, tmp_path: Path) -> Carregar:
+    """Carrega um ZIP por arquivo, limpa o cadastro e devolve o relatório."""
+
+    def _carregar(arquivos: dict[str, list[Linha]]) -> Relatorio:
+        relatorio = []
+        for nome, linhas in arquivos.items():
+            conteudo = csv_bytes(CABECALHO_INVESTIDORES, linhas)
+            caminho = gravar_zip(tmp_path / nome, {"a.csv": conteudo})
+            relatorio += carregar_investidores(engine, caminho, 10)
+        with engine.begin() as conn:
+            relatorio += limpar_cadastro(conn)
+        return {(linha.checagem, linha.chave): linha.valor for linha in relatorio}
+
+    return _carregar
+
+
+def consultar(engine: Engine, sql: str) -> list[Sequence[object]]:
+    with engine.connect() as conn:
+        return [tuple(linha) for linha in conn.execute(text(sql))]
+
+
+def test_duplicata_exata_entre_arquivos_sai_e_instituicoes_diferentes_ficam(
+    engine: Engine, carregar: Carregar
+) -> None:
+    linha = investidor(A, "10/02/2018")
+    outra_instituicao = investidor(A, "11/02/2018")
+    relatorio = carregar({"2018.zip": [linha, outra_instituicao], "2019.zip": [linha]})
+    assert relatorio["duplicatas_removidas", "cadastro"] == 1
+    assert consultar(engine, "SELECT * FROM investidores ORDER BY data_adesao") == [
+        (A, date(2018, 2, dia), "Solteiro(a)", "F", "PROFISSAO SINTETICA", 45, "SP", "SÃO PAULO")
+        + ("BRASIL", "A", "S")
+        for dia in (10, 11)
+    ]
+
+
+def test_linhas_que_diferem_em_uma_so_coluna_nao_sao_duplicatas(
+    engine: Engine, carregar: Carregar
+) -> None:
+    base = investidor(A)
+    outros = ["11/02/2020", "Casado(a)", "M", "OUTRA", "046", "RJ", "RIO", "CHILE", "D", "N"]
+    variantes = [[*base[:i], valor, *base[i + 1 :]] for i, valor in enumerate(outros, start=1)]
+    relatorio = carregar({"2020.zip": [base, *variantes]})
+    assert relatorio["duplicatas_removidas", "cadastro"] == 0
+    assert consultar(engine, "SELECT count(*) FROM investidores") == [(11,)]
+
+
+def test_idade_00_vira_nulo_e_data_ou_idade_invalida_fica_fora(
+    engine: Engine, carregar: Carregar
+) -> None:
+    relatorio = carregar(
+        {
+            "2020.zip": [
+                investidor(A, idade="00*"),
+                investidor(B, idade="045"),
+                investidor(E, idade="007"),
+                investidor(C, idade=""),
+                investidor(D, idade="4x"),
+                investidor(D, adesao="31/02/2020"),
+                investidor("6", idade="00*"),  # fora da amostra
+            ]
+        }
+    )
+    assert dict(consultar(engine, "SELECT codigo_investidor, idade FROM investidores")) == {
+        A: None,
+        B: 45,
+        C: None,
+        E: None,
+    }
+    assert relatorio["linhas_carregadas", "2020.zip"] == 4
+    assert relatorio["idade_00", "2020.zip"] == 2
+    assert relatorio["linhas_invalidas", "2020.zip/idade"] == 1
+    assert relatorio["linhas_invalidas", "2020.zip/data_adesao"] == 1
+
+
+def test_classe_por_codigo(engine: Engine, carregar: Carregar) -> None:
+    relatorio = carregar(
+        {
+            "ate2017.zip": [investidor(A, "01/01/1900"), investidor(B, genero="N")],
+            # 1900 vence o gênero N; D tem duas instituições.
+            "2018.zip": [
+                investidor(A, "10/02/2018"),
+                investidor(C, "31/12/1900", genero="N"),
+                investidor(D, "10/02/2018"),
+                investidor(D, "01/01/1901"),
+            ],
+        }
+    )
+    assert dict(consultar(engine, "SELECT * FROM entidades")) == {
+        A: "pj",
+        B: "caridade",
+        C: "pj",
+        D: "pf",
+    }
+    assert [relatorio["codigos_por_classe", c] for c in ("pf", "pj", "caridade")] == [1, 2, 1]
+    consulta = f"SELECT count(*) FROM investidores WHERE codigo_investidor = '{D}'"
+    assert consultar(engine, consulta) == [(2,)]
+
+
+def test_recarregar_o_cadastro_e_idempotente(engine: Engine, carregar: Carregar) -> None:
+    arquivos = {"2018.zip": [investidor(A)], "2019.zip": [investidor(B), investidor(B)]}
+    primeira = carregar(arquivos)
+    assert carregar(arquivos) == primeira
+    assert primeira["duplicatas_removidas", "cadastro"] == 1
+    assert consultar(engine, "SELECT count(*) FROM investidores_bruto") == [(3,)]

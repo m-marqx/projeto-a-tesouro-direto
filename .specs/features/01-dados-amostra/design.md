@@ -195,6 +195,8 @@ $$;
 
 **Conversões e contagens** — `001_schema.sql` define `data_br` e `numero_br`, que devolvem `NULL` para valor inválido (com `pg_input_is_valid`, do PostgreSQL 16). `010_tipar_operacoes.sql` converte, insere e devolve as contagens num só comando. As contagens de linhas inválidas (ING-07) e fora do domínio (QUA-06) consideram só os códigos da amostra, como a QUA-04, e uma linha com dois campos inválidos conta nas duas colunas. A staging é esvaziada no fim da transação de cada arquivo.
 
+**Idade no cadastro** — idade que começa com `00` ou vazia vira `NULL` e a linha fica; outra idade que não seja um número de até 3 dígitos é número inválido (ING-07) e a linha sai. As duplicatas são comparadas depois da tipagem.
+
 **Proveniência** — `metadados_pipeline['carga']` guarda o manifesto efetivamente carregado, `pct`, sal, `inicio_cobertura = date(min(ANOS_OPERACOES), 1, 1)`, `fim_cobertura = max(data_operacao)` validado por QUA-02 e `versao_carga`. Não inferir o início pela primeira operação amostrada. Invalidar em transação confirmada antes das mudanças. Nenhuma tentativa parcial devolve validade à carga ou à base.
 
 **Versões por etapa** — `src/projeto_a/versoes.py` expõe `versao_etapa(etapa: str) -> str` e `exigir_versao(etapa, registrada)` com os conjuntos de arquivos de AD-010. Capturar a versão no início e confirmar que continua igual antes de publicar. Versão ausente ou divergente exige repetir a etapa que produziu os dados.

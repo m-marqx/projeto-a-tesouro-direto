@@ -117,10 +117,10 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] Alvos `all baixar carregar variaveis hipoteses treinar avaliar-teste figuras` chamam `uv run python -m projeto_a <alvo>`; `test` e `lint` chamam pytest e ruff
-- [ ] O teste roda `git ls-files` e falha listando arquivos em `data/` ou `models/` ou com extensão `.zip`, `.gz` ou `.parquet`
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: 4 tests pass (2 anteriores + caso limpo + caso com arquivo proibido)
+- [x] Alvos `all baixar carregar variaveis hipoteses treinar avaliar-teste figuras` chamam `uv run python -m projeto_a <alvo>`; `test` e `lint` chamam pytest e ruff
+- [x] O teste roda `git ls-files` e falha listando arquivos em `data/` ou `models/` ou com extensão `.zip`, `.gz` ou `.parquet`
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: 4 tests pass (2 anteriores + caso limpo + caso com arquivo proibido)
 
 **Tests**: unit
 **Gate**: quick

@@ -5,6 +5,5 @@ SELECT
   (SELECT count(*) FROM investidores_bruto) - (SELECT count(*) FROM investidores)
                                               AS duplicatas_removidas,
   count(*) FILTER (WHERE classe = 'pf')       AS pf,
-  count(*) FILTER (WHERE classe = 'pj')       AS pj,
-  count(*) FILTER (WHERE classe = 'caridade') AS caridade
+  count(*) FILTER (WHERE classe = 'pj')       AS pj
 FROM entidades;

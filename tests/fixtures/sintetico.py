@@ -48,6 +48,11 @@ def investidor(
     ]  # fmt: skip
 
 
+def empresa(codigo: str) -> Linha:
+    """Linha de pessoa jurídica: adesão em 1900, gênero N e profissão "Não se aplica"."""
+    return investidor(codigo, "01/01/1900", genero="N", profissao="Não se aplica")
+
+
 def csv_bytes(
     cabecalho: Sequence[str],
     linhas: Iterable[Linha],

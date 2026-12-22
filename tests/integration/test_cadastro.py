@@ -11,6 +11,7 @@ from tests.fixtures.sintetico import (
     Linha,
     codigos_na_amostra,
     csv_bytes,
+    empresa,
     gravar_zip,
     investidor,
 )
@@ -120,27 +121,37 @@ def test_idade_00_vira_nulo_e_data_ou_idade_invalida_fica_fora(
 
 
 def test_classe_por_codigo(engine: Engine, carregar: Carregar) -> None:
+    na = "Não se aplica"
     relatorio = carregar(
         {
-            "ate2017.zip": [investidor(A, "01/01/1900"), investidor(B, genero="N")],
-            # 1900 vence o gênero N; D tem duas instituições.
+            # A empresa tem outra linha de pessoa: basta uma linha com os três sinais.
+            "ate2017.zip": [empresa(A), investidor(A, "10/02/2015")],
             "2018.zip": [
-                investidor(A, "10/02/2018"),
-                investidor(C, "31/12/1900", genero="N"),
-                investidor(D, "10/02/2018"),
-                investidor(D, "01/01/1901"),
+                investidor(B, "01/01/1900", genero="N"),
+                investidor(C, "01/01/1900", profissao=na),
+                investidor(D, "10/02/2018", genero="N", profissao=na),
+                # Os três sinais em linhas diferentes não fazem uma empresa.
+                investidor(E, "01/01/1900", genero="M"),
+                investidor(E, "10/02/2018", genero="N", profissao=na),
+                investidor(F, "10/02/2018"),
+                investidor(F, "01/01/1901"),
             ],
         }
     )
-    assert dict(consultar(engine, "SELECT * FROM entidades")) == {
-        A: "pj",
-        B: "caridade",
-        C: "pj",
-        D: "pf",
-    }
-    assert [relatorio["codigos_por_classe", c] for c in ("pf", "pj", "caridade")] == [1, 2, 1]
-    consulta = f"SELECT count(*) FROM investidores WHERE codigo_investidor = '{D}'"
+    classes = dict(consultar(engine, "SELECT * FROM entidades"))
+    assert classes == {A: "pj", B: "pf", C: "pf", D: "pf", E: "pf", F: "pf"}
+    por_classe = {k[1]: v for k, v in relatorio.items() if k[0] == "codigos_por_classe"}
+    assert por_classe == {"pf": 5, "pj": 1}
+    consulta = f"SELECT count(*) FROM investidores WHERE codigo_investidor = '{F}'"
     assert consultar(engine, consulta) == [(2,)]
+
+
+def test_adesao_em_1900_vira_nula_e_a_linha_fica(engine: Engine, carregar: Carregar) -> None:
+    linhas = [investidor(A, "01/01/1900"), investidor(A, "10/02/2018"), investidor(B, "01/01/1901")]
+    carregar({"2018.zip": linhas})
+    consulta = "SELECT codigo_investidor, data_adesao::text FROM investidores ORDER BY 1, 2"
+    esperado = [(A, "2018-02-10"), (A, None), (B, "1901-01-01")]
+    assert sorted(consultar(engine, consulta), key=str) == sorted(esperado, key=str)
 
 
 def test_recarregar_o_cadastro_e_idempotente(engine: Engine, carregar: Carregar) -> None:

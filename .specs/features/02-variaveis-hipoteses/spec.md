@@ -88,7 +88,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 
 1. WHEN a população de um corte c é montada THEN system SHALL incluir cada código com classe `pf` em `entidades` e pelo menos uma compra (`CODIGO_COMPRA`) no histórico de 12 meses de c, uma vez.
 2. WHEN o alvo é calculado THEN `alvo` SHALL ser 1 se o código não tem compra em (c, fim do alvo de c] e 0 caso contrário. Uma compra exatamente no fim do alvo conta como compra.
-3. WHEN `variaveis` termina THEN `reports/populacao_cortes.csv` SHALL trazer corte, papel, tamanho da população e contagens de excluídos (`pj`, `caridade` e sem cadastro). Em treino e validação incluir abandonos e taxa dos elegíveis e taxa dos sem cadastro, com AD-008 aplicada a cada grupo. Grupos de menos de 100 investidores ficam sem métricas e com indicação de supressão.
+3. WHEN `variaveis` termina THEN `reports/populacao_cortes.csv` SHALL trazer corte, papel, tamanho da população e contagens de excluídos (`pj` e sem cadastro). Em treino e validação incluir abandonos e taxa dos elegíveis e taxa dos sem cadastro, com AD-008 aplicada a cada grupo. Grupos de menos de 100 investidores ficam sem métricas e com indicação de supressão.
 4. WHEN o papel é `teste` THEN `variaveis` SHALL deixar vazios todos os campos derivados do alvo, inclusive para sem cadastro, com `estado_alvo = pendente`. Somente `avaliar-teste` (AVA-01) poderá completar essa linha com `estado_alvo = avaliado`, após a verificação do registro e das referências, mantendo AD-008. Antes disso, logs, notebooks e Handoff também não podem revelar tais agregados.
 
 **Independent Test**: Fixture com 6 investidores desenhados para cada caso (compra no corte, compra no dia seguinte, compra no fim do alvo, compra um dia depois do fim do alvo, sem cadastro, `pj`), com resultado esperado escrito à mão.
@@ -183,7 +183,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 
 **Acceptance Criteria**:
 
-1. WHEN a coorte é montada THEN SHALL conter só pessoas físicas da amostra com primeira adesão ≥ `inicio_cobertura` e primeira compra entre esse início e o último corte de treino de `CORTES`, com grupo, duração e evento conforme as premissas.
+1. WHEN a coorte é montada THEN SHALL conter só pessoas físicas da amostra com primeira adesão ≥ `inicio_cobertura`, sem nenhuma linha de adesão `NULL` (data não informada, AD-013), e primeira compra entre esse início e o último corte de treino de `CORTES`, com grupo, duração e evento conforme as premissas.
 2. WHEN um investidor compra duas vezes no mesmo dia da primeira compra e não volta a comprar até o corte de validação de `CORTES` THEN SHALL ser censurado nesse corte, e a segunda linha do mesmo dia SHALL NOT contar como "próxima compra". Compras posteriores à censura SHALL ser ignoradas. A censura é 2025-11-30 no padrão e 2025-10-31 no calendário recuado.
 3. WHEN `hipoteses` roda THEN `reports/km_sobrevivencia.csv` SHALL trazer por grupo elegível em t ∈ {30, 90, 180, 365} dias a sobrevivência, IC de 95%, número em risco e tamanho do grupo. Se `outros` ainda tiver menos de 100 investidores após a união, marcar o grupo como suprimido, sem publicar pontos ou IC. Excluir grupos suprimidos também do log-rank.
 4. WHEN o log-rank é calculado THEN `reports/km_logrank.csv` SHALL trazer estatística, graus de liberdade (grupos elegíveis − 1), p e número de grupos elegíveis. Com o exemplo da documentação do lifelines (durações 5, 3, 9, 8, 7, 4, 4, 3, 2, 5, 6, 7; eventos 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0; grupos 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2), `logrank` SHALL devolver estatística 1,0800, p 0,5827 e 2 graus de liberdade.
@@ -225,7 +225,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 - WHEN a última compra cai exatamente no corte THEN `dias_desde_ultima_compra` SHALL ser 0.
 - WHEN o investidor só tem operações `R` ou `D` no histórico THEN SHALL ficar fora da população (não comprou).
 - WHEN as saídas de um (título, vencimento) superam as compras em J_m THEN a contribuição para `valor_a_vencer_6m` SHALL ser 0, nunca negativa.
-- WHEN um código só tem linhas de cadastro com adesão depois do corte THEN `dias_desde_adesao`, `uf` e `profissao` SHALL ser `NULL` e `n_instituicoes` SHALL ser 0.
+- WHEN um código só tem linhas de cadastro com adesão depois do corte ou `NULL` (data não informada, AD-013) THEN `dias_desde_adesao`, `uf` e `profissao` SHALL ser `NULL` e `n_instituicoes` SHALL ser 0.
 - WHEN o canal predominante é `misto` para todos THEN o teste SHALL gravar a linha com n = 0 nos grupos e estatísticas `NULL`, sem erro.
 - WHEN um grupo do Kaplan-Meier fica vazio depois de juntar os raros THEN SHALL ser omitido do CSV.
 - WHEN restam menos de 2 grupos elegíveis THEN `km_logrank.csv` SHALL indicar o número elegível, com estatística, graus de liberdade e p vazios. Se todos forem suprimidos, o CSV de sobrevivência continua legível.

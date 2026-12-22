@@ -10,6 +10,8 @@
 
 **Nota do autor, depois da rodada 4**: a condição foi cumprida em `6dd33f7`. A lacuna Q04 foi fechada em `779c976`; esse teste não passou por nova rodada do Verifier.
 
+**Mudança posterior**: a regra de classe avaliada aqui (LIM-03) foi trocada por AD-013 em `527765d`, a pedido do usuário. As contagens por classe abaixo são da regra antiga. A nova foi conferida pelo autor: testes, 6 falhas injetadas e recontagem em SQL sem divergência; o Verifier não a avaliou.
+
 Nas tabelas, `D` = `tests/unit/test_download.py`, `CLI` = `tests/integration/test_cli.py`, `ZIP` = `tests/integration/test_copiar_zip.py`, `OPS` = `tests/integration/test_tipar_operacoes.py`, `CAD` = `tests/integration/test_cadastro.py`, `QUA` = `tests/integration/test_qualidade.py`, `SCH` = `tests/integration/test_schema.py`. "Sonda" é um teste descartável rodado numa cópia temporária.
 
 ### Histórico das rodadas

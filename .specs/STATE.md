@@ -56,7 +56,7 @@
   1. Toda variável de comportamento usa só operações com `data_operacao ≤ corte`.
   2. Do cadastro, o modelo usa UF, profissão e a data de adesão filtrada por `data_adesao ≤ corte`. A data de adesão serve para contar instituições e medir o tempo de casa.
   3. Situação da conta, "operou 12 meses", idade, gênero, estado civil, cidade e país nunca entram no modelo. Gênero, idade e região servem só à auditoria.
-  4. A classe da entidade (pessoa física, pessoa jurídica ou instituição de caridade) é um atributo fixo, calculado uma vez com o cadastro inteiro.
+  4. A classe da entidade (pessoa física ou pessoa jurídica, AD-013) é um atributo fixo, calculado uma vez com o cadastro inteiro.
   5. Um teste automatizado de invariância por truncamento roda no CI.
 - **Reason**: RNF03 e a tabela de riscos do PRD. O cadastro é uma foto do dia da extração; segundo os metadados, "Investidores Ativos" são os que "atualmente possuem investimentos".
 - **Trade-off**: Usar a data de adesão vai além do "só UF e profissão" do PRD (premissa a confirmar na feature 02). O motivo: com operações só a partir de 2023, o "tempo desde a primeira compra" fica censurado e muda de escala entre os cortes.
@@ -65,7 +65,7 @@
 - **Status**: active
 
 ### AD-007
-- **Decision**: A amostra é definida por `bucket(codigo) = int(md5("projeto-a:" + codigo).hexdigest()[:8], 16) % 10000`. Um código entra quando `bucket < 100 × pct`, com `pct = 10` por padrão. A função SQL equivalente tem teste de paridade com a função Python. Modelagem e análises usam só códigos da amostra que existem no cadastro e são pessoas físicas, isto é, sem linha com adesão em 1900 (pessoa jurídica, segundo os metadados) e sem gênero `N` (instituição de caridade, segundo os metadados).
+- **Decision**: A amostra é definida por `bucket(codigo) = int(md5("projeto-a:" + codigo).hexdigest()[:8], 16) % 10000`. Um código entra quando `bucket < 100 × pct`, com `pct = 10` por padrão. A função SQL equivalente tem teste de paridade com a função Python. Modelagem e análises usam só códigos da amostra que existem no cadastro e são pessoas físicas, conforme AD-013.
 - **Reason**: RF02 do PRD. O `md5` é estável entre versões e máquinas, ao contrário do `hashtext` do PostgreSQL. Com limiar sobre o mesmo bucket, a amostra de 10% fica contida na de 20%.
 - **Trade-off**: Códigos sem cadastro ficam fora do modelo. A feature 02 informa a taxa por corte elegível conforme AD-008. No teste, esse agregado só é divulgado na avaliação registrada.
 - **Scope**: todas as features
@@ -130,6 +130,14 @@
 - **Date**: 2026-12-22
 - **Status**: active
 
+### AD-013
+- **Decision**: Um código é pessoa jurídica (`pj`) só se alguma linha dele no cadastro tem, juntas, adesão em 1900, gênero `N` e profissão "Não se aplica". Todos os outros são pessoa física (`pf`), e a classe `caridade` deixa de existir. Em `investidores`, a adesão em 1900 vira `NULL`: é data não informada. Substitui a leitura dos metadados em AD-006 (item 4) e AD-007, que excluía todo código com adesão em 1900 ou gênero `N`.
+- **Reason**: Decisão do usuário em 2026-12-22, depois da carga real. Na amostra de 10%, 24.539 códigos com gênero `N` sem 1900 têm profissão e adesão em 2025 ou 2026 (74% estudantes), e cerca de 63 mil códigos com 1900 têm gênero M ou F, profissão e, quase todos, outra adesão com data real. Os dois grupos parecem pessoas com um campo não informado. Nas linhas de 1900, gênero `N` e "Não se aplica" aparecem sempre juntos. A regra antiga tirava da população 2,5% dos códigos com operações.
+- **Trade-off**: Empresas e instituições de caridade ficam na mesma classe, porque os dados não as separam. Quase todos os códigos `pj` têm idade preenchida, o que não se explica. Uma instituição com data não informada não conta em `n_instituicoes` nem no tempo de casa, porque não se sabe se veio antes do corte.
+- **Scope**: features 01, 02, 03, 05
+- **Date**: 2026-12-22
+- **Status**: active
+
 ## Primeira revisão das specs — 2026-12-21
 
 Os nove achados foram incorporados às specs, designs e tarefas correspondentes, a pedido do usuário. Os casos abaixo são critérios para a implementação futura; ainda não existe código do pipeline para executá-los.
@@ -177,17 +185,13 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   - QUA-01 aprovada: `C` tem o maior preço em 98,07% de 20.155 pares. QUA-02 aprovada: cobertura de 2023-01-01 a 2026-11-30. QUA-04 aprovada: nenhum título desconhecido.
   - Ligação com o cadastro: 97,16% de 613.184 códigos com operações; entre 96,5% e 96,7% dos compradores de cada histórico.
   - Nenhuma linha com data, número ou domínio inválido, e nenhum código de investidor vazio nos 14 arquivos. O preço do Tesouro Selic vem zerado em todas as operações (QUA-05): usar o valor da operação.
+  - Classe refeita com AD-013 e carga repetida em 2026-12-22: `pf` 3.674.489 e `pj` 12.418 códigos. No relatório, só as contagens por classe mudaram.
 - **In-progress** (file:line): none
-- **Next step**: O usuário decide a pendência 1. Depois, revisar e executar a feature 02 com a skill tlc-spec-driven. Mover as janelas de `qualidade.py` para `cortes.py` muda `versao_carga`, então a 02 precisa rodar `carregar` de novo (cerca de 5 minutos) antes da execução real.
+- **Next step**: Revisar e executar a feature 02 com a skill tlc-spec-driven. Mover as janelas de `qualidade.py` para `cortes.py` muda `versao_carga`, então a 02 precisa rodar `carregar` de novo (cerca de 5 minutos) antes da execução real.
 - **Blockers / pendências**:
-  1. **Classe da entidade: decisão do usuário antes da feature 02.** A regra atual exclui pessoas físicas. Na amostra de 10%:
-     - `caridade` (gênero `N`): 24.539 códigos, 362 com operações. Têm adesão em 2025 ou 2026, idade e profissão (74% estudantes). Parecem pessoas com gênero não informado.
-     - `pj` por adesão em 1900, mas com gênero M ou F, profissão e outra adesão com data real: cerca de 63 mil códigos, 14,9 mil com operações. Parecem pessoas com a data ausente numa das instituições.
-     - `pj` com gênero `N`, adesão em 1900 e profissão "Não se aplica": cerca de 12 mil códigos, 0,1 mil com operações. São os únicos com perfil de empresa, mas quase todos têm idade preenchida, o que os dados não explicam.
-     - Com a regra atual, 2,5% dos códigos com operações ficam fora da população. Sugestão: classe `pj` só para o terceiro grupo e `pf` para os outros dois. Muda `sql/` e `versao_carga`, e exige refazer a carga.
-  2. A spec da feature 05 ainda diz que o pg_cron não roda nesta máquina (AD-002). Com o contêiner de AD-012 isso precisa ser revisto.
-  3. As premissas com `Confirmed? = n` continuam à espera do usuário. Contagens abaixo de 100 por classe e nas checagens técnicas por arquivo são publicadas, como prevê o design 01.
-  4. O ZIP do cadastro de 2021 é de 2026-05-03 e os outros 13 são de 2026-12-05. O efeito nos campos de situação de 2021 não foi medido; eles não entram no modelo (AD-006).
-  5. APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
+  1. A spec da feature 05 ainda diz que o pg_cron não roda nesta máquina (AD-002). Com o contêiner de AD-012 isso precisa ser revisto.
+  2. As premissas com `Confirmed? = n` continuam à espera do usuário. Contagens abaixo de 100 por classe e nas checagens técnicas por arquivo são publicadas, como prevê o design 01.
+  3. O ZIP do cadastro de 2021 é de 2026-05-03 e os outros 13 são de 2026-12-05. O efeito nos campos de situação de 2021 não foi medido; eles não entram no modelo (AD-006).
+  4. APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
 - **Uncommitted files**: none
 - **Branch**: `feat/01-dados-amostra`, enviada ao GitHub, sem pull request

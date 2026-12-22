@@ -1,6 +1,6 @@
 # 01 — Dados e amostra: download, carga, amostra e qualidade — Specification
 
-**Status**: Draft
+**Status**: Implemented (2026-12-22)
 **PRD**: Projeto A — risco de abandono no Tesouro Direto (RF01, RF02, RNF01 parcial, RNF04, RNF06; critério de aceite "cobertura da ligação entre cadastro e operações reportada")
 **Scope**: Large (fatia vertical: portal → arquivos → PostgreSQL → relatório de qualidade)
 
@@ -15,9 +15,9 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 
 ## Goals
 
-- [ ] `python -m projeto_a baixar` baixa os ZIPs listados pela API do portal (cadastro de todos os anos; operações de 2023 a 2026) e grava `data/raw/manifest.json`.
-- [ ] `python -m projeto_a carregar` carrega a amostra de 10% no PostgreSQL em até 20 minutos num notebook, sem contar o download, e grava `reports/qualidade_carga.csv`.
-- [ ] ruff e pytest (unitários e de integração com PostgreSQL) rodam no CI a cada push.
+- [x] `python -m projeto_a baixar` baixa os ZIPs listados pela API do portal (cadastro de todos os anos; operações de 2023 a 2026) e grava `data/raw/manifest.json`.
+- [x] `python -m projeto_a carregar` carrega a amostra de 10% no PostgreSQL em até 20 minutos num notebook, sem contar o download, e grava `reports/qualidade_carga.csv`.
+- [x] ruff e pytest (unitários e de integração com PostgreSQL) rodam no CI a cada push.
 
 ## Out of Scope
 
@@ -38,16 +38,16 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
 | Script `projeto_a_reclamacoes.py` | Não existe; as funções são escritas do zero (AD-009) | Não está na máquina nem no repositório `projeto-a-reclamacoes` | n |
-| Código da compra do investidor | `C`, conferido a cada carga (QUA-01, AD-005) | Teste de preço do mesmo dia em 2023: 3.003 de 3.045 pares a favor de `C` | n |
-| Arquivos do cadastro | Os ZIPs anuais ("até 2017", 2018 … 2026), não o GZ "base completa" | O GZ completo foi atualizado em 2026-05-03; os anuais, em 2026-12-05, junto com as operações | n |
+| Código da compra do investidor | `C`, conferido a cada carga (QUA-01, AD-005) | Teste de preço do mesmo dia em 2023: 3.003 de 3.045 pares a favor de `C`. Na carga real de 2026-12-22, com os 4 anos: 98,07% de 20.155 pares | n |
+| Arquivos do cadastro | Os ZIPs anuais ("até 2017", 2018 … 2026), não o GZ "base completa" | O GZ completo foi atualizado em 2026-05-03; os anuais, em 2026-12-05, junto com as operações, menos o de 2021, que também é de 2026-05-03 | n |
 | Formato baixado | ZIP (cerca de 5× menor que o CSV), lido com `zipfile` sem extrair para o disco | Cerca de 1,7 GB em vez de cerca de 9 GB | n |
 | Download parcial | Com retomada por `Range` e `If-Range` (corrigido em 2026-12-22). O portal ignora o fim do intervalo, mas começa na posição pedida: 118.472.920 bytes de um pedido cortado mais o resto pedido por `Range` deram o ZIP de 176.048.788 bytes do cadastro de 2021, com CRC correto. Desiste após 3 tentativas seguidas sem avançar ou 3 recomeços do zero | A premissa anterior ("sem retomada", de 2026-12-20) estava errada. O portal corta transferências longas: em 2026-12-22, quatro pedidos inteiros desse arquivo caíram depois de cerca de 2 minutos | n |
 | Percentual da amostra | 10% (premissa do RNF02); 20% = `carregar --pct 20`, sem novo download | Questão em aberto do PRD | n |
-| Pessoa jurídica e caridade | Exclui o código se alguma linha tem adesão em 1900 (PJ) ou gênero `N` (caridade) | Observações dos metadados nas colunas Data de Adesão e Gênero | n |
+| Pessoa jurídica e caridade | Exclui o código se alguma linha tem adesão em 1900 (PJ) ou gênero `N` (caridade) | Observações dos metadados nas colunas Data de Adesão e Gênero. **A carga real contradiz esta leitura** (2026-12-22): ver a pendência 1 do Handoff em STATE.md | n |
 | Idade `00*` | Vira `NULL` | Metadados: "apresentam erro no cadastro" | y |
 | Duplicatas no cadastro | Remove linhas iguais nas 11 colunas de origem; mantém as que diferem (outra instituição) | Metadados: uma linha por instituição, com o mesmo código | n |
 | Codificação e colunas | UTF-8 estrita e cabeçalho na ordem do design, verificada nos dois ZIPs de 2026 | `COPY` associa os campos por posição. Qualquer divergência interrompe a carga com o nome do arquivo | n |
-| Cobertura temporal | Esperada até 2026-11-30: o arquivo traz "até o mês anterior" e foi atualizado em 2026-12-05. **Não conferida**; QUA-02 confere | Premissa do PRD | n |
+| Cobertura temporal | Esperada até 2026-11-30: o arquivo traz "até o mês anterior" e foi atualizado em 2026-12-05. Conferida na carga real de 2026-12-22: a última operação é de 2026-11-30 (QUA-02) | Premissa do PRD | n |
 | Famílias de título | Por padrão de nome, sem diferenciar maiúsculas: `selic`, `prefixado`, `ipca`, `ntnb1` (NTN-B1, RendA+, Educa+) e `outros` (IGP-M). Nome desconhecido para a carga | O arquivo de 2023 usa "NTN-B1" e "Tesouro IGPM+ com Juros Semestrais", diferente dos metadados | n |
 | Orçamento de tempo da carga | Até 20 minutos com 10% | Parte da 1 hora do RNF02 | n |
 | Banco dos testes | `DATABASE_URL` com um schema temporário por sessão de teste, apagado ao fim | Testes repetíveis sem banco dedicado | n |
@@ -202,36 +202,36 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 
 | Requirement ID | Story | PRD | Phase | Status |
 | -------------- | ----- | --- | ----- | ------ |
-| ING-01 | P1: Download (AC1) | RF01 | Tasks | In Tasks |
-| ING-02 | P1: Download (AC2) | RF01, RNF01 | Tasks | In Tasks |
-| ING-03 | P1: Download (AC3) | RF01 | Tasks | In Tasks |
-| ING-04 | P1: Download (AC4) | RNF01 | Tasks | In Tasks |
-| ING-05 | P1: Download (AC5) | RF01 | Tasks | In Tasks |
-| ING-06 | P1: Carga (AC1, AC4, AC5) | RF01 | Tasks | In Tasks |
-| ING-07 | P1: Carga (AC2) | RF01 | Tasks | In Tasks |
-| ING-08 | P1: Carga (AC3, AC7) | RF01, RNF01 | Tasks | In Tasks |
-| ING-09 | P1: Carga (AC6) | RF01 | Tasks | In Tasks |
-| ING-10 | Edge cases | RF01 | Tasks | In Tasks |
-| AMO-01 | P1: Amostra (AC1) | RF02 | Tasks | In Tasks |
-| AMO-02 | P1: Amostra (AC2) | RF02, RNF01 | Tasks | In Tasks |
-| AMO-03 | P1: Amostra (AC3) | RF02 | Tasks | In Tasks |
-| AMO-04 | P1: Amostra (AC4) | RF02 | Tasks | In Tasks |
-| AMO-05 | P1: Amostra (AC5) | RF02 | Tasks | In Tasks |
-| LIM-01 | P1: Cadastro (AC1, AC4) | RF01 | Tasks | In Tasks |
-| LIM-02 | P1: Cadastro (AC2) | RF01 | Tasks | In Tasks |
-| LIM-03 | P1: Cadastro (AC3, AC5) | RF01 | Tasks | In Tasks |
-| QUA-01 | P1: Checagens (AC1) | AD-005 | Tasks | In Tasks |
-| QUA-02 | P1: Checagens (AC2) | AD-004 | Tasks | In Tasks |
-| QUA-03 | P1: Checagens (AC3) | RF02, critério de aceite | Tasks | In Tasks |
-| QUA-04 | P1: Checagens (AC4) | RF04 (famílias) | Tasks | In Tasks |
-| QUA-05 | P1: Checagens (AC5) | RF04 (valores) | Tasks | In Tasks |
-| QUA-06 | P1: Checagens (AC6) | RF01 | Tasks | In Tasks |
-| INF-01 | P1: Fundação (AC1) | RNF01 | Tasks | In Tasks |
-| INF-02 | P1: Fundação (AC2) | RNF01 | Tasks | In Tasks |
-| INF-03 | P1: Fundação (AC3) | RNF04 | Tasks | In Tasks |
-| INF-04 | P1: Fundação (AC4) | RNF06 | Tasks | In Tasks |
-| INF-05 | P1: Fundação (AC5) | RNF01 | Tasks | In Tasks |
-| INF-06 | P1: Fundação (AC6) | RNF01 | Tasks | In Tasks |
+| ING-01 | P1: Download (AC1) | RF01 | Execute | Verified |
+| ING-02 | P1: Download (AC2) | RF01, RNF01 | Execute | Verified |
+| ING-03 | P1: Download (AC3) | RF01 | Execute | Verified |
+| ING-04 | P1: Download (AC4) | RNF01 | Execute | Verified |
+| ING-05 | P1: Download (AC5) | RF01 | Execute | Verified |
+| ING-06 | P1: Carga (AC1, AC4, AC5) | RF01 | Execute | Verified |
+| ING-07 | P1: Carga (AC2) | RF01 | Execute | Verified |
+| ING-08 | P1: Carga (AC3, AC7) | RF01, RNF01 | Execute | Verified |
+| ING-09 | P1: Carga (AC6) | RF01 | Execute | Verified |
+| ING-10 | Edge cases | RF01 | Execute | Verified |
+| AMO-01 | P1: Amostra (AC1) | RF02 | Execute | Verified |
+| AMO-02 | P1: Amostra (AC2) | RF02, RNF01 | Execute | Verified |
+| AMO-03 | P1: Amostra (AC3) | RF02 | Execute | Verified |
+| AMO-04 | P1: Amostra (AC4) | RF02 | Execute | Verified |
+| AMO-05 | P1: Amostra (AC5) | RF02 | Execute | Verified |
+| LIM-01 | P1: Cadastro (AC1, AC4) | RF01 | Execute | Verified |
+| LIM-02 | P1: Cadastro (AC2) | RF01 | Execute | Verified |
+| LIM-03 | P1: Cadastro (AC3, AC5) | RF01 | Execute | Verified |
+| QUA-01 | P1: Checagens (AC1) | AD-005 | Execute | Verified |
+| QUA-02 | P1: Checagens (AC2) | AD-004 | Execute | Verified |
+| QUA-03 | P1: Checagens (AC3) | RF02, critério de aceite | Execute | Verified |
+| QUA-04 | P1: Checagens (AC4) | RF04 (famílias) | Execute | Verified |
+| QUA-05 | P1: Checagens (AC5) | RF04 (valores) | Execute | Verified |
+| QUA-06 | P1: Checagens (AC6) | RF01 | Execute | Verified |
+| INF-01 | P1: Fundação (AC1) | RNF01 | Execute | Verified |
+| INF-02 | P1: Fundação (AC2) | RNF01 | Execute | Verified |
+| INF-03 | P1: Fundação (AC3) | RNF04 | Execute | Verified |
+| INF-04 | P1: Fundação (AC4) | RNF06 | Execute | Verified |
+| INF-05 | P1: Fundação (AC5) | RNF01 | Execute | Verified |
+| INF-06 | P1: Fundação (AC6) | RNF01 | Execute | Verified |
 
 **Coverage:** 30 total, 30 mapped to tasks, 0 unmapped.
 
@@ -239,7 +239,7 @@ O modelo depende de duas bases do Tesouro Transparente: o cadastro de investidor
 
 ## Success Criteria
 
-- [ ] Com as mesmas fontes, `baixar` e `carregar` repetem manifesto, dados e relatório de qualidade, inclusive depois de trocar os nomes das origens. Os tempos ficam no log.
-- [ ] `reports/qualidade_carga.csv` traz cobertura da ligação, fração do teste de preço, contagens por classe e data máxima das operações.
-- [ ] `carregar` com 10% termina em até 20 minutos, com o tempo registrado.
-- [ ] CI verde.
+- [x] Com as mesmas fontes, `baixar` e `carregar` repetem manifesto, dados e relatório de qualidade, inclusive depois de trocar os nomes das origens. Os tempos ficam no log.
+- [x] `reports/qualidade_carga.csv` traz cobertura da ligação, fração do teste de preço, contagens por classe e data máxima das operações.
+- [x] `carregar` com 10% termina em até 20 minutos, com o tempo registrado.
+- [x] CI verde.

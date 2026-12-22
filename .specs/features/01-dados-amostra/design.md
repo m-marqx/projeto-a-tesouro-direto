@@ -1,7 +1,7 @@
 # 01 — Dados e amostra — Design
 
 **Spec**: `.specs/features/01-dados-amostra/spec.md`
-**Status**: Draft
+**Status**: Implemented (2026-12-22)
 
 ---
 

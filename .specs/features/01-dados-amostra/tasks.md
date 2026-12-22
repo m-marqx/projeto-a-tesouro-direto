@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/01-dados-amostra/design.md`
-**Status**: Draft
+**Status**: Done (2026-12-22)
 
 ---
 
@@ -405,10 +405,10 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] Manifest com todos os ZIPs do cadastro e os 4 anos de operações
-- [ ] `carregar` termina com QUA-01 e QUA-02 aprovadas e registra a duração no log e no Handoff (meta de até 20 minutos). O CSV de qualidade não inclui tempos
-- [ ] Se QUA-01 ou QUA-02 falhar: parar, registrar a falha no Handoff e propor ao usuário a mudança em AD-004 ou AD-005, sem contornar a checagem
-- [ ] `reports/qualidade_carga.csv` versionado (só agregados)
+- [x] Manifest com todos os ZIPs do cadastro e os 4 anos de operações
+- [x] `carregar` termina com QUA-01 e QUA-02 aprovadas e registra a duração no log e no Handoff (meta de até 20 minutos). O CSV de qualidade não inclui tempos
+- [x] Se QUA-01 ou QUA-02 falhar: parar, registrar a falha no Handoff e propor ao usuário a mudança em AD-004 ou AD-005, sem contornar a checagem
+- [x] `reports/qualidade_carga.csv` versionado (só agregados)
 
 **Tests**: none
 **Gate**: build

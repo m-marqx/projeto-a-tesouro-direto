@@ -68,3 +68,31 @@ CREATE OR REPLACE FUNCTION bucket_amostra(codigo text) RETURNS integer
 LANGUAGE sql IMMUTABLE AS $$
   SELECT (('x' || substr(md5('projeto-a:' || codigo), 1, 8))::bit(32)::bigint % 10000)::int
 $$;
+
+-- Conversões do formato de origem. Valor inválido vira NULL, para ser contado sem parar a carga.
+CREATE OR REPLACE FUNCTION data_br(valor text) RETURNS date
+LANGUAGE sql STABLE AS $$
+  SELECT CASE
+    WHEN valor ~ '^\d{2}/\d{2}/\d{4}$'
+     AND pg_input_is_valid(right(valor, 4) || '-' || substr(valor, 4, 2) || '-' || left(valor, 2), 'date')
+    THEN (right(valor, 4) || '-' || substr(valor, 4, 2) || '-' || left(valor, 2))::date
+  END
+$$;
+
+-- Até 15 dígitos inteiros: cabe em numeric(18, 2) mesmo depois do arredondamento.
+CREATE OR REPLACE FUNCTION numero_br(valor text) RETURNS numeric
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN valor ~ '^-?\d{1,15}(,\d+)?$' THEN replace(valor, ',', '.')::numeric END
+$$;
+
+-- Família do título pelo nome, que muda entre os anos. NULL: título desconhecido (QUA-04).
+CREATE OR REPLACE FUNCTION familia_titulo(nome text) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE
+    WHEN lower(nome) LIKE '%selic%' THEN 'selic'
+    WHEN lower(nome) LIKE '%prefixado%' THEN 'prefixado'
+    WHEN lower(nome) LIKE '%ipca%' THEN 'ipca'
+    WHEN lower(nome) ~ 'ntn-b1|renda|educa' THEN 'ntnb1'
+    WHEN lower(nome) LIKE '%igp%' THEN 'outros'
+  END
+$$;

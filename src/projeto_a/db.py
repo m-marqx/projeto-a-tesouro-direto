@@ -1,13 +1,18 @@
-"""Acesso ao PostgreSQL: conexão e execução do SQL versionado."""
+"""Acesso ao PostgreSQL: conexão, execução do SQL versionado e COPY dos ZIPs."""
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
+from zipfile import ZipFile
 
-from sqlalchemy import Connection, CursorResult, Engine, create_engine, text
+import psycopg
+from psycopg import sql
+from sqlalchemy import Connection, CursorResult, Engine, PoolProxiedConnection, create_engine, text
 
 from projeto_a.config import RAIZ, get_database_url
 
 SQL_DIR = RAIZ / "sql"
+BLOCO = 1024 * 1024
 
 # Primeira linha dos CSVs de 2026, conferida no portal em 2026-12-21.
 CABECALHO_INVESTIDORES = (
@@ -20,6 +25,10 @@ CABECALHO_OPERACOES = (
 ).split(";")
 
 
+class CargaError(Exception):
+    """Um arquivo de origem não tem o formato esperado."""
+
+
 def criar_engine(url: str | None = None) -> Engine:
     return create_engine(url or get_database_url())
 
@@ -29,3 +38,56 @@ def executar_sql(
 ) -> CursorResult[Any]:
     """Executa `sql/<arquivo>`. Com parâmetros, o arquivo só pode ter um comando."""
     return conn.execute(text((SQL_DIR / arquivo).read_text(encoding="utf-8")), params)
+
+
+def _conferir_cabecalho(arquivo: str, primeira_linha: bytes, esperadas: list[str]) -> None:
+    try:
+        recebidas = primeira_linha.decode("utf-8").rstrip("\r\n").split(";")
+    except UnicodeDecodeError as erro:
+        raise CargaError(f"{arquivo}: o cabeçalho não está em UTF-8") from erro
+    if recebidas == esperadas:
+        return
+    faltantes = [c for c in esperadas if c not in recebidas]
+    extras = [c for c in recebidas if c not in esperadas]
+    posicao = next(
+        (i for i, (e, r) in enumerate(zip(esperadas, recebidas, strict=False)) if e != r),
+        min(len(esperadas), len(recebidas)),
+    )
+    esperada, recebida = (
+        repr(colunas[posicao]) if posicao < len(colunas) else "o fim da linha"
+        for colunas in (esperadas, recebidas)
+    )
+    raise CargaError(
+        f"{arquivo}: cabeçalho inesperado; faltantes: {', '.join(faltantes) or 'nenhuma'}; "
+        f"extras: {', '.join(extras) or 'nenhuma'}; primeira divergência na posição "
+        f"{posicao + 1}: esperado {esperada}, recebido {recebida}"
+    )
+
+
+def copiar_zip(
+    raw_conn: PoolProxiedConnection, caminho_zip: Path, tabela: str, colunas_esperadas: list[str]
+) -> int:
+    """Envia o único CSV do ZIP para a staging, na transação de `raw_conn`.
+
+    A conexão deve vir de `engine.begin()`: um COPY sozinho não abre a transação do SQLAlchemy,
+    e o `rollback()` dele não teria efeito.
+    """
+    comando = sql.SQL(
+        "COPY {} FROM STDIN (FORMAT csv, DELIMITER ';', HEADER true, ENCODING 'UTF8')"
+    ).format(sql.Identifier(tabela))
+    with ZipFile(caminho_zip) as pacote:
+        csvs = [nome for nome in pacote.namelist() if nome.lower().endswith(".csv")]
+        if len(csvs) != 1:
+            raise CargaError(f"{caminho_zip.name}: esperado 1 CSV no ZIP, encontrados {len(csvs)}")
+        with pacote.open(csvs[0]) as membro, raw_conn.cursor() as cursor:
+            primeira_linha = membro.readline()
+            _conferir_cabecalho(caminho_zip.name, primeira_linha, colunas_esperadas)
+            try:
+                with cursor.copy(comando) as copia:
+                    copia.write(primeira_linha)
+                    while bloco := membro.read(BLOCO):
+                        copia.write(bloco)
+            except psycopg.DataError as erro:
+                # Só a mensagem primária: o contexto do COPY traz a linha do investidor (AD-008).
+                raise CargaError(f"{caminho_zip.name}: {erro.diag.message_primary}") from None
+            return cursor.rowcount

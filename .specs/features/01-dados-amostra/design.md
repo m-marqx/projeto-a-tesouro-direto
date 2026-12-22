@@ -116,7 +116,7 @@ Codigo do Investidor;Data da Operacao;Tipo Titulo;Vencimento do Titulo;Quantidad
 - **Purpose**: Orquestrar o comando `carregar`.
 - **Location**: `src/projeto_a/carga.py`
 - **Interfaces**:
-  - `carregar(pct: int = PCT_PADRAO) -> Path` valida `pct`, manifesto, origens e hashes antes de escrever. Exigir um recurso por período de operações e de cadastro (até 2017 e cada ano de 2018 ao último ano do cadastro listado), sem lacunas ou nomes repetidos por base. Capturar `versao_carga` e executar `001_schema.sql`. Apagar e confirmar as entradas `carga` e `base`.
+  - `carregar(pct: int = PCT_PADRAO) -> Path` valida `pct`, manifesto, origens e hashes antes de escrever. Exigir um recurso por período de operações e de cadastro (até 2017 e cada ano de 2018 ao último ano do cadastro listado, que não pode ser anterior ao último de `ANOS_OPERACOES`), sem lacunas ou nomes repetidos por base. Capturar `versao_carga` e executar `001_schema.sql`. Apagar e confirmar as entradas `carga` e `base`.
   - Para cada ZIP, numa transação, limpar a staging, chamar `copiar_zip` e, para operações, `checar_familias(conn, pct)`. Só então executar `DELETE` por `arquivo_origem` e `010`/`011` com `{arquivo, pct}`. Falha faz rollback do arquivo.
   - Após todos os ZIPs, `reconciliar_origens(conn, manifesto)` exclui em cada tabela as linhas cuja origem não pertence à lista atual daquela base. Consultar as origens presentes no banco, inclusive sem metadados anteriores. Executar `020_limpar_cadastro.sql`, `ANALYZE`, checagens e relatório sobre esse resultado. Publicar os metadados somente no sucesso e devolver o caminho do relatório.
 - **Dependencies**: `db`, `qualidade`, `config`
@@ -141,7 +141,7 @@ Codigo do Investidor;Data da Operacao;Tipo Titulo;Vencimento do Titulo;Quantidad
 
 - **Purpose**: `python -m projeto_a <comando>`.
 - **Location**: `src/projeto_a/__main__.py`
-- **Interfaces**: subcomandos do `argparse` de AD-003. Nesta feature, `baixar` e `carregar [--pct N]` funcionam e os outros saem com código 2 e a mensagem "ainda não implementado". Erros conhecidos (`ConfigError`, `PortalError`, `ChecagemFalhou`, `CargaError`) viram mensagem de uma linha e código 1.
+- **Interfaces**: subcomandos do `argparse` de AD-003. Nesta feature, `baixar` e `carregar [--pct N]` funcionam e os outros saem com código 2 e a mensagem "ainda não implementado". Erros conhecidos (`ConfigError`, `PortalError`, `DownloadError`, `ChecagemFalhou`, `CargaError`, `VersaoError`, erros de disco e do banco) viram mensagem de uma linha e código 1. Só a primeira linha do erro é impressa: o `DETAIL` do PostgreSQL pode trazer a linha do investidor (AD-008).
 - **Dependencies**: todos os anteriores
 - **Reuses**: —
 
@@ -202,7 +202,7 @@ $$;
 
 **Proveniência** — `metadados_pipeline['carga']` guarda o manifesto efetivamente carregado, `pct`, sal, `inicio_cobertura = date(min(ANOS_OPERACOES), 1, 1)`, `fim_cobertura = max(data_operacao)` validado por QUA-02 e `versao_carga`. Não inferir o início pela primeira operação amostrada. Invalidar em transação confirmada antes das mudanças. Nenhuma tentativa parcial devolve validade à carga ou à base.
 
-**Versões por etapa** — `src/projeto_a/versoes.py` expõe `versao_etapa(etapa: str) -> str` e `exigir_versao(etapa, registrada)` com os conjuntos de arquivos de AD-010. Capturar a versão no início e confirmar que continua igual antes de publicar. Versão ausente ou divergente exige repetir a etapa que produziu os dados.
+**Versões por etapa** — `src/projeto_a/versoes.py` expõe `versao_etapa(etapa: str) -> str` e `exigir_versao(etapa, registrada)` com os conjuntos de arquivos de AD-010. Capturar a versão no início e confirmar que continua igual antes de publicar. Versão ausente ou divergente levanta `VersaoError` com o comando a repetir. Os conjuntos das três etapas já estão no módulo: como `versoes.py` entra em todos os hashes, mudá-lo na feature 02 invalidaria a carga.
 
 **Grupos pequenos** — `src/projeto_a/privacidade.py` centraliza `MIN_GRUPO = 100` e `suprimir_grupo(n_investidores: int) -> bool`. Calcular primeiro, suprimir na saída. Na cobertura de ligação usar o número de investidores distintos no denominador. Para grupos pequenos, manter a identificação e marcar o valor como suprimido. Checagens técnicas por arquivo, título e par de preços continuam disponíveis. `LinhaRelatorio.n_investidores` marca as métricas de grupo; o valor bruto fica no objeto e só `gravar_relatorio` decide publicar, então essas linhas não vão para log nem exceção. As contagens de códigos por base (AMO-04) e por classe (LIM-03) são previstas na spec, não dependem do alvo e saem sem supressão.
 

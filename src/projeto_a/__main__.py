@@ -1,8 +1,20 @@
 """CLI do projeto: `python -m projeto_a <comando>` (AD-003)."""
 
 import argparse
+import logging
 import sys
 from collections.abc import Sequence
+
+import psycopg
+from sqlalchemy.exc import DBAPIError
+
+from projeto_a import config
+from projeto_a.carga import carregar
+from projeto_a.config import PCT_PADRAO, ConfigError
+from projeto_a.db import CargaError
+from projeto_a.download import DownloadError, PortalError, baixar_bases
+from projeto_a.qualidade import ChecagemFalhou
+from projeto_a.versoes import VersaoError
 
 COMANDOS = {
     "baixar": "baixa os ZIPs do Tesouro Transparente",
@@ -14,16 +26,41 @@ COMANDOS = {
     "figuras": "gera as figuras",
     "all": "roda o pipeline inteiro",
 }
+ERROS_CONHECIDOS = (
+    CargaError,
+    ChecagemFalhou,
+    ConfigError,
+    DownloadError,
+    PortalError,
+    VersaoError,
+    OSError,
+    DBAPIError,
+    psycopg.Error,
+)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m projeto_a")
     subcomandos = parser.add_subparsers(dest="comando", required=True)
-    for nome, ajuda in COMANDOS.items():
-        subcomandos.add_parser(nome, help=ajuda)
+    parsers = {nome: subcomandos.add_parser(nome, help=ajuda) for nome, ajuda in COMANDOS.items()}
+    parsers["carregar"].add_argument(
+        "--pct", type=int, default=PCT_PADRAO, help="percentual da amostra, de 1 a 100"
+    )
     args = parser.parse_args(argv)
-    print(f"{args.comando}: ainda não implementado", file=sys.stderr)
-    return 2
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    try:
+        if args.comando == "baixar":
+            print(baixar_bases(config.RAW_DIR))
+        elif args.comando == "carregar":
+            print(carregar(args.pct))
+        else:
+            print(f"{args.comando}: ainda não implementado", file=sys.stderr)
+            return 2
+    except ERROS_CONHECIDOS as erro:
+        # Só a primeira linha: o DETAIL do PostgreSQL pode trazer dados do investidor (AD-008).
+        print(f"Erro: {str(erro).splitlines()[0]}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

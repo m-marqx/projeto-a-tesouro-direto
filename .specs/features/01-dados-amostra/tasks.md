@@ -375,15 +375,15 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] `carregar --pct 10` nos ZIPs sintéticos, duas vezes, gera as mesmas contagens e o mesmo CSV. A duração fica no log separado
-- [ ] `metadados_pipeline['carga']` registra manifesto verificado, pct, sal, início e fim de cobertura e `versao_carga`. Manifesto ausente, sha256 divergente, ano obrigatório ausente ou origem ambígua falha antes de alterar dados ou metadados
-- [ ] Carregar A e depois B com ZIP renomeado, remoção de linha e uma origem obsoleta no cadastro. Comparar as duas tabelas tipadas, cadastro limpo, entidades, somas e relatório com B em banco vazio e com a repetição de B. Repetir com A interrompido e sem metadados válidos
-- [ ] Alterar SQL de tipagem muda `versao_carga`. Alterar só README ou LF/CRLF mantém a versão. Uma alteração durante a carga impede publicar metadados
-- [ ] Iniciar nova carga invalida as entradas `carga` e `base`; falha no meio não publica metadados de carga completa, mesmo que arquivos anteriores já tenham sido carregados
-- [ ] `carregar --pct 0`: código 1 sem tocar no banco
-- [ ] `baixar` contra o HTTP falso: código 0 e manifest gravado; API fora: código 1 com a URL
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Passam as verificações de versão, reconciliação, idempotência e erros da CLI
+- [x] `carregar --pct 10` nos ZIPs sintéticos, duas vezes, gera as mesmas contagens e o mesmo CSV. A duração fica no log separado
+- [x] `metadados_pipeline['carga']` registra manifesto verificado, pct, sal, início e fim de cobertura e `versao_carga`. Manifesto ausente, sha256 divergente, ano obrigatório ausente ou origem ambígua falha antes de alterar dados ou metadados
+- [x] Carregar A e depois B com ZIP renomeado, remoção de linha e uma origem obsoleta no cadastro. Comparar as duas tabelas tipadas, cadastro limpo, entidades, somas e relatório com B em banco vazio e com a repetição de B. Repetir com A interrompido e sem metadados válidos
+- [x] Alterar SQL de tipagem muda `versao_carga`. Alterar só README ou LF/CRLF mantém a versão. Uma alteração durante a carga impede publicar metadados
+- [x] Iniciar nova carga invalida as entradas `carga` e `base`; falha no meio não publica metadados de carga completa, mesmo que arquivos anteriores já tenham sido carregados
+- [x] `carregar --pct 0`: código 1 sem tocar no banco
+- [x] `baixar` contra o HTTP falso: código 0 e manifest gravado; API fora: código 1 com a URL
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] Passam as verificações de versão, reconciliação, idempotência e erros da CLI
 
 **Tests**: unit + integration
 **Gate**: build

@@ -78,7 +78,7 @@ O repositório está vazio. O reaproveitamento é de desenho, não de código.
 - **Interfaces**:
   - `listar_recursos(dataset_id: str) -> list[Recurso]`: `Recurso(id, nome, formato, url, size, last_modified)`; levanta `PortalError(url, status)`
   - `selecionar(recursos: list[Recurso], base: Literal["cadastro", "operacoes"]) -> list[Recurso]`: só formato ZIP; para operações, só nomes que terminam num ano de `ANOS_OPERACOES`
-  - `baixar(recurso: Recurso, destino: Path, anterior: ItemManifest | None = None, tentativas: int = 3) -> Path`: reutiliza só se id, URL, tamanho e `last_modified` preenchido coincidirem com a entrada anterior e tamanho/sha256 locais forem os registrados. Caso contrário grava em `<nome>.part`, confere o tamanho e substitui o destino somente após sucesso; falha preserva o arquivo anterior
+  - `baixar(recurso: Recurso, destino: Path, anterior: ItemManifest | None = None, tentativas: int = 3) -> Path`: reutiliza só se id, URL, tamanho e `last_modified` preenchido coincidirem com a entrada anterior e tamanho/sha256 locais forem os registrados. Caso contrário grava em `<nome>.part`, retoma cortes com `Range` e `If-Range` (ETag), confere tamanho e CRC e substitui o destino somente após sucesso; falha preserva o arquivo anterior. `tentativas` conta só as seguidas sem progresso, com pausa de 5 s entre elas. Um `.part` de execução anterior é descartado
   - `gravar_manifest(itens: list[ItemManifest], caminho: Path) -> None`: JSON ordenado por nome, com sha256, substituído atomicamente após verificar todos os recursos; sem mudança de conteúdo ou versão, o manifest é idêntico
   - `baixar_bases(raw_dir: Path = RAW_DIR) -> Path`: lista as duas bases antes de baixar qualquer arquivo, chama `baixar` para cada recurso com a entrada do manifest anterior e só no fim grava o manifest. O nome do ZIP em disco é o último trecho da URL, porque no portal o ZIP e o CSV têm o mesmo nome de recurso
 - **Dependencies**: `urllib.request`, `json`, `hashlib`
@@ -216,8 +216,11 @@ $$;
 | -------------- | -------- | ----------- |
 | `DATABASE_URL` ausente | `ConfigError` antes de qualquer trabalho | Mensagem de uma linha com a instrução do `.env.example`; código 1 |
 | API do CKAN fora do ar ou `success = false` | `PortalError(url, status)`; arquivos existentes intactos | Código 1 com URL e status |
-| Tamanho baixado ≠ `size` | Apaga o `.part` e repete até 3 vezes | Depois da terceira falha, código 1 com o nome do recurso |
-| Cabeçalho inesperado ou fora de ordem, ZIP sem exatamente um CSV, UTF-8 inválido | `CargaError` antes ou durante o `COPY` e rollback do arquivo | Código 1 com o arquivo e o detalhe, inclusive a primeira posição divergente no cabeçalho |
+| Download cortado | Continua do último byte se a versão for a mesma; senão recomeça | Depois de 3 tentativas seguidas sem progresso, código 1 com o nome do recurso |
+| Tamanho baixado ≠ `size` ou CRC errado | Recomeça do zero; conta como tentativa sem progresso | O mesmo |
+| Manifest anterior ilegível | `baixar` avisa e baixa tudo de novo; `carregar` para | `carregar` sai com código 1 e a instrução de rodar `baixar` |
+| Arquivo de operações sem nenhuma linha válida na amostra | `CargaError`, sem metadados de carga válida | Código 1 com o arquivo |
+| Cabeçalho inesperado ou fora de ordem, ZIP corrompido ou sem exatamente um CSV, UTF-8 inválido | `CargaError` antes ou durante o `COPY` e rollback do arquivo | Código 1 com o arquivo e o detalhe, inclusive a primeira posição divergente no cabeçalho |
 | Data ou número inválido numa linha | Linha fica fora; contagem por arquivo e coluna no relatório | Nenhum; o número aparece no relatório |
 | Título desconhecido (QUA-04) | `ChecagemFalhou` na staging, antes do `DELETE`/`INSERT`; rollback do arquivo | Código 1 com arquivo e nomes; versão anterior daquele arquivo preservada |
 | Premissa violada ao fim (QUA-01, QUA-02) | `ChecagemFalhou`; dados ficam para diagnóstico, sem metadados de carga válida | Código 1 com a fração ou a data; etapas seguintes exigem refazer a carga |
@@ -228,7 +231,7 @@ $$;
 
 | Concern | Location (file:line) | Impact | Mitigation |
 | ------- | -------------------- | ------ | ---------- |
-| O portal responde 206 a `Range`, mas envia o arquivo inteiro | Portal (conferido em 2026-12-20) | Retomada impossível; download interrompido recomeça do zero | Download inteiro, checagem de tamanho, 3 tentativas; reutilização condicionada à versão e ao sha256 local |
+| O portal corta transferências depois de cerca de 2 minutos e, em `Range`, só respeita o início | Portal (conferido em 2026-12-22) | Arquivos grandes não chegam num pedido só | Retomada com `If-Range`, checagem de tamanho e CRC; reutilização condicionada à versão e ao sha256 local |
 | O texto dos metadados contradiz os dados sobre o código de compra | Metadados das operações, seção "Operações no Tesouro Direto" | Alvo e variáveis invertidos | AD-005 + QUA-01 a cada carga |
 | Nomes de título mudam entre anos ("NTN-B1" em 2023) | Arquivos de operações | Família errada ou nula | Função SQL única + QUA-04 na staging antes de inserir |
 | O cadastro de 2021 e o GZ completo têm `last_modified` 2026-05-03; os demais, 2026-12-05 | API do CKAN | Campos de situação diferentes entre anos | Esses campos não entram no modelo (AD-006); o manifest registra as datas |

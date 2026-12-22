@@ -20,7 +20,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 | Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
 | ---------- | ------------------ | -------------------- | ---------------- | ----------- |
 | Lógica pura (`config`, `amostra`, `versoes`) | unit | Todos os ramos; 1:1 com os ACs; todo edge case listado | `tests/unit/test_*.py` | `uv run pytest -m "not integration" -q` |
-| Download (`download`) | unit (HTTP falso em `localhost`, `http.server` numa thread, porta 0) | Seleção, reutilização por versão/conteúdo, atualização de mesmo tamanho, 3 tentativas, falha da API, manifest | `tests/unit/test_download.py` | `uv run pytest -m "not integration" -q` |
+| Download (`download`) | unit (HTTP falso em `localhost`, `http.server` numa thread, porta 0) | Seleção, reutilização por versão/conteúdo, atualização de mesmo tamanho, retomada, 3 tentativas sem progresso, falha da API, manifest | `tests/unit/test_download.py` | `uv run pytest -m "not integration" -q` |
 | SQL e acesso a dados (`db`, `carga`, `qualidade`, `sql/*.sql`) | integration (PostgreSQL + ZIPs sintéticos gerados por `tests/fixtures/sintetico.py`) | Todos os ACs de Carga, Amostra (paridade), Cadastro e Checagens, mais edge cases e caminhos de erro | `tests/integration/test_*.py` | `uv run pytest -m integration -q` |
 | CLI (`__main__`) | unit (ajuda, comandos ainda não implementados) + integration (`baixar` com HTTP falso, `carregar` nos fixtures) | Sucesso e cada código de saída ≠ 0 | `tests/unit/test_cli.py`, `tests/integration/test_cli.py` | as duas acima |
 | Política de arquivos versionados | unit | INF-04 | `tests/unit/test_politica_arquivos.py` | `uv run pytest -m "not integration" -q` |
@@ -218,7 +218,8 @@ T12 → T13
 - [x] `selecionar` escolhe só ZIP; nas operações, só os anos de `ANOS_OPERACOES` (um recurso de 2022 e um de 2027 no fixture ficam de fora)
 - [x] Arquivo existente com id, URL, size e last_modified iguais ao manifest anterior e tamanho/sha256 locais corretos não gera requisição de conteúdo
 - [x] Conteúdo remoto e last_modified mudam, mas o tamanho é igual: baixa de novo e atualiza o sha256; manifest ausente, last_modified ausente ou sha256 local divergente também exigem download
-- [x] Servidor que entrega bytes a menos duas vezes e certo na terceira: sucesso; sempre a menos: `DownloadError` depois de 3 tentativas, sem `.part` sobrando
+- [x] Servidor que corta a transferência: continua de onde parou, sem limite enquanto avança; 3 tentativas seguidas sem progresso: `DownloadError`, sem `.part` sobrando
+- [x] Servidor que ignora `Range`, responde de outra posição, não manda ETag ou troca de versão entre tentativas: recomeça do zero, sem misturar bytes; ZIP do tamanho certo com CRC errado é recusado
 - [x] API com `success = false` ou status 500: `PortalError` com URL e status; arquivos existentes intactos
 - [x] Manifest com dataset, id, nome, url, size, last_modified e sha256, ordenado por nome; falha na atualização preserva o manifest e o arquivo anterior sem associar metadados novos a bytes antigos
 - [x] Gate check passes: `uv run pytest -m "not integration" -q`

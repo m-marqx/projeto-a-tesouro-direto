@@ -111,11 +111,12 @@ def gravar_lote(
     *,
     com_manifest: bool = True,
     hash_invalido: str | None = None,
+    renomear: Mapping[str, str] | None = None,
 ) -> list[ItemManifest]:
     """Grava os ZIPs e o manifest.json no formato de `baixar`.
 
     Omitir um ano de `operacoes` gera o lote com ano ausente. `hash_invalido` é o nome do ZIP
-    cujo sha256 sai errado no manifest.
+    cujo sha256 sai errado no manifest. `renomear` troca o nome de um ZIP sem mudar o recurso.
     """
     raw_dir.mkdir(parents=True, exist_ok=True)
     itens = []
@@ -139,7 +140,8 @@ def gravar_lote(
             sufixo = periodo.removeprefix("de ").replace("até ", "ate")
             nome = f"{base}{sufixo}"
             caminho = gravar_zip(
-                raw_dir / f"{nome}.zip", {f"{nome}.csv": csv_bytes(cabecalho, linhas)}
+                raw_dir / (renomear or {}).get(f"{nome}.zip", f"{nome}.zip"),
+                {f"{nome}.csv": csv_bytes(cabecalho, linhas)},
             )
             itens.append(
                 ItemManifest(

@@ -130,7 +130,7 @@ Codigo do Investidor;Data da Operacao;Tipo Titulo;Vencimento do Titulo;Quantidad
   - `checar_codigo_compra(conn) -> LinhaRelatorio`: levanta `ChecagemFalhou` com fração e pares
   - `checar_cobertura_temporal(conn, fim_alvo_teste: date) -> date` retorna a data máxima validada para o relatório e `fim_cobertura` ou levanta `ChecagemFalhou`
   - `cobertura_ligacao(conn, janelas: list[tuple[date, date]]) -> list[LinhaRelatorio]`
-  - `checar_familias(conn, pct: int) -> LinhaRelatorio`: `sql/035_familias.sql` consulta a staging com o filtro da amostra e `familia_titulo(tipo_titulo) IS NULL`, antes de qualquer escrita na tabela tipada; levanta `ChecagemFalhou` listando os nomes
+  - `checar_familias(conn, arquivo: str, pct: int) -> LinhaRelatorio`: `sql/035_familias.sql` consulta a staging com o filtro da amostra e `familia_titulo(tipo_titulo) IS NULL`, antes de qualquer escrita na tabela tipada; levanta `ChecagemFalhou` com o arquivo e os nomes
   - `fracao_selic_preco_zero(conn) -> LinhaRelatorio`
   - `gravar_relatorio(linhas: list[LinhaRelatorio], caminho: Path) -> None` grava `checagem, chave, valor, detalhe` em ordem fixa. Aplica AD-008 às métricas por grupo de investidores. O tempo vai para o log e, na feature 04, para `tempos.csv`.
 - **Dependencies**: `db`; as janelas de histórico vêm de `cortes.py` (feature 02). Até lá, a T11 usa a tabela de AD-004 como constante e a feature 02 troca pela função
@@ -192,6 +192,8 @@ $$;
 ```
 
 **Família do título**: função SQL única `familia_titulo(nome text) RETURNS text`, `IMMUTABLE`, definida em `sql/001_schema.sql`. Por `CASE` sobre `lower(nome)`: contém `selic` → `selic`; `prefixado` → `prefixado`; `ipca` → `ipca`; `ntn-b1`, `renda` ou `educa` → `ntnb1`; `igp` → `outros`; senão `NULL`. Tanto a QUA-04 na staging quanto `010_tipar_operacoes.sql` usam essa função. A checagem acontece antes do `DELETE`/`INSERT`, mantendo a restrição `NOT NULL` da tabela final.
+
+**Conversões e contagens** — `001_schema.sql` define `data_br` e `numero_br`, que devolvem `NULL` para valor inválido (com `pg_input_is_valid`, do PostgreSQL 16). `010_tipar_operacoes.sql` converte, insere e devolve as contagens num só comando. As contagens de linhas inválidas (ING-07) e fora do domínio (QUA-06) consideram só os códigos da amostra, como a QUA-04, e uma linha com dois campos inválidos conta nas duas colunas. A staging é esvaziada no fim da transação de cada arquivo.
 
 **Proveniência** — `metadados_pipeline['carga']` guarda o manifesto efetivamente carregado, `pct`, sal, `inicio_cobertura = date(min(ANOS_OPERACOES), 1, 1)`, `fim_cobertura = max(data_operacao)` validado por QUA-02 e `versao_carga`. Não inferir o início pela primeira operação amostrada. Invalidar em transação confirmada antes das mudanças. Nenhuma tentativa parcial devolve validade à carga ou à base.
 

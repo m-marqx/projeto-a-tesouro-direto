@@ -294,15 +294,15 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] `"13/05/2026"` vira `2026-05-13`; `"8903,20"` vira `8903.20`; linha com data `"31/02/2026"` fica fora e é contada na coluna `data_operacao`
-- [ ] Só entram códigos com `bucket_amostra(codigo) < 100 × pct`
-- [ ] "NTN-B1" → `ntnb1`; "Tesouro IGPM+ com Juros Semestrais" → `outros`; "Tesouro IPCA+ com Juros Semestrais" → `ipca`
-- [ ] Título desconhecido no arquivo substituto: `ChecagemFalhou` cita arquivo e nome antes do `DELETE`/`INSERT`; as operações anteriores ficam intactas, sem erro genérico de `NOT NULL`
-- [ ] Linha com `tipo_operacao = 'X'` ou canal vazio fica fora e é contada; canal `"H\r"` vira `H`
-- [ ] Valor da Operação zero ou negativo é mantido e contado
-- [ ] Carregar o mesmo arquivo duas vezes dá a mesma contagem em `operacoes`
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 7 de integração pass
+- [x] `"13/05/2026"` vira `2026-05-13`; `"8903,20"` vira `8903.20`; linha com data `"31/02/2026"` fica fora e é contada na coluna `data_operacao`
+- [x] Só entram códigos com `bucket_amostra(codigo) < 100 × pct`
+- [x] "NTN-B1" → `ntnb1`; "Tesouro IGPM+ com Juros Semestrais" → `outros`; "Tesouro IPCA+ com Juros Semestrais" → `ipca`
+- [x] Título desconhecido no arquivo substituto: `ChecagemFalhou` cita arquivo e nome antes do `DELETE`/`INSERT`; as operações anteriores ficam intactas, sem erro genérico de `NOT NULL`
+- [x] Linha com `tipo_operacao = 'X'` ou canal vazio fica fora e é contada; canal `"H\r"` vira `H`
+- [x] Valor da Operação zero ou negativo é mantido e contado
+- [x] Carregar o mesmo arquivo duas vezes dá a mesma contagem em `operacoes`
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Test count: anteriores + 7 de integração pass
 
 **Tests**: integration
 **Gate**: full

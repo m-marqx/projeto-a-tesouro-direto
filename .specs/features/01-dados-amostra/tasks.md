@@ -92,11 +92,11 @@ T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] `uv sync` instala pandas, numpy, scikit-learn, lifelines, sqlalchemy, `psycopg[binary]` e matplotlib, mais pytest, ruff e jupyter no grupo `dev`
-- [ ] ruff configurado com `select = ["E", "F", "I", "UP", "B", "ANN"]` e pytest com o marcador `integration` registrado
-- [ ] `python -m projeto_a --help` lista `baixar`, `carregar`, `variaveis`, `hipoteses`, `treinar`, `avaliar-teste`, `figuras` e `all`; comando não implementado sai com código 2
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: 2 tests pass
+- [x] `uv sync` instala pandas, numpy, scikit-learn, lifelines, sqlalchemy, `psycopg[binary]` e matplotlib, mais pytest, ruff e jupyter no grupo `dev`
+- [x] ruff configurado com `select = ["E", "F", "I", "UP", "B", "ANN"]` e pytest com o marcador `integration` registrado
+- [x] `python -m projeto_a --help` lista `baixar`, `carregar`, `variaveis`, `hipoteses`, `treinar`, `avaliar-teste`, `figuras` e `all`; comando não implementado sai com código 2
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: 2 tests pass
 
 **Tests**: unit
 **Gate**: quick

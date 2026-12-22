@@ -1,0 +1,37 @@
+[project]
+name = "projeto-a"
+version = "0.1.0"
+description = "Risco de abandono de investidores do Tesouro Direto"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "lifelines>=0.30.3",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=2.3.3",
+    "psycopg[binary]>=3.3.10",
+    "scikit-learn>=1.10.0",
+    "sqlalchemy>=2.1.10",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.9.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ANN"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = ["integration: usa o PostgreSQL de DATABASE_URL"]
+
+[dependency-groups]
+dev = [
+    "jupyter>=1.1.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 6,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "ac_gap::teste cada arquivo de estado tamb m ileg vel n o s ausente",
+      "text": "Teste cada arquivo de estado também ilegível, não só ausente.",
+      "signal": "ac_gap",
+      "scope": "download",
+      "status": "candidate",
+      "features": [
+        "01-dados-amostra"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, manifest ilegível (download)"
+      ],
+      "created": "2026-12-22T23:16:52Z",
+      "last_seen": "2026-12-22T23:16:52Z"
+    },
+    {
+      "id": "L-002",
+      "key": "surviving_mutant::teste cada tipo de erro conhecido pela linha de comando com o c digo de sa da n o s na fun o que o levanta",
+      "text": "Teste cada tipo de erro conhecido pela linha de comando, com o código de saída, não só na função que o levanta.",
+      "signal": "surviving_mutant",
+      "scope": "cli",
+      "status": "candidate",
+      "features": [
+        "01-dados-amostra"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, M25 e M26 (cli)"
+      ],
+      "created": "2026-12-22T23:16:52Z",
+      "last_seen": "2026-12-22T23:16:52Z"
+    },
+    {
+      "id": "L-003",
+      "key": "surviving_mutant::fixe em teste o valor literal das constantes que a spec define",
+      "text": "Fixe em teste o valor literal das constantes que a spec define.",
+      "signal": "surviving_mutant",
+      "scope": "config",
+      "status": "candidate",
+      "features": [
+        "01-dados-amostra"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, M29 a M31 (config)"
+      ],
+      "created": "2026-12-22T23:16:52Z",
+      "last_seen": "2026-12-22T23:16:52Z"
+    },
+    {
+      "id": "L-004",
+      "key": "spec_precision_gap::mensagem de erro n o cita conte do lido de arquivo de dados nem o texto da exce o da biblioteca",
+      "text": "Mensagem de erro não cita conteúdo lido de arquivo de dados, nem o texto da exceção da biblioteca.",
+      "signal": "spec_precision_gap",
+      "scope": "privacidade",
+      "status": "candidate",
+      "features": [
+        "01-dados-amostra"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, carga AC4 (privacidade)"
+      ],
+      "created": "2026-12-22T23:16:52Z",
+      "last_seen": "2026-12-22T23:16:52Z"
+    },
+    {
+      "id": "L-005",
+      "key": "spec_precision_gap::checagem de cobertura exige linhas em cada parti o esperada n o s o valor m ximo",
+      "text": "Checagem de cobertura exige linhas em cada partição esperada, não só o valor máximo.",
+      "signal": "spec_precision_gap",
+      "scope": "qualidade",
+      "status": "candidate",
+      "features": [
+        "01-dados-amostra"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, QUA-02 (qualidade)"
+      ],
+      "created": "2026-12-22T23:16:52Z",
+      "last_seen": "2026-12-22T23:16:52Z"
+    }
+  ]
+}

@@ -168,11 +168,26 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
 
 ## Handoff
 
-- **Feature**: `.specs/features/01-dados-amostra` (primeira a executar)
-- **Phase / Task** — Features 01 a 05 em Draft. A 04 tem design inline e sete tarefas. A 05 continua opcional, apenas com spec. Nenhuma tarefa de implementação foi executada.
-- **Completed** — Duas revisões documentais em 2026-12-21, com nove achados na primeira e treze na segunda. Os ajustes não confirmam outras premissas abertas.
+- **Feature**: `.specs/features/01-dados-amostra`, concluída. Próxima: `02`.
+- **Phase / Task** — T1 a T13 feitas, com a carga real a 10% no banco local (contêiner de AD-012). Features 02 a 05 em Draft.
+- **Completed** — Download com retomada, carga, amostra, limpeza, checagens, CLI e CI. Verificador independente em `validation.md`.
+- **Carga real (2026-12-22)**:
+  - 14 ZIPs, 1,68 GB; o download levou 28 minutos e o portal cortou 3 arquivos, retomados sem perda.
+  - `carregar --pct 10` levou 253 s, e 351 s na repetição (meta: 20 minutos). Manifesto, relatório e conteúdo das tabelas saíram idênticos nas duas.
+  - QUA-01 aprovada: `C` tem o maior preço em 98,07% de 20.155 pares. QUA-02 aprovada: cobertura de 2023-01-01 a 2026-11-30. QUA-04 aprovada: nenhum título desconhecido.
+  - Ligação com o cadastro: 97,16% de 613.184 códigos com operações; entre 96,5% e 96,7% dos compradores de cada histórico.
+  - Nenhuma linha com data, número ou domínio inválido, e nenhum código de investidor vazio nos 14 arquivos. O preço do Tesouro Selic vem zerado em todas as operações (QUA-05): usar o valor da operação.
 - **In-progress** (file:line): none
-- **Next step**: O usuário revisa as specs e aprova (ou corrige) as premissas marcadas com `Confirmed? = n`, a começar por AD-005, AD-006, AD-008 e as quatro questões em aberto do PRD. Depois, executar `01-dados-amostra/tasks.md` a partir da T1 com a skill tlc-spec-driven (janela de execução a partir de 2026-12-27).
-- **Blockers**: Nenhum. Pendências: (1) a cobertura da base de operações até 2026-11-30 não foi conferida; a carga confere (QUA-02). (2) APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
-- **Uncommitted files** — `.specs/STATE.md` e specs, designs e tarefas das features 01–05, incluindo as mudanças da revisão anterior.
-- **Branch**: main
+- **Next step**: O usuário decide a pendência 1. Depois, revisar e executar a feature 02 com a skill tlc-spec-driven. Mover as janelas de `qualidade.py` para `cortes.py` muda `versao_carga`, então a 02 precisa rodar `carregar` de novo (cerca de 5 minutos) antes da execução real.
+- **Blockers / pendências**:
+  1. **Classe da entidade: decisão do usuário antes da feature 02.** A regra atual exclui pessoas físicas. Na amostra de 10%:
+     - `caridade` (gênero `N`): 24.539 códigos, 362 com operações. Têm adesão em 2025 ou 2026, idade e profissão (74% estudantes). Parecem pessoas com gênero não informado.
+     - `pj` por adesão em 1900, mas com gênero M ou F, profissão e outra adesão com data real: cerca de 63 mil códigos, 14,9 mil com operações. Parecem pessoas com a data ausente numa das instituições.
+     - `pj` com gênero `N`, adesão em 1900 e profissão "Não se aplica": cerca de 12 mil códigos, 0,1 mil com operações. São os únicos com perfil de empresa, mas quase todos têm idade preenchida, o que os dados não explicam.
+     - Com a regra atual, 2,5% dos códigos com operações ficam fora da população. Sugestão: classe `pj` só para o terceiro grupo e `pf` para os outros dois. Muda `sql/` e `versao_carga`, e exige refazer a carga.
+  2. A spec da feature 05 ainda diz que o pg_cron não roda nesta máquina (AD-002). Com o contêiner de AD-012 isso precisa ser revisto.
+  3. As premissas com `Confirmed? = n` continuam à espera do usuário. Contagens abaixo de 100 por classe e nas checagens técnicas por arquivo são publicadas, como prevê o design 01.
+  4. O ZIP do cadastro de 2021 é de 2026-05-03 e os outros 13 são de 2026-12-05. O efeito nos campos de situação de 2021 não foi medido; eles não entram no modelo (AD-006).
+  5. APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
+- **Uncommitted files**: none
+- **Branch**: `feat/01-dados-amostra`, enviada ao GitHub, sem pull request

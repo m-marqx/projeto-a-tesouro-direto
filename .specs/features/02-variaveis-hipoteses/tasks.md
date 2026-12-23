@@ -89,12 +89,12 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] `CORTES` igual às 5 linhas de AD-004 (papel, início do histórico e fim do alvo)
-- [ ] Os três exemplos de `fim_do_mes` do COR-02 passam
-- [ ] `montar_cortes(date(2026, 4, 30))` recua todos os cortes um mês e usa m = 16 em todos; padrão usa m = 17; primeiro início inclusivo é 2023-01-01 nos dois calendários
-- [ ] Cobertura que não permite 12 meses completos no primeiro corte levanta `CoberturaInsuficiente`, citando início necessário e disponível
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 5 novos pass
+- [x] `CORTES` igual às 5 linhas de AD-004 (papel, início do histórico e fim do alvo)
+- [x] Os três exemplos de `fim_do_mes` do COR-02 passam
+- [x] `montar_cortes(date(2026, 4, 30))` recua todos os cortes um mês e usa m = 16 em todos; padrão usa m = 17; primeiro início inclusivo é 2023-01-01 nos dois calendários
+- [x] Cobertura que não permite 12 meses completos no primeiro corte levanta `CoberturaInsuficiente`, citando início necessário e disponível
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: anteriores + 5 novos pass
 
 **Tests**: unit
 **Gate**: quick

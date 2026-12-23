@@ -21,6 +21,7 @@ log = logging.getLogger(__name__)
 TABELAS = {
     "110_populacao_alvo.sql": "populacao",
     "120_rfv.sql": "rfv",
+    "121_diversidade_saidas_canal.sql": "diversidade_saidas_canal",
 }
 
 COLUNAS_POPULACAO = (

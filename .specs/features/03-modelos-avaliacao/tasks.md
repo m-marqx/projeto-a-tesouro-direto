@@ -221,14 +221,14 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] A base sintética com sinal na recência e num valor gera 6 linhas, um `escolhido`, um `concorrente` diferente da recência e logística ou boosting acima da recência. Conferir n, taxa base, cortes, PR-AUC, ROC-AUC, Brier e captura a 10% antes da recalibração
-- [ ] Espionar os ajustes dos seis candidatos e dos transformadores. Somente linhas de treino chegam a `fit` e `fit_transform`. Apenas `RareGrouper` recebe os códigos como metadados, fora de `X`
-- [ ] Alterar somente os alvos da validação preserva os seis modelos-base e suas previsões em um X fixo, com a mesma semente; escolha e calibrador podem mudar. Mutação manual que concatena treino e validação antes de ajustar deve fazer o teste falhar, e é desfeita antes do commit
-- [ ] Com `needs_recalibration` forçado a verdadeiro: calibrador sigmoide ajustado na validação e `recalibrado` verdadeiro
-- [ ] `FEATURES` trocada para incluir `genero` (monkeypatch): `LeakageError` antes de qualquer ajuste
-- [ ] Duas execuções: tabelas de validação e previsões dos modelos-base idênticas; a impressão, que depende da proveniência do banco, é conferida na T8
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: cobrir separadamente os ajustes dos candidatos, transformadores e calibrador, além da mutação dos alvos
+- [x] A base sintética com sinal na recência e num valor gera 6 linhas, um `escolhido`, um `concorrente` diferente da recência e logística ou boosting acima da recência. Conferir n, taxa base, cortes, PR-AUC, ROC-AUC, Brier e captura a 10% antes da recalibração
+- [x] Espionar os ajustes dos seis candidatos e dos transformadores. Somente linhas de treino chegam a `fit` e `fit_transform`. Apenas `RareGrouper` recebe os códigos como metadados, fora de `X`
+- [x] Alterar somente os alvos da validação preserva os seis modelos-base e suas previsões em um X fixo, com a mesma semente; escolha e calibrador podem mudar. Mutação manual que concatena treino e validação antes de ajustar deve fazer o teste falhar, e é desfeita antes do commit
+- [x] Com `needs_recalibration` forçado a verdadeiro: calibrador sigmoide ajustado na validação e `recalibrado` verdadeiro
+- [x] `FEATURES` trocada para incluir `genero` (monkeypatch): `LeakageError` antes de qualquer ajuste
+- [x] Duas execuções: tabelas de validação e previsões dos modelos-base idênticas; a impressão, que depende da proveniência do banco, é conferida na T8
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: cobrir separadamente os ajustes dos candidatos, transformadores e calibrador, além da mutação dos alvos
 
 **Tests**: unit
 **Gate**: quick

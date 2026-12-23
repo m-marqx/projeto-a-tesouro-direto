@@ -185,3 +185,39 @@ def cenario_populacao() -> tuple[list[Linha], list[Linha]]:
         for codigo in ("no_corte", "dia_seguinte", "fim_do_alvo", "depois_do_alvo")
     ]
     return operacoes, [*cadastro, empresa("pj")]
+
+
+def cenario_vazamento(
+    cortes: Iterable[tuple[date, date]],
+) -> tuple[list[Linha], list[Linha]]:
+    """Para cada (corte, fim do alvo), eventos até o corte e outros já no dia seguinte.
+
+    Uma variável que leia um dia além do corte muda de valor em algum destes investidores.
+    """
+
+    def br(dia: date) -> str:
+        return f"{dia:%d/%m/%Y}"
+
+    operacoes, cadastro = [], [investidor("ativo"), investidor("vendedor"), investidor("parou")]
+    for i, (corte, fim_alvo) in enumerate(cortes):
+        antes, no_corte, depois = (br(corte + timedelta(days=d)) for d in (-10, 0, 1))
+        vence = br(fim_alvo)
+        novo = f"novo{i}"
+        operacoes += [
+            # Compra outra família, em outro canal e mais, de um título que vence na janela.
+            operacao("ativo", antes, "Tesouro Prefixado", vence, valor_operacao="100,00"),
+            operacao("ativo", depois, "Tesouro IPCA+", vence, valor_operacao="900,00", canal="H"),
+            # Vende no dia seguinte parte do que comprou, e só então volta a comprar.
+            operacao("vendedor", no_corte, "Tesouro Selic", vence, valor_operacao="80,00"),
+            operacao("vendedor", depois, "Tesouro Selic", vence, tipo="V", valor_operacao="30,00"),
+            operacao("vendedor", br(fim_alvo), "Tesouro Educa+", valor_operacao="10,00"),
+            operacao(novo, antes, "Tesouro IPCA+", vence, valor_operacao="70,00"),
+        ]
+        cadastro += [
+            investidor("ativo", no_corte, uf="RJ"),
+            investidor("ativo", depois, uf="AC"),
+            investidor(novo, depois, uf="BA", profissao="ATOR"),
+        ]
+        if i == 0:
+            operacoes.append(operacao("parou", no_corte, valor_operacao="60,00"))
+    return operacoes, cadastro

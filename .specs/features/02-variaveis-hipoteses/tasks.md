@@ -343,11 +343,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Para cada corte: variáveis idênticas depois de apagar operações com data > corte e cadastro com adesão > corte, com `entidades` mantida
-- [ ] Controle positivo: o alvo vira 1 para todos depois do truncamento
-- [ ] Mutação manual (`<= c.corte` → `<= c.corte + 1` num SQL) faz o teste falhar (verificação feita e desfeita, sem commit da mutação)
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 5 novos pass (um por corte)
+- [x] Para cada corte: variáveis idênticas depois de apagar operações com data > corte e cadastro com adesão > corte, com `entidades` mantida
+- [x] Controle positivo: o alvo vira 1 para todos depois do truncamento
+- [x] Mutação manual (`<= c.corte` → `<= c.corte + 1` num SQL) faz o teste falhar (verificação feita e desfeita, sem commit da mutação)
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Test count: anteriores + 5 novos pass (um por corte)
 
 **Tests**: integration
 **Gate**: full

@@ -88,12 +88,12 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Exemplo do AVA-05: n 2, captura 0,6667, precisão 1,0, lift 3,3333 e teto 0,6667
-- [ ] Empate na fronteira resolvido pelo bucket crescente; `k = 1,0` com N = 7 contata 7
-- [ ] 1.000 linhas dão 10 bins de 100; 1.005 linhas dão bins de 100 ou 101
-- [ ] Probabilidades iguais à taxa de cada bin: `needs_recalibration` falso; um bin com diferença 0,06: verdadeiro
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 6 novos pass
+- [x] Exemplo do AVA-05: n 2, captura 0,6667, precisão 1,0, lift 3,3333 e teto 0,6667
+- [x] Empate na fronteira resolvido pelo bucket crescente; `k = 1,0` com N = 7 contata 7
+- [x] 1.000 linhas dão 10 bins de 100; 1.005 linhas dão bins de 100 ou 101
+- [x] Probabilidades iguais à taxa de cada bin: `needs_recalibration` falso; um bin com diferença 0,06: verdadeiro
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: anteriores + 6 novos pass
 
 **Tests**: unit
 **Gate**: quick

@@ -418,8 +418,8 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Os dois notebooks rodam do início ao fim com `uv run jupyter nbconvert --to notebook --execute` lendo apenas os CSVs reais
-- [ ] Revisar as saídas. Nenhuma linha individual, taxa pendente ou reconstrução de grupo suprimido. A exploração usa apenas treino
+- [x] Os dois notebooks rodam do início ao fim com `uv run jupyter nbconvert --to notebook --execute` lendo apenas os CSVs reais
+- [x] Revisar as saídas. Nenhuma linha individual, taxa pendente ou reconstrução de grupo suprimido. A exploração usa apenas treino
 
 **Tests**: none
 **Gate**: build

@@ -172,7 +172,24 @@ def treinar_com_outra_logistica(monkeypatch: pytest.MonkeyPatch) -> None:
         assert main(["treinar"]) == 0
 
 
+def test_treinar_so_le_treino_e_validacao(saida: Path, leituras: list[Leitura]) -> None:
+    assert main(["treinar"]) == 0
+    (leitura,) = leituras
+    assert "base_modelo" in leitura.comando
+    assert leitura.parametros == {"papeis": ["treino", "validacao"]}
+
+
 # Primeira avaliação
+
+
+def test_log_so_traz_o_numero_de_investidores(
+    saida: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("DEBUG")
+    assert main(AVALIAR) == 0
+    mensagens = [r.getMessage() for r in caplog.records if r.name.startswith("projeto_a")]
+    texto = re.sub(r"impressão \w+", "", "\n".join(mensagens))
+    assert re.findall(r"\d[\d.,]*", texto) == [ler_csv(saida / POPULACAO)[-1]["n_populacao"]]
 
 
 def test_primeira_avaliacao_registra_antes_de_ler_o_teste(
@@ -455,6 +472,13 @@ def test_decil_com_99_investidores_sai_sem_taxas(
     assert all(tabela.notna().all(axis=None) for tabela in calculadas)
 
 
+def test_corte_com_99_investidores_sai_sem_taxas_na_calibracao() -> None:
+    tabela = avaliacao_teste.medir_calibracao(np.arange(99) % 2, {"m": np.linspace(0, 1, 99)})
+    assert tabela["n"].tolist() == [10] * 9 + [9, 99]
+    taxas = ["prob_media", "taxa_observada", "diferenca", "brier"]
+    assert tabela[taxas].isna().all(axis=None)
+
+
 def test_estabilidade_ganha_o_teste_sem_mudar_as_outras_linhas(
     pronto: Path, avaliado: Path
 ) -> None:
@@ -630,6 +654,36 @@ def test_auditoria_por_genero_idade_e_regiao(
             assert (valores["n"], valores["positivos"]) == (str(n), "")
 
 
+def test_auditoria_da_recencia_sem_calibrador_ordena_pelos_dias(
+    engine: Engine, saida: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    medir, nomes = treino._medir, iter(CANDIDATOS)
+
+    def forcar(*args: object) -> dict[str, float]:
+        return medir(*args) | ({"pr_auc": 0.99} if next(nomes, "") == "recencia" else {})
+
+    with monkeypatch.context() as forcado:
+        forcado.setattr(treino, "_medir", forcar)
+        nunca = wraps(treino.needs_recalibration)(lambda tabela: False)
+        forcado.setattr(treino, "needs_recalibration", nunca)
+        assert main(["treinar"]) == 0
+    contexto = manifesto(saida)["contexto"]
+    assert contexto["escolhido"] == "recencia"
+    assert contexto["modelos"]["recencia"]["calibrador"] is None
+
+    assert main(AVALIAR) == 0
+    with engine.connect() as conn:
+        genero = text("SELECT codigo_investidor, genero FROM auditoria_cortes WHERE corte = :c")
+        dados = variaveis.ler_base(conn, ["teste"]).merge(
+            pd.read_sql(genero, conn, params={"c": "2026-05-31"}), on="codigo_investidor"
+        )
+    publicado = pd.read_csv(saida / AUDITORIA).query("dimensao == 'genero'").set_index("grupo")
+    for grupo, parte in dados.groupby("genero"):
+        # A probabilidade isotônica empata dias diferentes e daria outro valor.
+        esperado = average_precision_score(parte["alvo"], parte["dias_desde_ultima_compra"])
+        assert publicado.loc[grupo, "pr_auc"] == pytest.approx(esperado, abs=1e-6)
+
+
 def test_atributos_da_auditoria_nao_chegam_ao_modelo(
     saida: Path, leituras: list[Leitura], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -716,6 +770,7 @@ def test_importancia_usa_ate_50_mil_linhas(
         avaliacao_teste.medir_importancia(Recencia(), grande)
     (X, y), (repetido, _) = entradas
     assert len(X) == len(y) == usadas
+    assert X.index.max() == n - 1  # sorteadas, não as primeiras
     assert X.index.is_unique
     assert np.array_equal(y, grande.loc[X.index, "alvo"])
     assert X.index.equals(repetido.index)

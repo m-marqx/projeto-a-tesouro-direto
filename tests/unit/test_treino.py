@@ -267,10 +267,22 @@ def test_duas_execucoes_dao_o_mesmo_resultado(
         ), nome
 
 
+@pytest.mark.parametrize(
+    ("pr_auc", "concorrente", "hgb_ref"),
+    [
+        ((0.70, 0.60, 0.61, 0.62, 0.55, 0.50), "hgb_15_0.1", "hgb_15_0.1"),
+        # Cada escolha tem um candidato melhor por menos de 0,005: fica o mais simples.
+        ((0.398, 0.400, 0.3995, 0.402, 0.4021, 0.401), "logistica", "hgb_15_0.05"),
+    ],
+)
 def test_recencia_escolhida_tem_concorrente_diferente(
-    base: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
+    base: pd.DataFrame,
+    monkeypatch: pytest.MonkeyPatch,
+    pr_auc: tuple[float, ...],
+    concorrente: str,
+    hgb_ref: str,
 ) -> None:
-    valores = dict(zip(CANDIDATOS, (0.70, 0.60, 0.61, 0.62, 0.55, 0.50), strict=True))
+    valores = dict(zip(CANDIDATOS, pr_auc, strict=True))
     medir = treino._medir
     nomes = iter(CANDIDATOS)
     monkeypatch.setattr(
@@ -278,8 +290,8 @@ def test_recencia_escolhida_tem_concorrente_diferente(
     )
     monkeypatch.setattr(treino, "needs_recalibration", lambda tabela: True)
     resultado = treinar(base)
-    assert (resultado.escolhido, resultado.concorrente) == ("recencia", "hgb_15_0.1")
-    assert resultado.hgb_ref == "hgb_15_0.1"
+    assert (resultado.escolhido, resultado.concorrente) == ("recencia", concorrente)
+    assert resultado.hgb_ref == hgb_ref
     assert isinstance(resultado.calibrado.estimator.estimator, Recencia)
 
 

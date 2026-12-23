@@ -70,6 +70,17 @@ def test_reamostragem_de_uma_classe_conta_so_no_brier() -> None:
     assert resumo[["ic_inf", "ic_sup"]].notna().all(axis=None)
 
 
+@pytest.mark.parametrize("classe", [0, 1])
+def test_amostra_de_uma_classe_so_tem_brier(classe: int) -> None:
+    escores = {"recencia": np.linspace(0, 1, 5)}
+    valores = calcular_metricas(np.full(5, classe), escores, escores)
+    assert {metrica: math.isnan(valor) for (_, metrica), valor in valores.items()} == {
+        "pr_auc": True,
+        "roc_auc": True,
+        "brier": False,
+    }
+
+
 def test_resumo_traz_o_valor_da_amostra_e_os_percentis() -> None:
     rng = np.random.default_rng(2)
     y, dias, prob = rng.integers(0, 2, 80), rng.integers(1, 365, 80), rng.random(80)

@@ -266,11 +266,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Título comprado em J_m com vencimento dentro de (corte, fim do alvo] entra; vencimento um dia depois do fim do alvo não entra
-- [ ] Compra anterior ao início de J_m fica fora; conferir as fronteiras de m = 17 no padrão e m = 16 no recuado, mantendo m igual em todos os cortes
-- [ ] Saída maior que a compra no mesmo (título, vencimento) contribui 0
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [x] Título comprado em J_m com vencimento dentro de (corte, fim do alvo] entra; vencimento um dia depois do fim do alvo não entra
+- [x] Compra anterior ao início de J_m fica fora; conferir as fronteiras de m = 17 no padrão e m = 16 no recuado, mantendo m igual em todos os cortes
+- [x] Saída maior que a compra no mesmo (título, vencimento) contribui 0
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Test count: anteriores + 3 novos pass
 
 **Tests**: integration
 **Gate**: full

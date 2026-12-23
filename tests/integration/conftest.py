@@ -3,14 +3,21 @@
 Sem DATABASE_URL os testes falham em vez de serem pulados.
 """
 
-from collections.abc import Iterator
+import json
+from collections.abc import Callable, Iterator
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import Connection, Engine, make_url, text
 
+from projeto_a.carga import carregar_investidores, carregar_operacoes, limpar_cadastro
 from projeto_a.config import get_database_url
-from projeto_a.db import criar_engine, executar_sql
+from projeto_a.db import CABECALHO_INVESTIDORES, CABECALHO_OPERACOES, criar_engine, executar_sql
+from projeto_a.versoes import versao_etapa
+from tests.fixtures.sintetico import Linha, csv_bytes, gravar_zip
+
+Preparar = Callable[..., None]
 
 
 @pytest.fixture(scope="session")
@@ -48,3 +55,37 @@ def banco_limpo(engine: Engine) -> None:
 def conn(engine: Engine) -> Iterator[Connection]:
     with engine.connect() as conexao:
         yield conexao
+
+
+@pytest.fixture
+def preparar_carga(engine: Engine, tmp_path: Path) -> Preparar:
+    """Deixa no banco uma carga concluída com as linhas dadas (todos os códigos na amostra).
+
+    `metadados` troca campos do registro da carga; None remove o campo.
+    """
+
+    def _preparar(
+        operacoes: list[Linha] | None = None,
+        cadastro: list[Linha] | None = None,
+        **metadados: str | None,
+    ) -> None:
+        ops = csv_bytes(CABECALHO_OPERACOES, operacoes or [])
+        cad = csv_bytes(CABECALHO_INVESTIDORES, cadastro or [])
+        carregar_operacoes(engine, gravar_zip(tmp_path / "o.zip", {"o.csv": ops}), 100)
+        carregar_investidores(engine, gravar_zip(tmp_path / "c.zip", {"c.csv": cad}), 100)
+        conteudo = {
+            "pct": 100,
+            "inicio_cobertura": "2023-01-01",
+            "fim_cobertura": "2026-11-30",
+            "versao_carga": versao_etapa("carga"),
+            **metadados,
+        }
+        with engine.begin() as conn:
+            limpar_cadastro(conn)
+            conn.execute(text("DELETE FROM metadados_pipeline"))
+            conn.execute(
+                text("INSERT INTO metadados_pipeline VALUES ('carga', CAST(:c AS jsonb))"),
+                {"c": json.dumps({k: v for k, v in conteudo.items() if v is not None})},
+            )
+
+    return _preparar

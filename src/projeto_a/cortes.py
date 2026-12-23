@@ -1,10 +1,16 @@
 """Calendário dos cortes e das janelas, calculado num lugar só (AD-004)."""
 
 from calendar import monthrange
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
 from datetime import date, timedelta
+from typing import Any
+
+from sqlalchemy import Connection, text
 
 from projeto_a.config import ANOS_OPERACOES
+from projeto_a.db import CargaError, executar_sql
+from projeto_a.versoes import exigir_versao
 
 MIN_MESES_VENCIMENTOS = 12
 MAX_MESES_VENCIMENTOS = 17
@@ -83,3 +89,54 @@ def montar_cortes(
 
 CORTE_TESTE = date(2026, 5, 31)
 CORTES = montar_cortes(CORTE_TESTE)
+
+
+def ler_metadados(conn: Connection, etapa: str) -> dict[str, Any] | None:
+    """Conteúdo de `etapa` em `metadados_pipeline`, ou None se ela não foi concluída."""
+    if conn.scalar(text("SELECT to_regclass('metadados_pipeline')")) is None:
+        return None
+    return conn.scalar(
+        text("SELECT conteudo FROM metadados_pipeline WHERE etapa = :etapa"), {"etapa": etapa}
+    )
+
+
+def exigir_carga_atual(conn: Connection) -> dict[str, Any]:
+    """Metadados de uma carga feita pelo código atual que cobre todas as janelas de `CORTES`."""
+    carga = ler_metadados(conn, "carga")
+    if carga is None:
+        raise CargaError("Não há carga concluída no banco: rode `python -m projeto_a carregar`.")
+    exigir_versao("carga", carga.get("versao_carga"))
+    _conferir_cobertura(carga)
+    return carga
+
+
+def _conferir_cobertura(carga: Mapping[str, Any]) -> None:
+    # J_m começa junto com J_12 ou antes dela: conferir J_m confere as duas.
+    inicio_exigido = min(c.inicio_vencimentos for c in CORTES) + timedelta(days=1)
+    fim_exigido = max(c.fim_alvo for c in CORTES)
+    inicio, fim = carga.get("inicio_cobertura"), carga.get("fim_cobertura")
+    if (
+        not inicio
+        or not fim
+        or date.fromisoformat(inicio) > inicio_exigido
+        or date.fromisoformat(fim) < fim_exigido
+    ):
+        raise CoberturaInsuficiente(
+            f"A carga cobre de {inicio or 'data ausente'} a {fim or 'data ausente'}; os cortes "
+            f"exigem de {inicio_exigido} a {fim_exigido}. Refazer a carga ou mudar CORTE_TESTE "
+            "(AD-004)."
+        )
+
+
+def gravar_cortes(conn: Connection) -> None:
+    """Troca o conteúdo da tabela `cortes` por `CORTES`, depois de conferir a carga."""
+    exigir_carga_atual(conn)
+    executar_sql(conn, "100_cortes.sql")
+    conn.execute(text("DELETE FROM cortes"))
+    conn.execute(
+        text(
+            "INSERT INTO cortes VALUES (:data, :papel, :inicio_3m, :inicio_6m, :inicio_12m,"
+            " :inicio_vencimentos, :meses_historico_vencimentos, :fim_alvo)"
+        ),
+        [asdict(corte) for corte in CORTES],
+    )

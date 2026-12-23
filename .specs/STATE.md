@@ -207,7 +207,7 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
 - **Feature 03, escolha do modelo (2026-12-23, registrada antes de consultar o teste)**:
   - `treinar` rodou uma vez na base real, em 38 s, com pico de 2,1 GB de memória.
   - Escolhido: `logistica`. Concorrente da recência: `logistica`. O escolhido foi recalibrado na validação.
-  - PR-AUC na validação: `logistica` 0,8635, `recencia` 0,8179 e o melhor, `hgb_15_0.05`, 0,8675. A diferença de 0,0040 para o melhor está dentro da tolerância de 0,005, e a regra fica com o mais simples.
+  - PR-AUC na validação: `logistica` 0,8635, `recencia` 0,8178 e o melhor, `hgb_15_0.05`, 0,8675. A diferença de 0,0040 para o melhor está dentro da tolerância de 0,005, e a regra fica com o mais simples.
   - Impressão do contexto: `4a7a0d60238a46bfd51ace06a2d309d3bbe82c505660f185296049388c9048f1`. A do registro do teste precisa ser igual.
 - **Feature 03, avaliação única do teste (2026-12-23, `avaliar-teste` rodou uma vez)**:
   - Tempo de 256 s e pico de 0,8 GB. O registro tem uma entrada completa, com a mesma impressão gravada acima. Nenhum modelo, parâmetro ou limite mudou depois.
@@ -220,6 +220,7 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   - Auditoria: 11 dos 13 grupos publicados são relevantes. Uma parte vem do desvio geral de calibração, próximo do limite de 0,05. A captura com 20% dos contatos difere muito entre os grupos: 17,4% em F e 32,1% em M; 10,3% em ≥60 e 43,1% em <25.
   - A região `Ignorada` é suprimida. A dimensão região sai com 3 casas e sem a contagem de positivos (AD-014).
   - O teste é um só corte: o IC cobre a variação entre investidores, não entre semestres.
+  - Estabilidade: a vantagem de PR-AUC sobre a recência aparece nos quatro cortes comparados. O ROC-AUC caiu da validação para o teste, de 0,8213 para 0,8101 na `logistica` e de 0,7673 para 0,7437 na `recencia`.
 - **Ensaio em tamanho real antes da T12 (dados inventados, schema temporário, pastas fora do repositório)**:
   - Com 597.773 linhas de treino, 239.654 de validação e 249.641 de teste: `treinar` em 30 s e 31 s, pico de 2,2 GB; `avaliar-teste` em 249 s, pico de 0,8 GB. O `validacao.csv` saiu idêntico nas duas vezes. A repetição de `avaliar-teste` (242 s) terminou sem erro e não mudou nenhum dos 13 arquivos.
   - Um segundo ensaio usou cópias das linhas reais de treino e validação num schema temporário, com a validação no papel do teste. Nenhuma linha real do teste foi lida. Serviu para passar grupos e valores reais por `avaliar-teste` antes da execução única. As cópias foram apagadas.
@@ -232,5 +233,6 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   4. APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
   5. Limitação dos dados para o README: todas as 6.842.508 linhas do cadastro têm país `BRASIL`. A UF `EX` e a região `Exterior` existem no código, mas ficam vazias; os dados não identificam investidores do exterior.
   6. `m` usa o ano inicial configurado, e não o início de cobertura registrado na carga; hoje os dois são 2023-01-01. `CORTE_TESTE` em 2025-11-30 ou antes falha já na importação. Uma execução que falha deixa em `reports/` o CSV anterior.
+  7. Antes de tornar o repositório público: AD-014 protege as taxas de um grupo suprimido, mas o tamanho de um único grupo suprimido ainda sai por subtração dos `n` publicados. Decidir se isso é aceitável.
 - **Uncommitted files**: none
 - **Branch**: `feat/03-modelos-avaliacao`, criada de `feat/02-variaveis-hipoteses`, que saiu de `feat/01-dados-amostra`; as três enviadas ao GitHub, sem pull request

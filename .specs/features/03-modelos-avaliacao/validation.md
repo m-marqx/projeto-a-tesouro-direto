@@ -1,14 +1,79 @@
 # 03 — Modelos e avaliação — Validation
 
-**Veredito (rodada 3, T1 a T11)**: ✅ PASS. Os 24 critérios estão provados. A lacuna 10 foi fechada por decisão do usuário, e o ataque pela probabilidade média não estreita mais nenhuma dimensão publicada. As lacunas R2-1 a R2-8 estão fechadas. Restam dois casos Minor sem teste na conta nova (R3-1 e R3-2), com o código certo nos dois. A T12 continua pendente.
+**Veredito (rodada 4, T1 a T12)**: ✅ PASS. A T12 está provada pelos arquivos versionados: a escolha foi registrada antes do teste, o registro tem uma única entrada completa e os seis critérios de sucesso são atendidos. Nenhum dos ataques testados estreita o grupo escondido na auditoria real. As lacunas R3-1 e R3-2 estão fechadas. Restam três ajustes Minor de texto (R4-1 a R4-3), sem erro de cálculo.
 
 **Date**: 2026-12-23
 **Spec**: `.specs/features/03-modelos-avaliacao/spec.md`
-**Diff range**: rodada 1 `76a7558..9380239`; rodada 2 `9380239..5b183af`; rodada 3 `5b183af..15bf379` (branch `feat/03-modelos-avaliacao`)
+**Diff range**: rodada 1 `76a7558..9380239`; rodada 2 `9380239..5b183af`; rodada 3 `5b183af..15bf379`; rodada 4 `fc9e598..3db108d` (branch `feat/03-modelos-avaliacao`)
 **Verifier**: sub-agente independente (autor ≠ verificador)
-**Método**: mutações em cópias descartáveis, sondas e oráculo com dados inventados. O banco só foi usado pelo pytest, em schema temporário. Nenhum comando `python -m projeto_a` foi rodado contra o banco real e nenhuma tabela real foi lida.
+**Método**: mutações em cópias descartáveis, sondas e oráculo com dados inventados. O banco só foi usado pelo pytest, em schema temporário. Nenhum comando `python -m projeto_a` foi rodado contra o banco real e nenhuma tabela real foi lida. Na rodada 4, os resultados reais foram conferidos só pelos arquivos versionados.
 
 Nas tabelas de critérios, as evidências marcadas com "R2" usam as linhas de `5b183af`. As outras usam as de `9380239`. As abreviações dos arquivos de teste estão no início da rodada 1.
+
+---
+
+## Rodada 4 (T12)
+
+Faixa `fc9e598..3db108d`. **Gate**: 685 passed, 1 skipped, 0 failed, em três partes paralelas (345, 142 e 198); ruff limpo; CI verde em `3db108d`. O skip é o mesmo das rodadas anteriores. Depois do gate, `reports/`, `models/` e o `git status` estavam iguais.
+
+### Ordem e registro
+
+| Verificação | Resultado | Evidência |
+| ----------- | --------- | --------- |
+| Escolha registrada antes do teste | ✅ | `456c001` grava em `STATE.md` e `validacao.csv` o escolhido, o concorrente, a recalibração e a impressão. O commit é de 23:16:59 UTC. O CI recebeu o push às 23:17:03, hora do servidor do GitHub. A entrada do registro é de 23:22:36 e cita esse commit |
+| Uma entrada completa | ✅ | `teste_registro.json` tem uma entrada, com métricas e sha256 |
+| Impressão | ✅ | Recalculada a partir do contexto do registro. É igual à do registro, à de `STATE.md:211` e à de `validacao.csv` |
+| `sha256_metricas` | ✅ | Igual ao de `metricas_teste.csv`. As métricas e a referência da validação no registro também são iguais às dos CSVs |
+| Código sem mudança | ✅ | Nada mudou em `src/`, `sql/`, `tests/`, `uv.lock` e `.python-version` desde `fc9e598`. As versões de carga, base e modelagem recalculadas são as do registro |
+| Texto do notebook | ✅ | As 22 células de `456c001` não mudaram. Duas, a 14 e a 22, foram acrescentadas depois do teste e só descrevem o resultado |
+
+### Escolha do modelo (MOD-03)
+
+O melhor PR-AUC da validação é 0,867452 (`hgb_15_0.05`), e o limite é 0,862452. A `recencia` (0,817850) fica fora, e a `logistica` (0,863474) é a mais simples acima dele. A mesma regra a aponta como concorrente. Entre os boostings, `hgb_15_0.05` é a referência.
+
+### Critérios de sucesso
+
+| Critério | Resultado | Evidência |
+| -------- | --------- | --------- |
+| Nove diferenças e a principal com IC | ✅ | `diferencas_teste.csv`: 9 linhas, recalculadas de `metricas_teste.csv`. Principal de PR-AUC: 0,054048 [0,052433; 0,055654] |
+| Captura e lift dos três modelos | ✅ | `captura.csv`: contatados, captura, precisão, lift e teto recalculados nas 12 linhas. `logistica`: 14,36% com 10% e 28,10% com 20% |
+| Recalibração só pela validação; desvios publicados e discutidos | ✅ | `recalibrado` já está em `456c001`. `calibracao.csv`: decis 2 a 6 da `logistica` acima de 0,05, discutidos no notebook (13 e 14) e em `STATE.md:219` |
+| Cinco cortes sem repetição; população completa | ✅ | `estabilidade.csv`: 9 linhas, 5 cortes, sem repetir `(corte, modelo)`. A linha do teste de `populacao_cortes.csv` está `avaliado`, e a taxa confere com as contagens |
+| Grupos relevantes sinalizados | ✅ | `auditoria.csv`: 11 de 13 grupos publicados. Onze marcas foram recalculadas e conferem. As de Centro-Oeste e Sul são coerentes, mas ficam no limite do arredondamento e não se decidem pelos valores publicados |
+| Uma entrada completa no registro | ✅ | Ver "Ordem e registro" |
+
+Os quatro itens de "Done when" da T12 também estão atendidos, com uma ressalva: que cada comando tenha rodado uma só vez é coerente com os arquivos, mas não pode ser provado por eles (ver "Não verificado").
+
+Conferências cruzadas: os decis somam a população e os abandonos do corte; o Brier e o PR-AUC são iguais em todos os arquivos; `importancia.csv` tem as 21 variáveis; e as faixas etárias somam os positivos, os selecionados e a probabilidade média do corte.
+
+### Privacidade nos resultados reais
+
+- Nenhum grupo com menos de 100 investidores tem métrica. A linha suprimida traz só o nome e a marca.
+- **Nenhum ataque estreita o grupo escondido.** Foram testados os positivos, os selecionados no top 20% e a soma das probabilidades. As contagens foram tratadas como números inteiros, com o arredondamento do código. Um programa de otimização também cruzou essas contas com o recall, com os positivos do top 20% de `captura.csv` e com `relevante`. O mesmo atacante acha o vazamento num exemplo inventado com 6 casas.
+- Nas outras duas dimensões a regra de AD-014 não se aplica.
+- O PR-AUC por grupo não foi atacado.
+
+### Notebook
+
+Executado de novo do início ao fim, numa pasta temporária só com os CSVs. As 14 saídas, com tabelas, frases e figuras, são iguais às versionadas. As células estão numeradas em ordem, e o código só lê `reports/*.csv`. O texto não afirma causalidade e avisa que a probabilidade não serve para estimar o número de abandonos.
+
+### Lacunas da rodada 4, Minor, só de texto
+
+| # | Lacuna | Correção mínima |
+| - | ------ | --------------- |
+| R4-1 | **O notebook diz que a região não entra no modelo** (célula 19), mas a `uf` é uma das 21 variáveis (`variaveis.py:55`) e a região sai só dela (`140_auditoria.sql`). Quem lê conclui que o modelo não conhece a região. O peso da `uf` é quase nulo em `importancia.csv` | "Gênero e idade não entram no modelo. A região também não, mas a UF, que a define, entra." |
+| R4-2 | **A seção 5 do notebook pergunta se o resultado se mantém e não responde.** O gráfico só mostra PR-AUC. O ROC-AUC caiu da validação para o teste, de 0,8213 para 0,8101 na `logistica` e de 0,7673 para 0,7437 na `recencia`. A frase "o PR-AUC sobe com a taxa de abandono" também não vale para a `recencia` entre esses dois cortes | Dizer que a vantagem sobre a recência aparece em todos os cortes comparados, citar a queda do ROC-AUC e trocar "sobe" por "tende a subir" |
+| R4-3 | **`STATE.md:210` dá 0,8179 para a `recencia` e o notebook, 0,8178.** O CSV tem 0,817850, um empate de arredondamento | Usar 0,8178 nos dois |
+
+**Depois da rodada**: o autor corrigiu as três no notebook e no `STATE.md` e executou o notebook de novo. O Verifier não reviu essas correções, que são só de texto.
+
+Os demais números da feature 03 no Handoff conferem com os CSVs. Tempos, memória e os dois ensaios vêm dos logs do autor.
+
+Observação: o decil 3 da `recencia` também passa de 0,05 (0,083). Está publicado, mas o notebook só discute o modelo escolhido.
+
+### Lacunas da rodada 3
+
+R3-1 e R3-2 estão fechadas por `61dd08c`, anterior à faixa desta rodada. Os mutantes p5 e p8, refeitos numa cópia, morrem no teste novo (`AUD:307` e `AUD:301`).
 
 ---
 
@@ -196,7 +261,7 @@ Abreviações: `AVL` = `tests/integration/test_avaliar_teste.py`; `TRE` = `tests
 | T9 | ⚠️ Partial | Lacunas 3 e 4 |
 | T10 | ✅ Done | Lacuna 9 |
 | T11 | ⚠️ Partial | Lacuna 5; o sorteio está na 9 |
-| T12 | ⏳ Pendente | Fora do escopo. Ver "Pendente da T12" |
+| T12 | ✅ Done | Conferida na rodada 4 |
 
 ---
 
@@ -391,25 +456,21 @@ O Verifier não alterou `spec.md`.
 
 ## Pendente da T12
 
-Não são falhas. Os seis critérios de sucesso da spec dependem da execução real:
-
-- `diferencas_teste.csv` com nove linhas e a diferença principal com IC.
-- Captura e lift publicados com 10% e 20%.
-- Desvios por decil do teste publicados, com discussão dos acima de 0,05.
-- `estabilidade.csv` com os cinco cortes e a população do teste completada.
-- `auditoria.csv` com os grupos relevantes.
-- Uma entrada completa em `teste_registro.json`.
-
-Também: ids e decisão de recalibração no Handoff antes do teste, notebook de resultados, tempos e memória.
+Nada pendente. Os seis critérios de sucesso, o registro no Handoff antes do teste e o notebook foram conferidos na rodada 4. Tempos e memória estão no Handoff, sem conferência independente.
 
 ## Suspeitas e observações, sem ação pedida
 
 - Publicar 2 casas numa dimensão revela que 3 casas falharam na conferência. Não foi medido se isso ajuda a deduzir o resto.
+- Em `importancia.csv`, `part_outros_12m` e `valor_a_vencer_6m` têm queda e desvio iguais a zero. Podem ser constantes, ou quase, no teste. Só o banco confirmaria.
 - Com a amostra de 10% há só 1.000 buckets, então restam empates depois do escore e do bucket. Eles seguem a ordem de código de `ler_base`: o resultado é determinístico, mas a spec não cita esse terceiro critério.
 
 ## Não verificado
 
-- Dados reais: valores, tamanhos de grupo e tempo de execução.
+- Tabelas reais: a rodada 4 conferiu a coerência entre os arquivos versionados, não o cálculo deles a partir do banco. Os intervalos do bootstrap, os PR-AUC, os ROC-AUC e a importância não podem ser refeitos só com os CSVs.
+- Tempos, memória e os dois ensaios da T12: vêm dos logs do autor.
+- Que `treinar` e `avaliar-teste` rodaram uma única vez. Os arquivos são coerentes com isso, mas uma execução anterior com o registro apagado não deixaria rastro.
+- `models/`: fora do git, não foi aberto.
+- O desvio que levou a recalibrar: a tabela de decis da validação não é publicada. Está provado que a decisão foi registrada antes do teste, não o número que a causou.
 - Queda de energia ou morte forçada do processo entre a gravação do registro e a publicação. A ordem e o `fsync` foram conferidos por teste.
 - O que o PR-AUC por grupo revela sobre o resto; AD-014 também declara que não analisou.
 - CI: não foi consultado na rodada 1. Verde em `5b183af` na rodada 2.

@@ -136,6 +136,7 @@ A área de relacionamento precisa saber se o modelo escolhe melhor que a regra d
 2. WHEN a auditoria roda THEN `reports/auditoria.csv` SHALL ter, por grupo de gênero, faixa etária e região: n, positivos, taxa base, probabilidade média, diferença previsto − observado, PR-AUC, recall com o top 20% global, taxa de seleção no top 20% e `relevante`.
 3. WHEN um grupo tem n < 100 THEN a linha SHALL trazer só o nome do grupo e `suprimido = verdadeiro` (AD-008). WHEN tem n ≥ 100 e menos de 20 positivos THEN n e positivos SHALL aparecer e as métricas SHALL ficar vazias.
 4. WHEN a auditoria junta `auditoria_cortes` à pontuação THEN essa junção SHALL acontecer só neste passo, depois da pontuação, e as colunas da auditoria SHALL NOT entrar no modelo.
+5. WHEN numa dimensão de 1 a 99 investidores do corte ficam sem taxa publicada, por supressão ou por falta de valor, THEN `positivos` SHALL ficar vazio em todos os grupos dela e as taxas, inclusive PR-AUC e recall, SHALL sair com 3 casas (AD-014). `diferenca` SHALL ser a dos dois valores arredondados, e `relevante` SHALL usar os valores exatos. WHEN os valores a publicar e o total de positivos do corte limitam os positivos desses investidores a menos que o intervalo de 0 ao número deles THEN as taxas SHALL sair com 2 casas e, se ainda limitarem, SHALL ficar vazias. Com 0 ou com 100 ou mais investidores sem taxa, nada muda.
 
 **Independent Test**: Fixture com um grupo pequeno (suprimido) e um grupo em que o escore é ruído (sinalizado como relevante).
 
@@ -188,7 +189,7 @@ A área de relacionamento precisa saber se o modelo escolhe melhor que a regra d
 | EST-01 | P2: Estabilidade (AC1) | RF11, critério por corte | Tasks | In Tasks |
 | EST-02 | P2: Estabilidade (AC2) | RF11 | Tasks | In Tasks |
 | AUD-01 | P2: Importância (AC1) | RF12 | Tasks | In Tasks |
-| AUD-02 | P2: Auditoria (AC2, AC3) | RF12, critério de auditoria | Tasks | In Tasks |
+| AUD-02 | P2: Auditoria (AC2, AC3, AC5) | RF12, critério de auditoria | Tasks | In Tasks |
 | AUD-03 | P2: Auditoria (AC4) | RF12, RNF03 | Tasks | In Tasks |
 
 **Coverage:** 19 total, 19 mapped to tasks, 0 unmapped.

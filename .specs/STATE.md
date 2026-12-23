@@ -138,6 +138,16 @@
 - **Date**: 2026-12-22
 - **Status**: active
 
+### AD-014
+- **Decision**: Um relatório não pode permitir recalcular por subtração a taxa de um grupo pequeno. O *resto* é o número de investidores do total publicado cuja taxa não é publicada: grupos suprimidos, `misto` e pessoas sem valor na dimensão. A regra vale quando o resto tem de 1 a 99 investidores.
+  1. `auditoria.csv`, por dimensão: `positivos` fica vazio em todos os grupos e as taxas saem com 3 casas. Antes de publicar, o código refaz o ataque: calcula o intervalo de positivos do resto que os valores arredondados e o total do corte permitem. Se ele não vai de 0 ao tamanho do resto, usa 2 casas; se ainda não vai, deixa as taxas vazias. `diferenca` vem dos valores arredondados e `relevante`, dos exatos.
+  2. `hipotese_canal.csv`, por corte de treino: as taxas dos dois canais e as estatísticas de comparação do corte ficam vazias, com as duas marcas de supressão. As contagens ficam.
+- **Reason**: Decisão do usuário em 2026-12-23. Com o total de abandonos publicado em `populacao_cortes.csv` e as taxas dos outros grupos, sobrava a taxa do grupo suprimido. Uma condição fixa, como 0,0005 × n ≥ resto, não basta: se os arredondamentos vão todos para o mesmo lado, o intervalo possível pode começar no tamanho do resto e revelar o grupo inteiro.
+- **Trade-off**: Menos casas, ou nenhuma taxa, na dimensão atingida. No corte de teste a região `Ignorada` tem menos de 100 investidores, então a auditoria por região sai arredondada. O recall e a taxa de seleção arredondados, somados ao top 20% de `captura.csv`, não estreitaram o intervalo em simulações com cerca de 250 mil investidores. Com menos, estreitaram em poucos casos, quando a regra passava por pouca folga. Não há regra para isso.
+- **Scope**: features 02, 03
+- **Date**: 2026-12-23
+- **Status**: active. O item 1 está em `group_audit`; o item 2 ainda não está no código.
+
 ## Primeira revisão das specs — 2026-12-21
 
 Os nove achados foram incorporados às specs, designs e tarefas correspondentes, a pedido do usuário. Os casos abaixo são critérios para a implementação futura; ainda não existe código do pipeline para executá-los.
@@ -201,7 +211,7 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   2. As premissas com `Confirmed? = n` continuam à espera do usuário. Contagens abaixo de 100 por classe e nas checagens técnicas por arquivo são publicadas, como prevê o design 01.
   3. O ZIP do cadastro de 2021 é de 2026-05-03 e os outros 13 são de 2026-12-05. O efeito nos campos de situação de 2021 não foi medido; eles não entram no modelo (AD-006).
   4. APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
-  5. **Decisão em aberto (AD-008 e HIP-03)**: com um canal ou o `misto` abaixo de 100 investidores, a taxa suprimida pode ser recalculada com os abandonos de `populacao_cortes.csv` e a taxa publicada do outro canal. Não ocorre com a amostra de 10%, mas pode ocorrer com uma amostra bem menor. A pergunta está com o usuário; spec e código seguem como estão.
+  5. **AD-014, item 2 (HIP-03)**: com um canal ou o `misto` abaixo de 100 investidores, a taxa suprimida ainda pode ser recalculada com os abandonos de `populacao_cortes.csv` e a taxa publicada do outro canal. Não ocorre com a amostra de 10%. O usuário decidiu proteger; falta mudar `hipoteses.py` e a spec 02.
   6. Limitação dos dados para o README: todas as 6.842.508 linhas do cadastro têm país `BRASIL`. A UF `EX` e a região `Exterior` existem no código, mas ficam vazias; os dados não identificam investidores do exterior.
   7. `m` usa o ano inicial configurado, e não o início de cobertura registrado na carga; hoje os dois são 2023-01-01. `CORTE_TESTE` em 2025-11-30 ou antes falha já na importação. Uma execução que falha deixa em `reports/` o CSV anterior.
 - **Uncommitted files**: none

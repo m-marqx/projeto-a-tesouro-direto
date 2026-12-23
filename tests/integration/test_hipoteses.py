@@ -36,16 +36,18 @@ def executar(conn: Connection, pasta: Path) -> dict[str, Csv]:
 # HIP-01 e HIP-03
 
 
-def canais(homebroker: int, site: int, dia: str = "31/05/2025") -> tuple[list[Linha], list[Linha]]:
-    """Compradores em `dia`. Não voltam a comprar 30 do homebroker e 20 do site."""
+def canais(
+    homebroker: int, site: int, dia: str = "31/05/2025", misto: int = 0
+) -> tuple[list[Linha], list[Linha]]:
+    """Compradores em `dia`. Não voltam a comprar 30 do homebroker, 20 do site e 25 do misto."""
     operacoes, cadastro = [], []
-    for canal, total, abandonos in (("H", homebroker, 30), ("S", site, 20)):
+    for canal, total, abandonos in (("H", homebroker, 30), ("S", site, 20), ("HS", misto, 25)):
         for i in range(total):
             codigo = f"{canal}{i}"
             cadastro.append(investidor(codigo))
-            operacoes.append(operacao(codigo, dia, canal=canal))
+            operacoes += [operacao(codigo, dia, canal=c) for c in canal]
             if i >= abandonos:
-                operacoes.append(operacao(codigo, "30/06/2025", canal=canal))
+                operacoes.append(operacao(codigo, "30/06/2025", canal=canal[0]))
     return operacoes, cadastro
 
 
@@ -112,24 +114,63 @@ def test_csv_de_canal_com_o_caso_conhecido_no_ultimo_treino(
 
 
 @pytest.mark.parametrize(
-    ("homebroker", "site", "taxas"),
-    [(99, 100, ("", "0.2")), (100, 99, ("0.3", "")), (0, 100, ("", "0.2")), (100, 0, ("0.3", ""))],
+    ("homebroker", "site", "misto", "taxas"),
+    [
+        (0, 100, 0, ("", "0.2")),
+        (100, 0, 0, ("0.3", "")),
+        # Sem taxa ficam 100 ou mais ao todo: o canal grande mantém a sua (AD-014).
+        (99, 100, 1, ("", "0.2")),
+        (100, 60, 40, ("0.3", "")),
+        # De 1 a 99 sem taxa: a do canal grande daria a deles por subtração.
+        (99, 100, 0, ("", "")),
+        (100, 99, 0, ("", "")),
+        (100, 1, 0, ("", "")),
+        (100, 59, 40, ("", "")),
+        (300, 200, 40, ("", "")),
+        (300, 200, 1, ("", "")),
+        (300, 200, 99, ("", "")),
+    ],
 )
-def test_canal_pequeno_suprime_a_sua_taxa_e_a_comparacao(
+def test_canal_ou_resto_pequeno_suprime_taxas_e_comparacao(
     conn: Connection,
     preparar_carga: Preparar,
     tmp_path: Path,
     homebroker: int,
     site: int,
+    misto: int,
     taxas: tuple[str, str],
 ) -> None:
-    preparar_carga(*canais(homebroker, site))
+    preparar_carga(*canais(homebroker, site, misto=misto))
     linha = executar(conn, tmp_path)["hipotese_canal"][2]
-    assert (linha["n_homebroker"], linha["n_site"]) == (str(homebroker), str(site))
-    assert linha["suprimido_homebroker"] == str(homebroker < 100)
-    assert linha["suprimido_site"] == str(site < 100)
+    contagens = [linha[f"n_{canal}"] for canal in ("homebroker", "site", "misto")]
+    assert contagens == [str(homebroker), str(site), str(misto)]
     assert (linha["taxa_homebroker"], linha["taxa_site"]) == taxas
+    marcas = (linha["suprimido_homebroker"], linha["suprimido_site"])
+    assert marcas == tuple(str(taxa == "") for taxa in taxas)
     assert [linha[c] for c in ESTATISTICAS] == [""] * 6
+
+
+def test_misto_com_100_nao_muda_a_comparacao(
+    conn: Connection, preparar_carga: Preparar, tmp_path: Path
+) -> None:
+    preparar_carga(*canais(300, 200, misto=100))
+    linha = executar(conn, tmp_path)["hipotese_canal"][2]
+    assert (linha["taxa_homebroker"], linha["taxa_site"]) == ("0.1", "0.1")
+    assert (linha["suprimido_homebroker"], linha["suprimido_site"]) == ("False", "False")
+    assert linha["diff_pp"] == "0.0"
+
+
+def test_so_o_corte_com_resto_pequeno_perde_as_taxas(
+    conn: Connection, preparar_carga: Preparar, tmp_path: Path
+) -> None:
+    # Os mistos compram só no último treino; os outros, em 2024-11 e em 2025-05.
+    antes, _ = canais(120, 110, dia="30/11/2024")
+    depois, com_mistos = canais(120, 110, misto=40)
+    preparar_carga(antes + depois, com_mistos)
+    linhas = executar(conn, tmp_path)["hipotese_canal"]
+    assert [linha["n_misto"] for linha in linhas] == ["0", "0", "40"]
+    assert all(linhas[1][c] for c in ("taxa_homebroker", "taxa_site", *ESTATISTICAS))
+    assert not any(linhas[2][c] for c in ("taxa_homebroker", "taxa_site", *ESTATISTICAS))
 
 
 def test_todos_mistos_gravam_a_linha_sem_estatisticas(

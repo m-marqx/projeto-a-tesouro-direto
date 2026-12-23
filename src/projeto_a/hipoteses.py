@@ -49,7 +49,12 @@ def _p_valor(p: float) -> float:
 
 
 def comparar_canais(conn: Connection) -> list[dict[str, object]]:
-    """Uma linha por corte de treino, sem as taxas de canais pequenos nem a comparação deles."""
+    """Uma linha por corte de treino, sem as taxas de canais pequenos nem a comparação deles.
+
+    `populacao_cortes.csv` traz os abandonos do corte inteiro. Se de 1 a 99 investidores ficam sem
+    taxa (canal pequeno ou `misto`), a dos outros canais também sai vazia: a subtração daria a
+    deles (AD-014).
+    """
     contagens = {
         (linha.corte, linha.canal): (linha.n, linha.abandonos)
         for linha in executar_sql(conn, "150_canal_predominante.sql")
@@ -59,13 +64,17 @@ def comparar_canais(conn: Connection) -> list[dict[str, object]]:
     for corte in datas:
         n_h, abandonos_h = contagens.get((corte, "homebroker"), (0, 0))
         n_s, abandonos_s = contagens.get((corte, "site"), (0, 0))
+        n_m = contagens.get((corte, "misto"), (0, 0))[0]
         suprimido_h, suprimido_s = suprimir_grupo(n_h), suprimir_grupo(n_s)
+        resto = n_m + n_h * suprimido_h + n_s * suprimido_s
+        if resto and suprimir_grupo(resto):
+            suprimido_h = suprimido_s = True
         linha: dict[str, object] = {
             "corte": corte,
             "principal": corte == max(datas),
             "n_homebroker": n_h,
             "n_site": n_s,
-            "n_misto": contagens.get((corte, "misto"), (0, 0))[0],
+            "n_misto": n_m,
             "suprimido_homebroker": suprimido_h,
             "suprimido_site": suprimido_s,
             "taxa_homebroker": None if suprimido_h else round(abandonos_h / n_h, 4),

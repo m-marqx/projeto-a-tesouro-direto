@@ -140,12 +140,12 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Coorte de 4 investidores com eventos em 3, 5, 8 e 9 dias: S(4) = 0,75, IC [0,1279; 0,9605] e número em risco em t = 4 igual a 3
-- [ ] Exemplo do HIP-06: estatística 1,0800, p 0,5827 e 2 graus de liberdade (valores conferidos com lifelines 0.30.3)
-- [ ] `agrupar_raros` junta em `outros` os grupos com menos de 100; grupo vazio some da tabela
-- [ ] Um grupo só: `logrank` devolve estatística e p `NaN`, sem exceção
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 5 novos pass
+- [x] Coorte de 4 investidores com eventos em 3, 5, 8 e 9 dias: S(4) = 0,75, IC [0,1279; 0,9605] e número em risco em t = 4 igual a 3
+- [x] Exemplo do HIP-06: estatística 1,0800, p 0,5827 e 2 graus de liberdade (valores conferidos com lifelines 0.30.3)
+- [x] `agrupar_raros` junta em `outros` os grupos com menos de 100; grupo vazio some da tabela
+- [x] Um grupo só: `logrank` devolve estatística e p `NaN`, sem exceção
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: anteriores + 5 novos pass
 
 **Tests**: unit
 **Gate**: quick

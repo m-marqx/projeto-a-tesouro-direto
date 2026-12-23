@@ -204,6 +204,12 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   - Kaplan-Meier: 103.971 novos investidores em 5 grupos. Sem nova compra em 180 dias: Selic 47,4%, vários títulos 47,3%, IPCA+ 55,4%, prefixado 63,8% e NTN-B1 77,4%. Log-rank 4.061,7 com 4 graus de liberdade; o p fica abaixo do menor número representável e sai como 0,0.
   - Nenhum grupo suprimido nos dados reais: o menor grupo de canal tem 797 investidores (`misto`, 2024-05-31), e os três grupos de cada corte somam a população.
   - Os sete nomes de título aparecem em todos os anos de 2023 a 2026: não há renomeação que afete `n_tipos_titulo_12m` ou `valor_a_vencer_6m`.
+- **Feature 03, escolha do modelo (2026-12-23, registrada antes de consultar o teste)**:
+  - `treinar` rodou uma vez na base real, em 38 s, com pico de 2,1 GB de memória.
+  - Escolhido: `logistica`. Concorrente da recência: `logistica`. O escolhido foi recalibrado na validação.
+  - PR-AUC na validação: `logistica` 0,8635, `recencia` 0,8179 e o melhor, `hgb_15_0.05`, 0,8675. A diferença de 0,0040 para o melhor está dentro da tolerância de 0,005, e a regra fica com o mais simples.
+  - Impressão do contexto: `4a7a0d60238a46bfd51ace06a2d309d3bbe82c505660f185296049388c9048f1`. A do registro do teste precisa ser igual.
+  - O teste ainda não foi avaliado neste ponto.
 - **In-progress** (file:line): none
 - **Next step**: Executar a feature 03 (modelos e avaliação) com a skill tlc-spec-driven. A base real já está no banco: ler com `variaveis.ler_base`, que recusa uma base de versão antiga. Alterar `qualidade.py` obriga a refazer `carregar` e `variaveis` (cerca de 6 minutos); alterar `cortes.py`, `variaveis.py` ou os SQL 100 a 140, só `variaveis` (cerca de 1 minuto). Se o calendário mudar, refazer também `carregar`, para atualizar as janelas de `qualidade_carga.csv`. O alvo do teste só pode ser agregado na avaliação registrada.
 - **Blockers / pendências**:

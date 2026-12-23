@@ -1,7 +1,7 @@
 # 02 — Variáveis e hipóteses — Design
 
 **Spec**: `.specs/features/02-variaveis-hipoteses/spec.md`
-**Status**: Draft
+**Status**: Implemented (2026-12-23)
 
 ---
 

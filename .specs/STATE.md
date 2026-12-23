@@ -176,9 +176,9 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
 
 ## Handoff
 
-- **Feature**: `.specs/features/01-dados-amostra`, concluída. Próxima: `02`.
-- **Phase / Task** — T1 a T13 feitas, com a carga real a 10% no banco local (contêiner de AD-012). Features 02 a 05 em Draft.
-- **Completed** — Download com retomada, carga, amostra, limpeza, checagens, CLI e CI. Verificador independente em `validation.md`.
+- **Feature**: `.specs/features/02-variaveis-hipoteses`, concluída. Próxima: `03`.
+- **Phase / Task** — Features 01 (T1 a T13) e 02 (T1 a T14) feitas, com a carga e a base reais a 10% no banco local (contêiner de AD-012). Features 03 a 05 em Draft.
+- **Completed** — Feature 01: download com retomada, carga, amostra, limpeza, checagens, CLI e CI. Feature 02: calendário de cortes, população e alvo, 21 variáveis, auditoria, teste de vazamento, teste por canal, Kaplan-Meier e dois notebooks que leem só os CSVs. Verificador independente em `validation.md`.
 - **Carga real (2026-12-22)**:
   - 14 ZIPs, 1,68 GB; o download levou 28 minutos e o portal cortou 3 arquivos, retomados sem perda.
   - `carregar --pct 10` levou 253 s, e 351 s na repetição (meta: 20 minutos). Manifesto, relatório e conteúdo das tabelas saíram idênticos nas duas.
@@ -195,11 +195,14 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   - Nenhum grupo suprimido nos dados reais: o menor grupo de canal tem 797 investidores (`misto`, 2024-05-31), e os três grupos de cada corte somam a população.
   - Os sete nomes de título aparecem em todos os anos de 2023 a 2026: não há renomeação que afete `n_tipos_titulo_12m` ou `valor_a_vencer_6m`.
 - **In-progress** (file:line): none
-- **Next step**: Revisar e executar a feature 02 com a skill tlc-spec-driven. Mover as janelas de `qualidade.py` para `cortes.py` muda `versao_carga`, então a 02 precisa rodar `carregar` de novo (cerca de 5 minutos) antes da execução real.
+- **Next step**: Executar a feature 03 (modelos e avaliação) com a skill tlc-spec-driven. A base real já está no banco: ler com `variaveis.ler_base`, que recusa uma base de versão antiga. Alterar `qualidade.py` obriga a refazer `carregar` e `variaveis` (cerca de 6 minutos); alterar `cortes.py`, `variaveis.py` ou os SQL 100 a 140, só `variaveis` (cerca de 1 minuto). Se o calendário mudar, refazer também `carregar`, para atualizar as janelas de `qualidade_carga.csv`. O alvo do teste só pode ser agregado na avaliação registrada.
 - **Blockers / pendências**:
   1. A spec da feature 05 ainda diz que o pg_cron não roda nesta máquina (AD-002). Com o contêiner de AD-012 isso precisa ser revisto.
   2. As premissas com `Confirmed? = n` continuam à espera do usuário. Contagens abaixo de 100 por classe e nas checagens técnicas por arquivo são publicadas, como prevê o design 01.
   3. O ZIP do cadastro de 2021 é de 2026-05-03 e os outros 13 são de 2026-12-05. O efeito nos campos de situação de 2021 não foi medido; eles não entram no modelo (AD-006).
   4. APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
+  5. **Decisão em aberto (AD-008 e HIP-03)**: com um canal ou o `misto` abaixo de 100 investidores, a taxa suprimida pode ser recalculada com os abandonos de `populacao_cortes.csv` e a taxa publicada do outro canal. Não ocorre com a amostra de 10%, mas pode ocorrer com uma amostra bem menor. A pergunta está com o usuário; spec e código seguem como estão.
+  6. Limitação dos dados para o README: todas as 6.842.508 linhas do cadastro têm país `BRASIL`. A UF `EX` e a região `Exterior` existem no código, mas ficam vazias; os dados não identificam investidores do exterior.
+  7. `m` usa o ano inicial configurado, e não o início de cobertura registrado na carga; hoje os dois são 2023-01-01. `CORTE_TESTE` em 2025-11-30 ou antes falha já na importação. Uma execução que falha deixa em `reports/` o CSV anterior.
 - **Uncommitted files**: none
-- **Branch**: `feat/01-dados-amostra`, enviada ao GitHub, sem pull request
+- **Branch**: `feat/02-variaveis-hipoteses`, criada de `feat/01-dados-amostra`; as duas enviadas ao GitHub, sem pull request

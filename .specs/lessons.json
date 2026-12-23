@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 15,
+  "next_id": 16,
   "lessons": [
     {
       "id": "L-001",
@@ -258,6 +258,24 @@
       ],
       "created": "2026-12-23T18:22:09Z",
       "last_seen": "2026-12-23T18:22:09Z"
+    },
+    {
+      "id": "L-015",
+      "key": "ac_gap::rode cada notebook com c pias dos csvs em que h grupo suprimido um s grupo eleg vel e nenhum",
+      "text": "Rode cada notebook com cópias dos CSVs em que há grupo suprimido, um só grupo elegível e nenhum.",
+      "signal": "ac_gap",
+      "scope": "notebooks",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 3, N1 e N2 (HIP-07) (notebooks)"
+      ],
+      "created": "2026-12-23T18:45:23Z",
+      "last_seen": "2026-12-23T18:45:23Z"
     }
   ]
 }

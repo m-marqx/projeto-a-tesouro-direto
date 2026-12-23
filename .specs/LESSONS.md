@@ -96,6 +96,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md rodada 2, 140h, 140i e 123k (testes)
 - last seen: 2026-12-23T18:22:09Z
 
+### L-015 — Rode cada notebook com cópias dos CSVs em que há grupo suprimido, um só grupo elegível e nenhum.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `notebooks` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 3, N1 e N2 (HIP-07) (notebooks)
+- last seen: 2026-12-23T18:45:23Z
+
 ## Quarantined (failed when applied — ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

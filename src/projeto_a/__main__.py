@@ -16,7 +16,8 @@ from projeto_a.db import CargaError, criar_engine
 from projeto_a.download import DownloadError, PortalError, baixar_bases
 from projeto_a.hipoteses import rodar
 from projeto_a.qualidade import ChecagemFalhou
-from projeto_a.variaveis import construir, gravar_populacao
+from projeto_a.treino import rodar_treino
+from projeto_a.variaveis import LeakageError, construir, gravar_populacao
 from projeto_a.versoes import VersaoError
 
 COMANDOS = {
@@ -35,6 +36,7 @@ ERROS_CONHECIDOS = (
     CoberturaInsuficiente,
     ConfigError,
     DownloadError,
+    LeakageError,
     PortalError,
     VersaoError,
     OSError,
@@ -66,6 +68,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.comando == "hipoteses":
             with criar_engine().connect() as conn:
                 print(*rodar(conn, config.REPORTS_DIR), sep="\n")
+        elif args.comando == "treinar":
+            with criar_engine().connect() as conn:
+                print(*rodar_treino(conn, config.MODELS_DIR, config.REPORTS_DIR), sep="\n")
         else:
             print(f"{args.comando}: ainda não implementado", file=sys.stderr)
             return 2

@@ -333,14 +333,14 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] `captura.csv` com 3 modelos × 4 valores de k e as colunas do design
-- [ ] `calibracao.csv` com 10 bins por modelo, mais a linha `todos` com o Brier igual ao de `metricas_teste.csv`
-- [ ] Com 999 investidores o decil de 99 fica suprimido sem taxas e os de 100 permanecem publicados. Confirmar que a supressão na exportação não modifica o cálculo interno
-- [ ] `estabilidade.csv` ganha uma linha do teste por modelo distinto entre escolhido e recência. Verificar os números contra `metricas_teste.csv` e a unicidade das chaves após repetição
-- [ ] Com máximo de 0,04 na validação e 0,08 no teste, publicar o desvio de 0,08 sem chamar ajuste. Verificar também o limite de 0,05 e a decisão positiva só na validação
-- [ ] `populacao_cortes.csv` passa de `pendente` para `avaliado` apenas no sucesso. Conferir população e sem cadastro com 99 e 100 investidores, sem alterar outros cortes. Recusa, interrupção e divergência de métricas preservam o CSV anterior
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Passam os testes de captura, calibração, publicação dos agregados e repetição da estabilidade
+- [x] `captura.csv` com 3 modelos × 4 valores de k e as colunas do design
+- [x] `calibracao.csv` com 10 bins por modelo, mais a linha `todos` com o Brier igual ao de `metricas_teste.csv`
+- [x] Com 999 investidores o decil de 99 fica suprimido sem taxas e os de 100 permanecem publicados. Confirmar que a supressão na exportação não modifica o cálculo interno
+- [x] `estabilidade.csv` ganha uma linha do teste por modelo distinto entre escolhido e recência. Verificar os números contra `metricas_teste.csv` e a unicidade das chaves após repetição
+- [x] Com máximo de 0,04 na validação e 0,08 no teste, publicar o desvio de 0,08 sem chamar ajuste. Verificar também o limite de 0,05 e a decisão positiva só na validação
+- [x] `populacao_cortes.csv` passa de `pendente` para `avaliado` apenas no sucesso. Conferir população e sem cadastro com 99 e 100 investidores, sem alterar outros cortes. Recusa, interrupção e divergência de métricas preservam o CSV anterior
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Passam os testes de captura, calibração, publicação dos agregados e repetição da estabilidade
 
 **Tests**: integration
 **Gate**: full

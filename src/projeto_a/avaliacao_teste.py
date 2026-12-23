@@ -8,7 +8,9 @@ import csv
 import hashlib
 import json
 import logging
+import math
 import os
+import shutil
 import subprocess
 import tempfile
 from collections.abc import Mapping, Sequence
@@ -19,13 +21,23 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.metrics import brier_score_loss
 from sqlalchemy import Connection
 
-from projeto_a import variaveis
-from projeto_a.avaliacao import calcular_metricas, diferencas, paired_bootstrap, resumir
+from projeto_a import cortes, variaveis
+from projeto_a.amostra import bucket
+from projeto_a.avaliacao import (
+    calcular_metricas,
+    calibration_table,
+    capture_at_k,
+    diferencas,
+    paired_bootstrap,
+    resumir,
+)
 from projeto_a.config import RAIZ
 from projeto_a.db import CargaError
 from projeto_a.modelos import BOOSTINGS, impressao, ranking
+from projeto_a.privacidade import suprimir_grupo
 from projeto_a.treino import (
     MANIFEST_MODELOS,
     MODELOS,
@@ -39,6 +51,9 @@ log = logging.getLogger(__name__)
 
 REGISTRO = "teste_registro.json"
 METRICAS_TESTE = "metricas_teste.csv"
+CAPTURA = "captura.csv"
+ESTABILIDADE = "estabilidade.csv"
+POPULACAO = "populacao_cortes.csv"
 TOLERANCIA = 1e-4
 COLUNAS_VALIDACAO = (
     "modelo",
@@ -51,6 +66,7 @@ COLUNAS_VALIDACAO = (
     "captura_10",
 )
 COLUNAS_METRICAS = ("modelo", "metrica", "valor", "ic_inf", "ic_sup", "n_boot_validos")
+TAXAS_CALIBRACAO = ("prob_media", "taxa_observada", "diferenca", "brier")
 _TEXTOS = {"modelo", "metrica", "cortes_de_treino", "impressao"}
 _CONTAGENS = {"n", "n_boot_validos"}
 
@@ -232,6 +248,30 @@ def carregar_modelos(
     return contexto, salvo, validacao
 
 
+def ler_estabilidade(reports_dir: Path) -> pd.DataFrame:
+    """Linhas de `estabilidade.csv`, se ela e `populacao_cortes.csv` podem receber o teste.
+
+    Conferir antes do registro: a falta de um deles só depois de pontuar gastaria a avaliação.
+    """
+    atuais = [str(c.data) for c in cortes.CORTES]
+    do_teste = {str(c.data) for c in cortes.CORTES if c.papel == "teste"}
+    tabelas = {}
+    for nome, comando in ((POPULACAO, "variaveis"), (ESTABILIDADE, "treinar")):
+        try:
+            tabelas[nome] = pd.read_csv(reports_dir / nome, dtype=str, keep_default_na=False)
+            lidos = tabelas[nome]["corte"].tolist()
+        except (OSError, ValueError, KeyError):
+            lidos = []
+        # A população já traz a linha do teste, pendente; a estabilidade, só depois de avaliar.
+        serve = lidos == atuais if nome == POPULACAO else {*lidos, *do_teste} == {*atuais}
+        if not serve:
+            raise VersaoError(
+                f"{reports_dir / nome} não existe ou não tem os cortes atuais: rode "
+                f"`python -m projeto_a {comando}` de novo."
+            )
+    return tabelas[ESTABILIDADE]
+
+
 def comparar_modelos(
     y: np.ndarray,
     escores: Mapping[str, np.ndarray],
@@ -247,6 +287,62 @@ def comparar_modelos(
         METRICAS_TESTE: resumir(boot, pontual),
         "diferencas_teste.csv": diferencas(boot, pontual, pares, concorrente),
     }
+
+
+def medir_captura(
+    y: np.ndarray, escores: Mapping[str, np.ndarray], desempate: np.ndarray
+) -> pd.DataFrame:
+    """`capture_at_k` dos três modelos, com os quatro `k` padrão."""
+    partes = []
+    for nome, escore in escores.items():
+        parte = capture_at_k(y, escore, desempate)
+        parte.insert(0, "modelo", nome)
+        partes.append(parte)
+    return pd.concat(partes)
+
+
+def medir_calibracao(y: np.ndarray, probs: Mapping[str, np.ndarray]) -> pd.DataFrame:
+    """Decis e linha `todos` por modelo. Quem tem menos de 100 investidores sai só com o n.
+
+    Descreve o teste. A decisão de recalibrar foi tomada na validação e não muda aqui (MOD-04).
+    """
+    partes = []
+    for nome, prob in probs.items():
+        brier = brier_score_loss(y, prob, pos_label=1)
+        geral = calibration_table(y, prob, n_bins=1).assign(bin="todos", brier=brier)
+        parte = pd.concat([calibration_table(y, prob).assign(brier=math.nan), geral])
+        parte.insert(0, "modelo", nome)
+        partes.append(parte)
+    tabela = pd.concat(partes, ignore_index=True)
+    suprimido = tabela["n"].map(suprimir_grupo)
+    tabela.insert(2, "suprimido", suprimido)
+    tabela.loc[suprimido, list(TAXAS_CALIBRACAO)] = math.nan
+    return tabela
+
+
+def completar_estabilidade(
+    anterior: pd.DataFrame,
+    tabelas: Mapping[str, pd.DataFrame],
+    descricao: Mapping[str, object],
+    escolhido: str,
+    recalibrado: bool,
+) -> pd.DataFrame:
+    """Troca as linhas do teste pelas da avaliação única: recência e escolhido, sem repetir."""
+    corte = next(c for c in cortes.CORTES if c.papel == "teste")
+    metricas = tabelas[METRICAS_TESTE].pivot(index="modelo", columns="metrica", values="valor")
+    captura = tabelas[CAPTURA].query("k == 0.10").set_index("modelo")["captura"]
+    novas = [
+        {"corte": str(corte.data), "papel": corte.papel, "modelo": nome}
+        | {**descricao, **metricas.loc[nome], "captura_10": captura[nome]}
+        | {"calibrado": recalibrado and nome == escolhido}
+        for nome in dict.fromkeys(("recencia", escolhido))
+    ]
+    return pd.concat(
+        [
+            anterior[anterior["corte"] != str(corte.data)],
+            pd.DataFrame(novas, columns=anterior.columns).astype(object),
+        ]
+    )
 
 
 def rodar_avaliacao(
@@ -266,6 +362,7 @@ def rodar_avaliacao(
     variaveis.checar_colunas(variaveis.FEATURES)
     metadados = variaveis.exigir_base_atual(conn)
     contexto, salvo, validacao = carregar_modelos(metadados, models_dir, reports_dir)
+    estabilidade = ler_estabilidade(reports_dir)
     identidade = impressao(contexto)
     escolhido = contexto["escolhido"]
 
@@ -303,10 +400,18 @@ def rodar_avaliacao(
     }
     log.info("Teste pontuado: %d investidores", len(teste))
     tabelas = comparar_modelos(y, escores, probs, contexto["concorrente"])
+    desempate = teste["codigo_investidor"].map(bucket).to_numpy()
+    tabelas[CAPTURA] = medir_captura(y, escores, desempate)
+    tabelas["calibracao.csv"] = medir_calibracao(y, probs)
+    descricao = {
+        "cortes_de_treino": validacao[0]["cortes_de_treino"],
+        "n": len(y),
+        "taxa_base": float(y.mean()),
+    }
+    tabelas[ESTABILIDADE] = completar_estabilidade(
+        estabilidade, tabelas, descricao, escolhido, calibrado is not None
+    )
 
-    if variaveis.exigir_base_atual(conn) != metadados:
-        raise VersaoError("A base mudou durante a avaliação: rode `treinar` de novo.")
-    exigir_versao("modelagem", contexto["pipeline"]["versao_modelagem"])
     with tempfile.TemporaryDirectory(dir=reports_dir, prefix=".avaliar-teste-") as pasta:
         for nome, tabela in tabelas.items():
             gravar_tabela(tabela, Path(pasta) / nome)
@@ -316,8 +421,16 @@ def rodar_avaliacao(
                 ler_referencia(Path(pasta) / METRICAS_TESTE, COLUNAS_METRICAS),
                 "teste",
             )
-        for nome in tabelas:
+        shutil.copy(reports_dir / POPULACAO, pasta)
+        variaveis.completar_populacao_teste(conn, teste, Path(pasta) / POPULACAO)
+        # Depois da última leitura do banco e antes de publicar.
+        if variaveis.exigir_base_atual(conn) != metadados:
+            raise VersaoError("A base mudou durante a avaliação: rode `treinar` de novo.")
+        exigir_versao("modelagem", contexto["pipeline"]["versao_modelagem"])
+        # A população vai por último: só passa a `avaliado` com o resto publicado.
+        nomes = [*tabelas, POPULACAO]
+        for nome in nomes:
             (Path(pasta) / nome).replace(reports_dir / nome)
     if not adiar_conclusao:
         concluir_registro(registro_path, identidade, reports_dir / METRICAS_TESTE)
-    return [*(reports_dir / nome for nome in tabelas), registro_path]
+    return [*(reports_dir / nome for nome in nomes), registro_path]

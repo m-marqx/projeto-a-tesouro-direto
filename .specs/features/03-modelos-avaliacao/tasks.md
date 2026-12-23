@@ -361,11 +361,11 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] `auditoria.csv` com gênero, faixas etárias e regiões; grupo sintético pequeno suprimido
-- [ ] Nenhuma coluna de `auditoria_cortes` chega ao modelo (o teste espiona a entrada do `predict_proba`)
-- [ ] `importancia.csv` com as 21 variáveis em ordem decrescente; com mais de 50.000 linhas, usa 50.000
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [x] `auditoria.csv` com gênero, faixas etárias e regiões; grupo sintético pequeno suprimido
+- [x] Nenhuma coluna de `auditoria_cortes` chega ao modelo (o teste espiona a entrada do `predict_proba`)
+- [x] `importancia.csv` com as 21 variáveis em ordem decrescente; com mais de 50.000 linhas, usa 50.000
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] Test count: anteriores + 3 novos pass
 
 **Tests**: integration
 **Gate**: build

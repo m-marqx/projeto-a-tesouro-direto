@@ -22,8 +22,11 @@ import pandas as pd
 import pytest
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
+from sklearn.pipeline import Pipeline
+from sklearn.utils import Bunch
 from sqlalchemy import Connection, Engine, event, text
 
 from projeto_a import avaliacao_teste, config, modelos, treino, variaveis
@@ -32,7 +35,7 @@ from projeto_a.amostra import bucket
 from projeto_a.avaliacao import calibration_table, paired_bootstrap
 from projeto_a.avaliacao_teste import concluir_registro, rodar_avaliacao
 from projeto_a.config import RAIZ
-from projeto_a.modelos import CANDIDATOS
+from projeto_a.modelos import CANDIDATOS, Recencia
 from projeto_a.variaveis import FEATURES
 from tests.fixtures.sintetico import cenario_volumoso, codigos_na_amostra, gravar_lote, operacao
 from tests.integration.conftest import apontar, foto, ler_csv, manifesto
@@ -44,10 +47,14 @@ METRICAS = "reports/metricas_teste.csv"
 DIFERENCAS = "reports/diferencas_teste.csv"
 CAPTURA = "reports/captura.csv"
 CALIBRACAO = "reports/calibracao.csv"
+AUDITORIA = "reports/auditoria.csv"
+IMPORTANCIA = "reports/importancia.csv"
 ESTABILIDADE = "reports/estabilidade.csv"
 POPULACAO = "reports/populacao_cortes.csv"
-# Na ordem de publicação. As duas últimas já existem e só ganham a linha do teste.
-RELATORIOS = (METRICAS, DIFERENCAS, CAPTURA, CALIBRACAO, ESTABILIDADE, POPULACAO)
+# Na ordem de publicação. Os completados já existem e só ganham a linha do teste.
+COMPLETADOS = (ESTABILIDADE, POPULACAO)
+NOVOS = (METRICAS, DIFERENCAS, CAPTURA, CALIBRACAO, AUDITORIA, IMPORTANCIA)
+RELATORIOS = (*NOVOS, *COMPLETADOS)
 AVALIAR, NOVA = ["avaliar-teste"], ["avaliar-teste", "--nova-avaliacao"]
 
 
@@ -57,8 +64,16 @@ def banco_limpo() -> None:
 
 
 def encurtar(ambiente: pytest.MonkeyPatch) -> None:
-    """20 reamostragens em vez de 1.000; o padrão entra no contexto e não muda."""
+    """20 reamostragens em vez de 1.000 e uma permutação em vez de 5.
+
+    O padrão do bootstrap entra no contexto e não muda.
+    """
     ambiente.setattr(avaliacao_teste, "paired_bootstrap", partial(paired_bootstrap, n_boot=20))
+    ambiente.setattr(
+        avaliacao_teste,
+        "permutation_importance",
+        lambda *args, **kwargs: permutation_importance(*args, **{**kwargs, "n_repeats": 1}),
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -127,12 +142,15 @@ def editar_registro(pasta: Path, editar: Callable[[dict], None]) -> bytes:
 
 def numeros_do_teste(avaliado: Path) -> set[str]:
     """Textos dos valores e dos IC calculados com o teste, sem zeros à direita."""
-    colunas = ("valor", "diferenca", "ic_inf", "ic_sup", "captura", "precisao", "lift")
+    colunas = (
+        *("valor", "diferenca", "ic_inf", "ic_sup", "captura", "precisao", "lift"),
+        *("taxa_observada", "taxa_base", "recall_top20", "queda_media"),
+    )
     numeros = {
         linha[coluna].rstrip("0")
-        for arquivo in (METRICAS, DIFERENCAS, CAPTURA, CALIBRACAO)
+        for arquivo in NOVOS
         for linha in ler_csv(avaliado / arquivo)
-        for coluna in (*colunas, "taxa_observada")
+        for coluna in colunas
         if coluna in linha
     }
     numeros.add(ler_csv(avaliado / POPULACAO)[-1]["taxa_abandono"])
@@ -164,11 +182,13 @@ def test_primeira_avaliacao_registra_antes_de_ler_o_teste(
     assert main(AVALIAR) == 0
 
     # A base é lida uma só vez, no papel `teste`, com a entrada incompleta já em disco. Depois
-    # dela só vem a contagem dos compradores sem cadastro.
-    assert ["base_modelo" in leitura.comando for leitura in leituras] == [True, False]
-    assert "sem_cadastro" in leituras[1].comando
+    # dela só vêm os atributos da auditoria e a contagem dos compradores sem cadastro.
+    esperadas = ("FROM base_modelo", "FROM auditoria_cortes", "sem_cadastro")
+    assert len(leituras) == len(esperadas)
+    for leitura, trecho in zip(leituras, esperadas, strict=True):
+        assert trecho in leitura.comando
+        assert leitura.registro == leituras[0].registro
     assert leituras[0].parametros == {"papeis": ["teste"]}
-    assert leituras[0].registro == leituras[1].registro
     (no_momento,) = json.loads(leituras[0].registro)
     gravado = manifesto(saida)
     assert no_momento["contexto"] == gravado["contexto"]
@@ -269,6 +289,21 @@ def test_metricas_e_diferencas_nas_tres_vitorias(
         fora = float(linha["ic_inf"]) > 0 or float(linha["ic_sup"]) < 0
         assert linha["ic_exclui_zero"] == str(fora)
     assert ler_registro(saida)[0]["modelo"] == vencedor
+
+    # A auditoria e a importância também são do escolhido: somando os grupos de gênero, voltam a
+    # probabilidade média e a captura dele no corte inteiro. A recência só usa uma variável.
+    genero = pd.read_csv(saida / AUDITORIA).query("dimensao == 'genero'")
+    assert genero["n"].sum() == len(X)
+    calibracao = pd.read_csv(saida / CALIBRACAO).set_index(["modelo", "bin"])
+    captura = pd.read_csv(saida / CAPTURA).set_index(["modelo", "k"])
+    assert np.average(genero["prob_media"], weights=genero["n"]) == pytest.approx(
+        calibracao.loc[(vencedor, "todos"), "prob_media"], abs=2e-6
+    )
+    assert np.average(genero["recall_top20"], weights=genero["positivos"]) == pytest.approx(
+        captura.loc[(vencedor, 0.20), "captura"], abs=2e-6
+    )
+    quedas = pd.read_csv(saida / IMPORTANCIA)["queda_media"]
+    assert (quedas != 0).sum() == 1 if vencedor == "recencia" else (quedas != 0).sum() > 1
 
     # O escolhido, recalibrado, também é o da estabilidade; a recência vencedora não se repete.
     conferir_estabilidade(saida, list(dict.fromkeys(["recencia", vencedor])), calibrado=vencedor)
@@ -529,6 +564,163 @@ def test_populacao_do_teste_bate_com_a_base(
     assert float(teste["taxa_abandono"]) == round(alvo.mean(), 4)
 
 
+# Auditoria e importância
+
+
+def test_auditoria_por_genero_idade_e_regiao(
+    engine: Engine, avaliado: Path, pontuado: tuple[pd.DataFrame, dict[str, dict]]
+) -> None:
+    teste, por_modelo = pontuado
+    do_escolhido = por_modelo[manifesto(avaliado)["contexto"]["escolhido"]]
+    with engine.connect() as conn:
+        atributos = pd.read_sql(
+            text("SELECT * FROM auditoria_cortes WHERE corte = '2026-05-31'"), conn
+        )
+    dados = teste[["codigo_investidor", "alvo"]].assign(**do_escolhido)
+    dados["bucket"] = dados["codigo_investidor"].map(bucket)
+    # O top 20% é do corte inteiro, não de cada grupo.
+    fila = dados.sort_values(["escore", "bucket"], ascending=[False, True]).index
+    dados["topo"] = dados.index.isin(fila[: math.ceil(0.20 * len(dados))])
+    recall_global = dados.loc[dados["alvo"] == 1, "topo"].mean()
+    dados = dados.merge(atributos, on="codigo_investidor", how="left")
+
+    linhas = ler_csv(avaliado / AUDITORIA)
+    assert list(linhas[0]) == [
+        "dimensao", "grupo", "suprimido", "n", "positivos", "taxa_base", "prob_media",
+        "diferenca", "pr_auc", "recall_top20", "taxa_selecao_top20", "relevante",
+    ]  # fmt: skip
+    chaves = [(linha["dimensao"], linha["grupo"]) for linha in linhas]
+    assert chaves == [
+        (dimensao, grupo)
+        for dimensao in ("genero", "faixa_etaria", "regiao")
+        for grupo in sorted(dados[dimensao].dropna().unique())
+    ]
+    por_grupo = dict(zip(chaves, linhas, strict=True))
+    for dimensao in ("genero", "faixa_etaria"):
+        for grupo, parte in dados.groupby(dimensao):
+            linha = por_grupo[dimensao, grupo]
+            abandonos = parte[parte["alvo"] == 1]
+            diferenca = parte["prob"].mean() - parte["alvo"].mean()
+            recall = abandonos["topo"].mean()
+            assert (linha["suprimido"], linha["n"]) == ("False", str(len(parte)))
+            assert linha["positivos"] == str(len(abandonos))
+            taxas = {
+                "taxa_base": parte["alvo"].mean(),
+                "prob_media": parte["prob"].mean(),
+                "diferenca": diferenca,
+                "pr_auc": average_precision_score(parte["alvo"], parte["escore"]),
+                "recall_top20": recall,
+                "taxa_selecao_top20": parte["topo"].mean(),
+            }
+            assert {c: float(linha[c]) for c in taxas} == pytest.approx(taxas, abs=1e-6)
+            relevante = abs(diferenca) > 0.05 or abs(recall - recall_global) > 0.05
+            assert linha["relevante"] == str(relevante)
+
+    # Um grupo pequeno sai só com o nome, e as outras regiões não deixam recalcular o dele.
+    contagem = dados["regiao"].value_counts()
+    pequenas = set(contagem[contagem < 100].index)
+    assert len(pequenas) == 1
+    for grupo, n in contagem.items():
+        linha = por_grupo["regiao", grupo]
+        valores = {c: v for c, v in linha.items() if c not in ("dimensao", "grupo", "suprimido")}
+        assert linha["suprimido"] == str(grupo in pequenas)
+        if grupo in pequenas:
+            assert set(valores.values()) == {""}
+        else:
+            assert (valores["n"], valores["positivos"]) == (str(n), "")
+
+
+def test_atributos_da_auditoria_nao_chegam_ao_modelo(
+    saida: Path, leituras: list[Leitura], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chamadas = []
+
+    def espionar(classe: type, metodo: str) -> None:
+        original = getattr(classe, metodo)
+
+        @wraps(original)  # o scorer confere o nome do método
+        def espiao(self: object, X: pd.DataFrame) -> np.ndarray:
+            auditou = any("auditoria_cortes" in leitura.comando for leitura in leituras)
+            chamadas.append((auditou, list(X.columns)))
+            return original(self, X)
+
+        monkeypatch.setattr(classe, metodo, espiao)
+
+    for classe in (Recencia, Pipeline):
+        espionar(classe, "predict_proba")
+        espionar(classe, "decision_function")
+    espionar(CalibratedClassifierCV, "predict_proba")
+    assert main(AVALIAR) == 0
+    assert all(colunas == list(FEATURES) for _, colunas in chamadas)
+    # Os três modelos pontuam antes da consulta. Depois só vem a importância: o ponto de partida
+    # e uma permutação de cada variável.
+    assert len([auditou for auditou, _ in chamadas if not auditou]) >= 3
+    assert len([auditou for auditou, _ in chamadas if auditou]) == 1 + len(FEATURES)
+
+
+def test_importancia_lista_as_21_variaveis_do_escolhido_em_ordem(
+    avaliado: Path, pontuado: tuple[pd.DataFrame, dict[str, dict]]
+) -> None:
+    linhas = ler_csv(avaliado / IMPORTANCIA)
+    assert list(linhas[0]) == ["variavel", "queda_media", "queda_desvio"]
+    assert len(linhas) == 21
+    assert {linha["variavel"] for linha in linhas} == set(FEATURES)
+    quedas = [float(linha["queda_media"]) for linha in linhas]
+    assert quedas == sorted(quedas, reverse=True)
+    escolhido = manifesto(avaliado)["contexto"]["escolhido"]
+    modelo = joblib.load(avaliado / "models/modelos.joblib")["modelos"][escolhido]
+    do_escolhido = avaliacao_teste.medir_importancia(modelo, pontuado[0])
+    assert quedas == pytest.approx(do_escolhido["queda_media"].tolist(), abs=1e-6)
+
+
+def test_importancia_mede_a_queda_do_pr_auc(
+    avaliado: Path, pontuado: tuple[pd.DataFrame, dict[str, dict]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calculadas = []
+
+    def espiar(*args: object, **kwargs: object) -> Bunch:
+        calculadas.append(permutation_importance(*args, **kwargs))
+        return calculadas[-1]
+
+    monkeypatch.setattr(avaliacao_teste, "permutation_importance", espiar)
+    teste, por_modelo = pontuado
+    recencia = joblib.load(avaliado / "models/modelos.joblib")["modelos"]["recencia"]
+    tabela = avaliacao_teste.medir_importancia(recencia, teste).set_index("variavel")
+    # A recência só olha uma variável: sem ela, o PR-AUC cai para perto da taxa base.
+    pr_auc = average_precision_score(teste["alvo"], por_modelo["recencia"]["escore"])
+    queda = tabela["queda_media"].pop("dias_desde_ultima_compra")
+    assert queda == pytest.approx(pr_auc - teste["alvo"].mean(), abs=0.03)
+    assert tabela.index[0] == "dias_desde_ultima_compra"
+    assert (tabela.iloc[1:] == 0).all(axis=None)
+    assert calculadas[0].importances.shape == (21, 5)
+
+
+@pytest.mark.parametrize(("n", "usadas"), [(50_000, 50_000), (50_001, 50_000)])
+def test_importancia_usa_ate_50_mil_linhas(
+    pontuado: tuple[pd.DataFrame, dict[str, dict]],
+    monkeypatch: pytest.MonkeyPatch,
+    n: int,
+    usadas: int,
+) -> None:
+    entradas = []
+
+    def anotar(modelo: object, X: pd.DataFrame, y: np.ndarray, **kwargs: object) -> Bunch:
+        entradas.append((X, y))
+        zeros = np.zeros(X.shape[1])
+        return Bunch(importances_mean=zeros, importances_std=zeros)
+
+    monkeypatch.setattr(avaliacao_teste, "permutation_importance", anotar)
+    teste = pontuado[0]
+    grande = teste.iloc[np.arange(n) % len(teste)].reset_index(drop=True)
+    for _ in range(2):
+        avaliacao_teste.medir_importancia(Recencia(), grande)
+    (X, y), (repetido, _) = entradas
+    assert len(X) == len(y) == usadas
+    assert X.index.is_unique
+    assert np.array_equal(y, grande.loc[X.index, "alvo"])
+    assert X.index.equals(repetido.index)
+
+
 # Repetição e nova avaliação
 
 
@@ -536,7 +728,7 @@ def test_repetir_da_os_mesmos_arquivos_e_nao_toca_o_registro(
     saida_avaliada: Path, leituras: list[Leitura]
 ) -> None:
     antes, gravado_em = foto(saida_avaliada), (saida_avaliada / REGISTRO).stat().st_mtime_ns
-    for arquivo in RELATORIOS[:4]:
+    for arquivo in NOVOS:
         (saida_avaliada / arquivo).unlink()
     assert main(AVALIAR) == 0
     # Inclui `estabilidade.csv`, que já tinha as linhas do teste.
@@ -562,9 +754,9 @@ def test_variacao_numerica_so_diverge_acima_da_tolerancia(
 
     registro = editar_registro(saida_avaliada, deslocar)
     originais = foto(saida_avaliada)
-    for arquivo in RELATORIOS[:4]:
+    for arquivo in NOVOS:
         (saida_avaliada / arquivo).write_bytes(b"anterior")
-    for arquivo in (ESTABILIDADE, POPULACAO):  # sem a linha do teste e com ela pendente
+    for arquivo in COMPLETADOS:  # sem a linha do teste e com ela pendente
         shutil.copy(pronto / arquivo, saida_avaliada / arquivo)
     anteriores = foto(saida_avaliada)
 
@@ -577,7 +769,9 @@ def test_variacao_numerica_so_diverge_acima_da_tolerancia(
         erro = capsys.readouterr().err
         assert f"{coluna} de " in erro
         # Divergência na validação é percebida antes de ler o teste.
-        assert len(leituras) == (0 if conjunto == "validacao_referencia" else 1)
+        da_base = [leitura for leitura in leituras if "base_modelo" in leitura.comando]
+        assert len(da_base) == (0 if conjunto == "validacao_referencia" else 1)
+        assert da_base or not leituras
 
 
 def test_nova_avaliacao_acrescenta_entrada_com_o_mesmo_contexto(

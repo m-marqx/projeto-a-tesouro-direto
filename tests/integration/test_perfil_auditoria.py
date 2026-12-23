@@ -109,24 +109,32 @@ def test_estrangeiro_uf_vazia_e_genero(construir: Construir) -> None:
     }
 
 
-def test_genero_e_idade_vem_da_menor_adesao_com_o_informado_primeiro(construir: Construir) -> None:
-    informada = {"genero": "F", "idade": "030"}
-    vazia = {"genero": "N", "idade": "00*"}
+def test_genero_e_idade_vem_da_menor_adesao(construir: Construir) -> None:
     _, auditoria = construir(
         [
-            investidor("mais_antiga", "10/02/2019", genero="M", idade="050"),
-            investidor("mais_antiga", "10/02/2020", genero="F", idade="030"),
-            # O empate não depende da ordem das linhas.
-            *(investidor("empate1", **dados) for dados in (informada, vazia)),
-            *(investidor("empate2", **dados) for dados in (vazia, informada)),
+            investidor("a", "10/02/2019", genero="M", idade="050"),
+            investidor("a", "10/02/2020", genero="F", idade="030"),
             investidor("extracao", "31/05/2024"),
         ]
     )
-    assert {c: (linha["genero"], linha["faixa_etaria"]) for c, linha in auditoria.items()} == {
-        "mais_antiga": ("M", "45–59"),
-        "empate1": ("F", "25–34"),
-        "empate2": ("F", "25–34"),
-    }
+    assert (auditoria["a"]["genero"], auditoria["a"]["faixa_etaria"]) == ("M", "45–59")
+
+
+def test_no_empate_de_adesao_o_campo_informado_vem_primeiro(construir: Construir) -> None:
+    # A ordem física das linhas muda com o código: 12 códigos por caso cobrem as duas ordens.
+    # Um campo por vez: o desempate de um não pode esconder a falta do outro.
+    numeros = range(12)
+    perfil, auditoria = construir(
+        [
+            *(investidor(f"genero{i}", genero=g) for i in numeros for g in ("F", "N")),
+            *(investidor(f"idade{i}", idade=v) for i in numeros for v in ("050", "00*")),
+            *(investidor(f"profissao{i}", profissao=v) for i in numeros for v in ("Z", "")),
+            investidor("extracao", "31/05/2024"),
+        ]
+    )
+    assert [auditoria[f"genero{i}"]["genero"] for i in numeros] == ["F"] * 12
+    assert [auditoria[f"idade{i}"]["faixa_etaria"] for i in numeros] == ["45–59"] * 12
+    assert [perfil[f"profissao{i}"]["profissao"] for i in numeros] == ["Z"] * 12
 
 
 def test_faixa_etaria_e_a_idade_no_corte(construir: Construir) -> None:

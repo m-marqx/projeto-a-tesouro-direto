@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/02-variaveis-hipoteses/design.md`
-**Status**: Draft
+**Status**: Done (2026-12-23)
 
 ---
 

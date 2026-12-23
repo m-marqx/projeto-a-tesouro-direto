@@ -68,7 +68,7 @@ def test_cenario_volumoso_tem_volume_sinal_e_coorte(engine: Engine, pronto: Path
 
 
 def test_treinar_grava_modelos_manifesto_e_relatorios(engine: Engine, pronto: Path) -> None:
-    assert set(foto(pronto)) == ARQUIVOS
+    assert set(foto(pronto)) == {*ARQUIVOS, "reports/populacao_cortes.csv"}  # a de `variaveis`
     gravado = manifesto(pronto)
     contexto = gravado["contexto"]
     with engine.connect() as conn:

@@ -52,7 +52,7 @@ graph TD
 
 | System | Integration Method |
 | ------ | ------------------ |
-| scikit-learn 1.10 | Conferido rodando: `categorical_features="from_dtype"` (padrão), `ValueError` acima de 255 categorias, `TargetEncoder` (`shuffle` e `random_state` obsoletos), `CalibratedClassifierCV(FrozenEstimator(m), method="sigmoid")`, `IsotonicRegression(out_of_bounds="clip")`, `permutation_importance(scoring="average_precision")` |
+| scikit-learn 1.10 | Conferido rodando: `categorical_features="from_dtype"` (padrão), `ValueError` acima de 255 categorias, `TargetEncoder` (`shuffle` e `random_state` obsoletos: a semente vai no `StratifiedKFold` passado em `cv`), `CalibratedClassifierCV(FrozenEstimator(m), method="sigmoid")`, `IsotonicRegression(out_of_bounds="clip")`, `permutation_importance(scoring="average_precision")` |
 | joblib | Vem com o scikit-learn; salva os modelos em `models/` |
 | git | `git rev-parse HEAD` para o registro do teste; sem git, grava `desconhecido` |
 

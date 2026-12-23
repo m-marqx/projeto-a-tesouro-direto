@@ -26,8 +26,10 @@ def parte(n: int, positivos: int, selecionados: int) -> tuple[np.ndarray, np.nda
 
 
 def test_grupo_com_menos_de_100_sai_so_com_o_nome() -> None:
-    resultado = auditar({"99": parte(99, 50, 20), "100": parte(100, 50, 20)})
-    assert resultado["suprimido"].to_dict() == {"99": True, "100": False}
+    # Os 149 sem taxa publicada passam de 99: o grupo de 100 sai completo.
+    partes = {"99": parte(99, 50, 20), "50": parte(50, 25, 10), "100": parte(100, 50, 20)}
+    resultado = auditar(partes)
+    assert resultado["suprimido"].to_dict() == {"99": True, "50": True, "100": False}
     assert resultado.loc["99", "dimensao"] == "regiao"
     assert resultado.loc["99"].drop(["dimensao", "suprimido"]).isna().all()
     assert resultado.loc["100"].notna().all()
@@ -111,3 +113,158 @@ def test_pr_auc_usa_o_ranking_e_cada_coluna_e_uma_dimensao() -> None:
     ]
     assert resultado["n"].tolist() == [100, 100, 200]
     assert resultado.loc[2, "pr_auc"] == pytest.approx(average_precision_score(y, dias))
+
+
+# Resto de 1 a 99 investidores sem taxa publicada (AD-014)
+
+
+def parte_com_ruido(n: int, positivos: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Escore com ruído, para as taxas do grupo terem muitas casas."""
+    rng = np.random.default_rng(n + positivos)
+    y = rng.permutation((np.arange(n) < positivos).astype(int))
+    prob = 0.3 * y + rng.uniform(0, 0.7, n)
+    return y, prob, prob > 0.6
+
+
+def casas_publicadas(resultado: pd.DataFrame) -> int | None:
+    """2 ou 3, conforme os valores das taxas; `None` se todas estão vazias."""
+    taxas = resultado[METRICAS].astype(float)
+    if taxas.isna().all(axis=None):
+        return None
+    return next(casas for casas in (2, 3, 6) if taxas.round(casas).equals(taxas))
+
+
+def atacar(resultado: pd.DataFrame, positivos: int) -> tuple[int, int]:
+    """Menor e maior número de positivos do resto que o relatório e o total publicado admitem.
+
+    O atacante conhece as regras: um grupo com n e sem taxa tem de 0 a 19 positivos.
+    """
+    menor = maior = positivos
+    casas = casas_publicadas(resultado)
+    for n, taxa in resultado.loc[resultado["n"].notna(), ["n", "taxa_base"]].to_numpy(float):
+        possiveis = np.arange(20)
+        if not np.isnan(taxa):
+            possiveis = np.arange(20, n + 1)
+            possiveis = possiveis[np.round(possiveis / n, casas) == taxa]
+        menor, maior = menor - possiveis.max(), maior - possiveis.min()
+    return int(menor), int(maior)
+
+
+@pytest.mark.parametrize(
+    ("grupos", "oculto", "casas"),
+    [
+        # Grupos grandes: três casas bastam, seja qual for o alvo do resto.
+        ([(125_000, 77_123), (80_000, 50_321), (45_000, 27_011)], (38, 0), 3),
+        ([(125_000, 77_123), (80_000, 50_321), (45_000, 27_011)], (38, 38), 3),
+        # 0,0005 x 250.000 = 125 passa de 38, mas os arredondamentos vão todos para o mesmo lado:
+        # com três casas o resto teria no mínimo 35 (ou no máximo 3) positivos.
+        ([(125_000, 77_561), (125_000, 77_561)], (38, 38), 2),
+        ([(125_000, 77_439), (125_000, 77_439)], (38, 0), 2),
+        # Três casas dão poucos positivos de incerteza em grupos médios; duas bastam.
+        ([(5_000, 2_500), (5_000, 3_000)], (38, 20), 2),
+        # Em grupos pequenos nem duas casas escondem o resto.
+        ([(300, 100), (300, 200)], (40, 10), None),
+        ([(300, 100), (300, 200)], (99, 50), None),
+        ([(300, 100), (300, 200)], (1, 1), 2),
+        # Quem tem menos de 20 positivos também fica sem a contagem, e a incerteza dele conta.
+        ([(300, 100), (400, 10)], (15, 5), 3),
+        # A taxa 0,01 admite de 11 a 29 positivos, mas quem tem taxa publicada tem 20 ou mais.
+        ([(2_000, 20)], (12, 5), None),
+    ],
+)
+@pytest.mark.parametrize("origem", ["suprimido", "sem_valor", "os_dois"])
+def test_resto_pequeno_nao_pode_ser_deduzido(
+    grupos: list[tuple[int, int]], oculto: tuple[int, int], casas: int | None, origem: str
+) -> None:
+    n_oculto, positivos_ocultos = oculto
+    if origem == "os_dois" and n_oculto == 1:
+        pytest.skip("um só investidor não se divide")
+    y, prob, selecionado = parte_com_ruido(n_oculto, positivos_ocultos)
+    corte = {"suprimido": n_oculto, "sem_valor": 0, "os_dois": n_oculto // 2}[origem]
+    fatias = {"pequeno": slice(0, corte), None: slice(corte, None)}
+    partes = {f"g{i}": parte_com_ruido(*grupo) for i, grupo in enumerate(grupos)}
+    partes |= {nome: (y[f], prob[f], selecionado[f]) for nome, f in fatias.items() if len(y[f])}
+
+    resultado = auditar(partes)
+
+    publicados = resultado.loc[list(partes)[: len(grupos)]]
+    assert publicados["n"].tolist() == [n for n, _ in grupos]
+    assert resultado["positivos"].isna().all()
+    assert casas_publicadas(resultado) == casas
+    if casas:
+        menor, maior = atacar(resultado, sum(k for _, k in grupos) + positivos_ocultos)
+        assert menor <= 0
+        assert maior >= n_oculto
+    com_metricas = [positivos >= 20 for _, positivos in grupos]
+    assert publicados["taxa_base"].notna().tolist() == [m and bool(casas) for m in com_metricas]
+    assert publicados["relevante"].notna().tolist() == com_metricas
+
+
+def test_resto_pequeno_em_dimensoes_sorteadas() -> None:
+    rng = np.random.default_rng(42)
+    vistas = set()
+    for _ in range(150):
+        tamanhos = rng.integers(100, 20_000, rng.integers(1, 5))
+        partes = {
+            f"g{i}": parte_com_ruido(n, rng.integers(0, n + 1)) for i, n in enumerate(tamanhos)
+        }
+        n_oculto = rng.integers(1, 100)
+        partes["pequeno"] = parte_com_ruido(n_oculto, rng.integers(0, n_oculto + 1))
+        resultado = auditar(partes)
+        casas = casas_publicadas(resultado)
+        vistas.add(casas)
+        assert resultado["positivos"].isna().all()
+        if casas:
+            menor, maior = atacar(resultado, sum(y.sum() for y, _, _ in partes.values()))
+            assert menor <= 0
+            assert maior >= n_oculto
+    assert vistas == {2, 3, None}
+
+
+@pytest.mark.parametrize(
+    ("sem_valor", "protege"), [(0, False), (1, True), (99, True), (100, False)]
+)
+def test_regra_do_resto_vale_de_1_a_99(sem_valor: int, protege: bool) -> None:
+    partes = {"a": parte_com_ruido(90_000, 40_123), "b": parte_com_ruido(70_000, 30_011)}
+    if sem_valor:
+        partes[None] = parte_com_ruido(sem_valor, sem_valor // 2)
+    resultado = auditar(partes)
+    if protege:
+        assert resultado["positivos"].isna().all()
+        assert casas_publicadas(resultado) in (2, 3)
+    else:
+        assert resultado["positivos"].tolist() == [40_123, 30_011]
+        assert resultado["taxa_base"].tolist() == [40_123 / 90_000, 30_011 / 70_000]
+        assert casas_publicadas(resultado.astype({"taxa_base": float}).round(6)) == 6
+
+
+def test_relevante_usa_o_valor_exato_e_a_diferenca_os_arredondados() -> None:
+    y, _, selecionado = parte(100_000, 30_010, 20_000)
+    resultado = auditar(
+        {
+            # Diferenças exatas: 0,0503 e 0,0498. As duas saem como 0,050.
+            "acima": (y, np.full(100_000, 0.3504), selecionado),
+            "abaixo": (y, np.full(100_000, 0.3499), selecionado),
+            None: parte(38, 20, 8),
+        }
+    )
+    assert resultado["relevante"].to_dict() == {"acima": True, "abaixo": False}
+    assert resultado["taxa_base"].tolist() == [0.3, 0.3]
+    assert resultado["prob_media"].tolist() == [0.35, 0.35]
+    assert resultado["diferenca"].tolist() == [0.05, 0.05]
+
+
+def test_dimensao_sem_resto_pequeno_nao_muda() -> None:
+    y, prob, selecionado = parte_com_ruido(60_038, 25_000)
+    grupos = pd.DataFrame(
+        {
+            "genero": np.repeat(["F", "M"], [30_000, 30_038]),
+            "regiao": np.repeat(["Sul", "pequena"], [60_000, 38]),
+        }
+    )
+    resultado = group_audit(y, prob, prob, selecionado, grupos).set_index("grupo")
+    assert resultado.loc[["F", "M"], "positivos"].sum() == 25_000
+    assert resultado.loc["F", "taxa_base"] == y[:30_000].mean()
+    assert resultado.loc[["Sul", "pequena"], "positivos"].isna().all()
+    # 0,0005 x 60.000 = 30 não cobre os 38 da outra região: saem duas casas.
+    assert resultado.loc["Sul", "taxa_base"] == round(y[:60_000].mean(), 2)

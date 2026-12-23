@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -24,6 +25,8 @@ COLUNAS_AUDITORIA = (
     "taxa_selecao_top20",
     "relevante",
 )
+TAXAS_AUDITORIA = ("taxa_base", "prob_media", "pr_auc", "recall_top20", "taxa_selecao_top20")
+CASAS_AUDITORIA = (3, 2)
 
 
 def ordenar(ranking: np.ndarray, desempate: np.ndarray) -> np.ndarray:
@@ -180,6 +183,38 @@ def diferencas(
     return pd.DataFrame(linhas)
 
 
+def _proteger_resto(
+    linhas: Sequence[dict[str, Any]], positivos: int, resto: int, min_pos: int
+) -> None:
+    """Impede deduzir por subtração os positivos dos `resto` investidores sem taxa (AD-014).
+
+    Tira `positivos` das linhas da dimensão e arredonda as taxas. Com cada precisão, refaz a conta
+    de quem lê o relatório: do total de positivos, tira o menor e o maior número que cada taxa
+    publicada admite. Se o intervalo não vai de 0 a `resto`, tenta menos casas; sem nenhuma que
+    sirva, as taxas ficam vazias.
+    """
+    com_taxa = [linha for linha in linhas if "taxa_base" in linha]
+    # Grupo com n, mas sem taxa: o leitor sabe só que tem menos de `min_pos` positivos.
+    poucos = sum("n" in linha and "taxa_base" not in linha for linha in linhas)
+    for linha in linhas:
+        linha.pop("positivos", None)
+    for casas in CASAS_AUDITORIA:
+        menor, maior = positivos - poucos * (min_pos - 1), positivos
+        for linha in com_taxa:
+            possiveis = np.arange(min_pos, linha["n"] + 1)
+            taxas = np.round(possiveis / linha["n"], casas)
+            possiveis = possiveis[taxas == np.round(linha["taxa_base"], casas)]
+            menor, maior = menor - possiveis[-1], maior - possiveis[0]
+        if menor <= 0 and maior >= resto:
+            for linha in com_taxa:
+                linha |= {coluna: np.round(linha[coluna], casas) for coluna in TAXAS_AUDITORIA}
+                # Dos valores arredondados: a diferença exata daria outra estimativa da taxa.
+                linha["diferenca"] = np.round(linha["prob_media"] - linha["taxa_base"], casas)
+            return
+    for linha in com_taxa:
+        linha |= dict.fromkeys((*TAXAS_AUDITORIA, "diferenca"), math.nan)
+
+
 def group_audit(
     y: np.ndarray,
     ranking: np.ndarray,
@@ -194,16 +229,17 @@ def group_audit(
 
     `selecionado` marca o top 20% global. Quem não tem valor numa dimensão fica fora dela, mas
     conta no recall global. Com n < `min_n` sai só o nome do grupo (AD-008); com menos de
-    `min_pos` positivos, só n e positivos.
+    `min_pos` positivos, só n e positivos. Se de 1 a `min_n` - 1 investidores ficam sem taxa numa
+    dimensão, ela sai sem positivos e com taxas arredondadas (AD-014).
     """
-    # SPEC_DEVIATION: recebe também o `ranking`, que não está na assinatura do design.
-    # Reason: a spec calcula o PR-AUC da recência com os dias brutos, não com a probabilidade.
+    # O `ranking` é separado porque o PR-AUC da recência usa os dias brutos, não a probabilidade.
     dados = pd.DataFrame(
         {"y": y, "ranking": ranking, "prob": prob, "selecionado": np.asarray(selecionado, bool)}
     )
     recall_global = dados.loc[dados["y"] == 1, "selecionado"].mean()
     linhas = []
     for dimensao in grupos:
+        da_dimensao = []
         for grupo, parte in dados.groupby(grupos[dimensao].to_numpy()):
             n, positivos = len(parte), int(parte["y"].sum())
             linha = {"dimensao": dimensao, "grupo": grupo, "suprimido": n < min_n}
@@ -213,7 +249,7 @@ def group_audit(
                 diferenca = parte["prob"].mean() - parte["y"].mean()
                 recall = parte.loc[parte["y"] == 1, "selecionado"].mean()
                 linha |= {
-                    "taxa_base": parte["y"].mean(),
+                    "taxa_base": positivos / n,
                     "prob_media": parte["prob"].mean(),
                     "diferenca": diferenca,
                     "pr_auc": average_precision_score(parte["y"], parte["ranking"]),
@@ -221,5 +257,9 @@ def group_audit(
                     "taxa_selecao_top20": parte["selecionado"].mean(),
                     "relevante": bool(abs(diferenca) > tol or abs(recall - recall_global) > tol),
                 }
-            linhas.append(linha)
+            da_dimensao.append(linha)
+        resto = len(dados) - sum(linha.get("n", 0) for linha in da_dimensao)
+        if 0 < resto < min_n:
+            _proteger_resto(da_dimensao, int(dados["y"].sum()), resto, min_pos)
+        linhas += da_dimensao
     return pd.DataFrame(linhas, columns=COLUNAS_AUDITORIA)

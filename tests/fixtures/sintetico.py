@@ -162,3 +162,26 @@ def gravar_lote(
     if com_manifest:
         gravar_manifest(itens, raw_dir / MANIFEST)
     return itens
+
+
+def cenario_populacao() -> tuple[list[Linha], list[Linha]]:
+    """Operações e cadastro dos 6 investidores do corte 2024-05-31, um por caso da spec.
+
+    O alvo desse corte cobre (2024-05-31, 2024-11-30].
+    """
+    operacoes = [
+        operacao("no_corte", "31/05/2024"),
+        operacao("dia_seguinte", "31/05/2024"),
+        operacao("dia_seguinte", "01/06/2024"),
+        operacao("fim_do_alvo", "31/05/2024"),
+        operacao("fim_do_alvo", "30/11/2024"),
+        operacao("depois_do_alvo", "31/05/2024"),
+        operacao("depois_do_alvo", "01/12/2024"),
+        operacao("sem_cadastro", "31/05/2024"),
+        operacao("pj", "31/05/2024"),
+    ]
+    cadastro = [
+        investidor(codigo)
+        for codigo in ("no_corte", "dia_seguinte", "fim_do_alvo", "depois_do_alvo")
+    ]
+    return operacoes, [*cadastro, empresa("pj")]

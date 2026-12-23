@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 16,
+  "next_id": 21,
   "lessons": [
     {
       "id": "L-001",
@@ -276,6 +276,96 @@
       ],
       "created": "2026-12-23T18:45:23Z",
       "last_seen": "2026-12-23T18:45:23Z"
+    },
+    {
+      "id": "L-016",
+      "key": "surviving_mutant::teste a regra de decis o no ponto em que usada com valores em que a regra certa e a errada d o respostas diferentes",
+      "text": "Teste a regra de decisão no ponto em que é usada, com valores em que a regra certa e a errada dão respostas diferentes.",
+      "signal": "surviving_mutant",
+      "scope": "modelagem",
+      "status": "candidate",
+      "features": [
+        "03-modelos-avaliacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, dt12, dt12b e vt02 (treino) (modelagem)"
+      ],
+      "created": "2026-12-23T22:35:23Z",
+      "last_seen": "2026-12-23T22:35:23Z"
+    },
+    {
+      "id": "L-017",
+      "key": "surviving_mutant::um comando que n o pode ler um conjunto de dados precisa de um teste que observe as consultas dele",
+      "text": "Um comando que não pode ler um conjunto de dados precisa de um teste que observe as consultas dele.",
+      "signal": "surviving_mutant",
+      "scope": "banco",
+      "status": "candidate",
+      "features": [
+        "03-modelos-avaliacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, dt07 (treino) (banco)"
+      ],
+      "created": "2026-12-23T22:35:23Z",
+      "last_seen": "2026-12-23T22:35:23Z"
+    },
+    {
+      "id": "L-018",
+      "key": "surviving_mutant::prove um intervalo de confian a refazendo o c lculo com as entradas certas conter o valor pontual n o basta",
+      "text": "Prove um intervalo de confiança refazendo o cálculo com as entradas certas; conter o valor pontual não basta.",
+      "signal": "surviving_mutant",
+      "scope": "avaliacao",
+      "status": "candidate",
+      "features": [
+        "03-modelos-avaliacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, dr40 (avaliacao_teste) (avaliacao)"
+      ],
+      "created": "2026-12-23T22:35:23Z",
+      "last_seen": "2026-12-23T22:35:23Z"
+    },
+    {
+      "id": "L-019",
+      "key": "surviving_mutant::num teste de vazamento em log permita s os n meros esperados em vez de procurar uma lista de proibidos",
+      "text": "Num teste de vazamento em log, permita só os números esperados em vez de procurar uma lista de proibidos.",
+      "signal": "surviving_mutant",
+      "scope": "logs",
+      "status": "candidate",
+      "features": [
+        "03-modelos-avaliacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, dr06 e dr07 (avaliacao_teste) (logs)"
+      ],
+      "created": "2026-12-23T22:35:23Z",
+      "last_seen": "2026-12-23T22:35:23Z"
+    },
+    {
+      "id": "L-020",
+      "key": "spec_precision_gap::ao suprimir um grupo refa a o ataque por subtra o para cada m dia publicada n o s para as contagens",
+      "text": "Ao suprimir um grupo, refaça o ataque por subtração para cada média publicada, não só para as contagens.",
+      "signal": "spec_precision_gap",
+      "scope": "privacidade",
+      "status": "candidate",
+      "features": [
+        "03-modelos-avaliacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, lacuna 10 (AD-014) (privacidade)"
+      ],
+      "created": "2026-12-23T22:35:24Z",
+      "last_seen": "2026-12-23T22:35:24Z"
     }
   ]
 }

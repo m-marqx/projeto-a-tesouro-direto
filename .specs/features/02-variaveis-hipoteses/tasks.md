@@ -291,11 +291,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Código com 3 instituições, uma aberta depois do corte: `n_instituicoes = 2` e `dias_desde_adesao` pela mais antiga
-- [ ] Código só com adesão depois do corte: `dias_desde_adesao`, `uf` e `profissao` `NULL` e `n_instituicoes` 0
-- [ ] Estrangeiro: `uf = 'EX'` e região `Exterior`; idade `NULL`: faixa `ignorada`; idade 30 na extração com corte 3 anos antes: faixa 25–34
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 4 novos pass
+- [x] Código com 3 instituições, uma aberta depois do corte: `n_instituicoes = 2` e `dias_desde_adesao` pela mais antiga
+- [x] Código só com adesão depois do corte: `dias_desde_adesao`, `uf` e `profissao` `NULL` e `n_instituicoes` 0
+- [x] Estrangeiro: `uf = 'EX'` e região `Exterior`; idade `NULL`: faixa `ignorada`; idade 30 na extração com corte 3 anos antes: faixa 25–34
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Test count: anteriores + 4 novos pass
 
 **Tests**: integration
 **Gate**: full

@@ -9,22 +9,16 @@ from pathlib import Path
 from sqlalchemy import Connection
 
 from projeto_a.config import CODIGO_COMPRA, SAL_AMOSTRA
+from projeto_a.cortes import CORTES
 from projeto_a.db import executar_sql
 from projeto_a.privacidade import MIN_GRUPO, suprimir_grupo
 
 MIN_PARES = 100
 MIN_FRACAO_COMPRA = 0.90
 
-# Históricos (exclusive, inclusive] e fim do alvo de teste de AD-004. A feature 02 passa a
-# obter os dois de cortes.py.
-JANELAS_HISTORICO = [
-    (date(2023, 5, 31), date(2024, 5, 31)),
-    (date(2023, 11, 30), date(2024, 11, 30)),
-    (date(2024, 5, 31), date(2025, 5, 31)),
-    (date(2024, 11, 30), date(2025, 11, 30)),
-    (date(2025, 5, 31), date(2026, 5, 31)),
-]
-FIM_ALVO_TESTE = date(2026, 11, 30)
+# Históricos (exclusive, inclusive] e fim do alvo de teste (AD-004).
+JANELAS_HISTORICO = [(c.inicio_12m, c.data) for c in CORTES]
+FIM_ALVO_TESTE = CORTES[-1].fim_alvo
 
 
 class ChecagemFalhou(Exception):

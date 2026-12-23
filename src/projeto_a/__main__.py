@@ -11,9 +11,11 @@ from sqlalchemy.exc import DBAPIError
 from projeto_a import config
 from projeto_a.carga import carregar
 from projeto_a.config import PCT_PADRAO, ConfigError
-from projeto_a.db import CargaError
+from projeto_a.cortes import CoberturaInsuficiente
+from projeto_a.db import CargaError, criar_engine
 from projeto_a.download import DownloadError, PortalError, baixar_bases
 from projeto_a.qualidade import ChecagemFalhou
+from projeto_a.variaveis import construir, gravar_populacao
 from projeto_a.versoes import VersaoError
 
 COMANDOS = {
@@ -29,6 +31,7 @@ COMANDOS = {
 ERROS_CONHECIDOS = (
     CargaError,
     ChecagemFalhou,
+    CoberturaInsuficiente,
     ConfigError,
     DownloadError,
     PortalError,
@@ -53,6 +56,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(baixar_bases(config.RAW_DIR))
         elif args.comando == "carregar":
             print(carregar(args.pct))
+        elif args.comando == "variaveis":
+            relatorio = config.REPORTS_DIR / "populacao_cortes.csv"
+            with criar_engine().connect() as conn:
+                construir(conn)
+                gravar_populacao(conn, relatorio)
+            print(relatorio)
         else:
             print(f"{args.comando}: ainda não implementado", file=sys.stderr)
             return 2

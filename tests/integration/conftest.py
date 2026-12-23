@@ -5,6 +5,7 @@ Sem DATABASE_URL os testes falham em vez de serem pulados.
 
 import json
 from collections.abc import Callable, Iterator
+from datetime import date
 from pathlib import Path
 from uuid import uuid4
 
@@ -89,3 +90,15 @@ def preparar_carga(engine: Engine, tmp_path: Path) -> Preparar:
             )
 
     return _preparar
+
+
+def linhas_do_corte(
+    conn: Connection, tabela: str, corte: date = date(2024, 5, 31)
+) -> dict[str, dict[str, object]]:
+    """Linhas de uma tabela derivada, por código, sem as colunas da chave."""
+    consulta = text(f"SELECT * FROM {tabela} WHERE corte = :corte")
+    linhas = [dict(linha) for linha in conn.execute(consulta, {"corte": corte}).mappings()]
+    return {
+        linha.pop("codigo_investidor"): {c: v for c, v in linha.items() if c != "corte"}
+        for linha in linhas
+    }

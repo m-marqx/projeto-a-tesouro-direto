@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 # SQL → tabela que ele cria, na ordem de execução.
 TABELAS = {
     "110_populacao_alvo.sql": "populacao",
+    "120_rfv.sql": "rfv",
 }
 
 COLUNAS_POPULACAO = (

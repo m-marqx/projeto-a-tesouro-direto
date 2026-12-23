@@ -166,11 +166,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] A tabela `cortes` tem as mesmas datas de `CORTES`, com inícios de 3, 6 e 12 meses, `inicio_vencimentos` e m comum; roda nos calendários padrão e recuado
-- [ ] Conferir início e fim dos metadados antes de invalidar ou escrever. Carga de 2023-01-01 a 2026-10-31 passa com teste em abril. Ao voltar para maio com a mesma carga, `CoberturaInsuficiente` cita 2026-10-31 e 2026-11-30 e preserva tabelas e metadados. Conferir limite exato, ausência dos extremos e início insuficiente
-- [ ] Os testes de cobertura da ligação da feature 01 continuam verdes usando `CORTES`
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Passam os testes de cobertura das janelas, da ligação e da troca de calendário
+- [x] A tabela `cortes` tem as mesmas datas de `CORTES`, com inícios de 3, 6 e 12 meses, `inicio_vencimentos` e m comum; roda nos calendários padrão e recuado
+- [x] Conferir início e fim dos metadados antes de invalidar ou escrever. Carga de 2023-01-01 a 2026-10-31 passa com teste em abril. Ao voltar para maio com a mesma carga, `CoberturaInsuficiente` cita 2026-10-31 e 2026-11-30 e preserva tabelas e metadados. Conferir limite exato, ausência dos extremos e início insuficiente
+- [x] Os testes de cobertura da ligação da feature 01 continuam verdes usando `CORTES`
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Passam os testes de cobertura das janelas, da ligação e da troca de calendário
 
 **Tests**: integration
 **Gate**: full

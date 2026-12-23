@@ -9,6 +9,7 @@ import psycopg
 from sqlalchemy.exc import DBAPIError
 
 from projeto_a import config
+from projeto_a.avaliacao_teste import DivergenciaReproducao, TesteJaAvaliado, rodar_avaliacao
 from projeto_a.carga import carregar
 from projeto_a.config import PCT_PADRAO, ConfigError
 from projeto_a.cortes import CoberturaInsuficiente
@@ -35,9 +36,11 @@ ERROS_CONHECIDOS = (
     ChecagemFalhou,
     CoberturaInsuficiente,
     ConfigError,
+    DivergenciaReproducao,
     DownloadError,
     LeakageError,
     PortalError,
+    TesteJaAvaliado,
     VersaoError,
     OSError,
     DBAPIError,
@@ -51,6 +54,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parsers = {nome: subcomandos.add_parser(nome, help=ajuda) for nome, ajuda in COMANDOS.items()}
     parsers["carregar"].add_argument(
         "--pct", type=int, default=PCT_PADRAO, help="percentual da amostra, de 1 a 100"
+    )
+    parsers["avaliar-teste"].add_argument(
+        "--nova-avaliacao",
+        action="store_true",
+        help="acrescenta outra avaliação ao registro do teste, a citar no README",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
@@ -71,6 +79,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.comando == "treinar":
             with criar_engine().connect() as conn:
                 print(*rodar_treino(conn, config.MODELS_DIR, config.REPORTS_DIR), sep="\n")
+        elif args.comando == "avaliar-teste":
+            with criar_engine().connect() as conn:
+                caminhos = rodar_avaliacao(
+                    conn, config.MODELS_DIR, config.REPORTS_DIR, args.nova_avaliacao
+                )
+            print(*caminhos, sep="\n")
         else:
             print(f"{args.comando}: ainda não implementado", file=sys.stderr)
             return 2

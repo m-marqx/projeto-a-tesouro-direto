@@ -241,11 +241,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] `n_tipos_titulo_12m`, as 5 participações, `n_dias_saida_12m`, `valor_saidas_12m` e `prop_homebroker_12m` batem com os valores à mão. Participações em [0, 1] somam 1 apenas com montante positivo
-- [ ] Compras em duas famílias de 100 e −20 ou de 100 e −100 dão participações 1 e 0 e totais líquidos 80 e 0. Só zero ou só negativas dão cinco zeros. Confirmar que essas compras contam na frequência e no alvo
-- [ ] Operações `D` não contam como saída; `R` conta
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Passam os testes de composição, sinais, canal e saídas
+- [x] `n_tipos_titulo_12m`, as 5 participações, `n_dias_saida_12m`, `valor_saidas_12m` e `prop_homebroker_12m` batem com os valores à mão. Participações em [0, 1] somam 1 apenas com montante positivo
+- [x] Compras em duas famílias de 100 e −20 ou de 100 e −100 dão participações 1 e 0 e totais líquidos 80 e 0. Só zero ou só negativas dão cinco zeros. Confirmar que essas compras contam na frequência e no alvo
+- [x] Operações `D` não contam como saída; `R` conta
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Passam os testes de composição, sinais, canal e saídas
 
 **Tests**: integration
 **Gate**: full

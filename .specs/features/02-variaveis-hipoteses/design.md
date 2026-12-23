@@ -146,6 +146,8 @@ Em `121_diversidade_saidas_canal.sql`, restringir a compras de J_12 e calcular `
 
 `auditoria_cortes`: `corte, codigo_investidor, genero, faixa_etaria, regiao`, com a mesma chave e fora da `base_modelo`. A região sai da `uf` do perfil. Gênero e idade vêm da linha de menor adesão ≤ corte (empate: valor informado primeiro); sem essa linha, `NULL`, `ignorada` e `Ignorada`.
 
+No perfil, texto vazio vale como `NULL`: país vazio mantém a UF, e no empate de adesão os vazios ficam por último. A ordem dos textos usa `COLLATE "C"`.
+
 `sql/111_compradores_fora.sql` é a consulta das contagens de `pj` e sem cadastro de `populacao_cortes.csv`. Recebe os papéis em que pode calcular o alvo: `variaveis` nunca passa `teste`.
 
 Coorte do Kaplan-Meier (resultado de sql/160, sem tabela): `codigo_investidor, grupo, duracao_dias, evento`.

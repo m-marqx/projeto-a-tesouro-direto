@@ -70,12 +70,17 @@ def test_empate_na_adesao_usa_menor_uf_e_depois_menor_profissao(construir: Const
             # Ordem por byte: maiúscula antes de minúscula em qualquer localidade.
             investidor("caixa", uf="SP", profissao="a"),
             investidor("caixa", uf="SP", profissao="B"),
+            # Vazio fica por último.
+            investidor("vazia", uf="", profissao="A"),
+            investidor("vazia", uf="SP", profissao="Z"),
         ]
     )
-    assert [(perfil[c]["uf"], perfil[c]["profissao"]) for c in ("uf", "profissao", "caixa")] == [
+    casos = ("uf", "profissao", "caixa", "vazia")
+    assert [(perfil[c]["uf"], perfil[c]["profissao"]) for c in casos] == [
         ("BA", "Z"),
         ("SP", "ATOR"),
         ("SP", "B"),
+        ("SP", "Z"),
     ]
 
 
@@ -84,18 +89,43 @@ def test_estrangeiro_uf_vazia_e_genero(construir: Construir) -> None:
         [
             investidor("fora", uf="SP", pais="CHILE", genero="M"),
             investidor("vazia", uf="", genero="N"),
+            # Vazio entre aspas chega ao banco como texto vazio, não NULL.
+            investidor("aspas", uf='""', profissao='""', pais='""', genero="N"),
             investidor("dentro", uf="SP", genero="F"),
         ]
     )
     assert {c: linha["uf"] for c, linha in perfil.items()} == {
         "fora": "EX",
         "vazia": None,
+        "aspas": None,
         "dentro": "SP",
     }
+    assert perfil["aspas"]["profissao"] is None
     assert {c: (linha["genero"], linha["regiao"]) for c, linha in auditoria.items()} == {
         "fora": ("M", "Exterior"),
         "vazia": (None, "Ignorada"),
+        "aspas": (None, "Ignorada"),
         "dentro": ("F", "Sudeste"),
+    }
+
+
+def test_genero_e_idade_vem_da_menor_adesao_com_o_informado_primeiro(construir: Construir) -> None:
+    informada = {"genero": "F", "idade": "030"}
+    vazia = {"genero": "N", "idade": "00*"}
+    _, auditoria = construir(
+        [
+            investidor("mais_antiga", "10/02/2019", genero="M", idade="050"),
+            investidor("mais_antiga", "10/02/2020", genero="F", idade="030"),
+            # O empate não depende da ordem das linhas.
+            *(investidor("empate1", **dados) for dados in (informada, vazia)),
+            *(investidor("empate2", **dados) for dados in (vazia, informada)),
+            investidor("extracao", "31/05/2024"),
+        ]
+    )
+    assert {c: (linha["genero"], linha["faixa_etaria"]) for c, linha in auditoria.items()} == {
+        "mais_antiga": ("M", "45–59"),
+        "empate1": ("F", "25–34"),
+        "empate2": ("F", "25–34"),
     }
 
 

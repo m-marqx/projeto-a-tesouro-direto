@@ -1,6 +1,7 @@
 """População, alvo e `populacao_cortes.csv` (ALV-01 a ALV-03)."""
 
 import csv
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
@@ -9,7 +10,12 @@ import pytest
 from sqlalchemy import Connection, text
 
 from projeto_a.cortes import gravar_cortes
-from projeto_a.variaveis import completar_populacao_teste, criar_tabelas, gravar_populacao
+from projeto_a.variaveis import (
+    completar_populacao_teste,
+    criar_tabelas,
+    gravar_csv,
+    gravar_populacao,
+)
 from tests.fixtures.sintetico import Linha, cenario_populacao, empresa, investidor, operacao
 from tests.integration.conftest import Preparar
 
@@ -213,3 +219,44 @@ def test_completar_troca_so_a_linha_de_teste_com_as_mesmas_supressoes(
         "suprimido_sem_cadastro": str(n_sem_cadastro == 99),
         "taxa_abandono_sem_cadastro": "0.7" if n_sem_cadastro == 100 else "",
     }
+
+
+@pytest.mark.parametrize("n", [99, 100])
+def test_sem_cadastro_conta_investidores_com_as_fronteiras_da_populacao(
+    conn: Connection, preparar_carga: Preparar, tmp_path: Path, n: int
+) -> None:
+    codigos = [f"sc{i}" for i in range(n)]
+    preparar_carga(
+        [
+            # Duas compras por código: o mínimo de 100 conta investidores, não operações.
+            *(operacao(c, dia) for c in codigos for dia in ("01/06/2023", "31/05/2024")),
+            # Voltam a comprar no último dia do alvo: 20. Os outros só vendem ou compram depois.
+            *(operacao(c, "30/11/2024") for c in codigos[:20]),
+            *(operacao(c, "10/07/2024", tipo="V") for c in codigos[20:40]),
+            *(operacao(c, "01/12/2024") for c in codigos[40:60]),
+            # Fora do histórico do corte: compra no início exclusivo, venda e compra posterior.
+            *(operacao(f"inicio{i}", "31/05/2023") for i in range(5)),
+            *(operacao(f"venda{i}", "31/05/2024", tipo="V") for i in range(5)),
+            *(operacao(f"depois{i}", "01/06/2024") for i in range(5)),
+            operacao("pf", "31/05/2024"),
+        ],
+        [investidor("pf")],
+    )
+    construir(conn)
+    linha = relatorio(conn, tmp_path / "p.csv")["2024-05-31"]
+    assert linha["n_sem_cadastro"] == str(n)
+    assert linha["taxa_abandono_sem_cadastro"] == ("0.8" if n == 100 else "")
+
+
+def test_falha_ao_gravar_preserva_o_csv_anterior(tmp_path: Path) -> None:
+    caminho = tmp_path / "p.csv"
+    gravar_csv(caminho, ["a"], [{"a": 1}])
+
+    def linhas_com_falha() -> Iterator[dict[str, object]]:
+        yield {"a": 2}
+        raise OSError("disco cheio")
+
+    with pytest.raises(OSError, match="disco cheio"):
+        gravar_csv(caminho, ["a"], linhas_com_falha())
+    assert caminho.read_text() == "a\n1\n"
+    assert list(tmp_path.iterdir()) == [caminho]

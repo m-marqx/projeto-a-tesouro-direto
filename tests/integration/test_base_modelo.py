@@ -42,6 +42,9 @@ def cenario() -> tuple[list[Linha], list[Linha]]:
         operacao("sem_perfil", "15/11/2023", "Tesouro Selic", valor_operacao="10,50"),
         operacao("a", dias[0], "Tesouro IPCA+", "15/08/2024", valor_operacao="50,25", canal="H"),
         operacao("a", dias[0], tipo="V", valor_operacao="5,00"),
+        # Uma só na janela de 6 meses e outra só na de 12: cada janela tem o seu valor.
+        operacao("a", "10/01/2024", "Tesouro Selic", valor_operacao="200,00"),
+        operacao("a", "10/08/2023", "Tesouro Selic", valor_operacao="300,00"),
     ]
     cadastro = [
         investidor("b"),
@@ -115,17 +118,21 @@ def test_ler_base_filtra_papeis_e_converte_os_tipos(
     # 900 (prefixado) + 50,25 (IPCA+, vence na janela do alvo) no dia do corte, e uma venda.
     assert base.iloc[0][list(FEATURES)].to_dict() == {
         "dias_desde_ultima_compra": 0,
-        **dict.fromkeys(("n_dias_compra_3m", "n_dias_compra_6m", "n_dias_compra_12m"), 1),
-        **dict.fromkeys(("valor_compras_3m", "valor_compras_6m", "valor_compras_12m"), 950.25),
-        "n_tipos_titulo_12m": 2,
-        "part_selic_12m": 0,
-        "part_prefixado_12m": pytest.approx(900 / 950.25),
-        "part_ipca_12m": pytest.approx(50.25 / 950.25),
+        "n_dias_compra_3m": 1,
+        "n_dias_compra_6m": 2,
+        "n_dias_compra_12m": 3,
+        "valor_compras_3m": 950.25,
+        "valor_compras_6m": 1150.25,
+        "valor_compras_12m": 1450.25,
+        "n_tipos_titulo_12m": 3,
+        "part_selic_12m": pytest.approx(500 / 1450.25),
+        "part_prefixado_12m": pytest.approx(900 / 1450.25),
+        "part_ipca_12m": pytest.approx(50.25 / 1450.25),
         "part_ntnb1_12m": 0,
         "part_outros_12m": 0,
         "n_dias_saida_12m": 1,
         "valor_saidas_12m": 5,
-        "prop_homebroker_12m": pytest.approx(1 / 3),
+        "prop_homebroker_12m": pytest.approx(1 / 5),
         "valor_a_vencer_6m": 50.25,
         "dias_desde_adesao": 1572,
         "n_instituicoes": 1,
@@ -135,6 +142,43 @@ def test_ler_base_filtra_papeis_e_converte_os_tipos(
     sem_perfil = base.iloc[2]
     assert sem_perfil[["dias_desde_adesao", "uf", "profissao"]].isna().all()
     assert sem_perfil["n_instituicoes"] == 0
+
+
+def test_ler_base_ordena_os_codigos_por_byte(conn: Connection, preparar_carga: Preparar) -> None:
+    codigos = ["b", "10", "a", "B", "9", "1", "c", "A"]
+    preparar_carga([operacao(c, "31/05/2024") for c in codigos], [investidor(c) for c in codigos])
+    construir(conn)
+    # Ordem física contrária à esperada: sem ORDER BY a leitura sairia assim.
+    conn.execute(text("CREATE TEMP TABLE copia AS TABLE base_modelo"))
+    conn.execute(text("TRUNCATE base_modelo"))
+    conn.execute(
+        text(
+            "INSERT INTO base_modelo SELECT * FROM copia"
+            ' ORDER BY corte DESC, codigo_investidor COLLATE "C" DESC'
+        )
+    )
+    base = ler_base(conn, ["treino"])
+    primeiro = base[base["corte"] == CORTES[0].data]
+    assert primeiro["codigo_investidor"].tolist() == ["1", "10", "9", "A", "B", "a", "b", "c"]
+    assert base["corte"].is_monotonic_increasing
+
+
+def test_toda_tabela_derivada_tem_chave_primaria(
+    conn: Connection, preparar_carga: Preparar
+) -> None:
+    preparar_carga(*cenario())
+    construir(conn)
+    chaves = conn.execute(
+        text(
+            "SELECT conrelid::regclass::text, pg_get_constraintdef(oid) FROM pg_constraint"
+            " WHERE contype = 'p' AND connamespace = current_schema()::regnamespace"
+        )
+    ).all()
+    esperada = "PRIMARY KEY (corte, codigo_investidor)"
+    assert {t: d for t, d in chaves if t in DERIVADAS} == {
+        **dict.fromkeys(DERIVADAS, esperada),
+        "cortes": "PRIMARY KEY (corte)",
+    }
 
 
 def test_comando_variaveis_duas_vezes_da_tabelas_e_csv_identicos(
@@ -165,6 +209,8 @@ def test_sem_carga_sai_com_1_e_a_instrucao(
     falha()  # tabelas da carga vazias, sem metadados
     preparar_carga()
     falha()  # metadados sem nenhuma operação
+    preparar_carga([operacao("a", "31/05/2024")])
+    falha()  # operações sem nenhuma entidade
     with engine.begin() as conn:
         conn.execute(text("DROP TABLE metadados_pipeline"))
     falha()  # banco em que `carregar` nunca rodou
@@ -256,6 +302,24 @@ def test_falha_no_meio_deixa_a_base_sem_metadados_e_preserva_as_tabelas(
     assert foto(engine) == antes
     with engine.connect() as conn, pytest.raises(VersaoError, match="projeto_a variaveis"):
         exigir_base_atual(conn)
+
+
+def test_carga_trocada_durante_a_construcao_impede_publicar(
+    engine: Engine,
+    preparar_carga: Preparar,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    preparar_carga(*cenario())
+
+    def trocar(conn: Connection) -> None:
+        conn.execute(text("UPDATE metadados_pipeline SET conteudo = conteudo || '{\"pct\": 20}'"))
+        conn.commit()
+
+    monkeypatch.setattr("projeto_a.variaveis.criar_tabelas", trocar)
+    assert main(["variaveis"]) == 1
+    assert "A carga mudou durante a construção" in capsys.readouterr().err
+    assert set(metadados(engine)) == {"carga"}
 
 
 def test_codigo_alterado_durante_a_construcao_impede_publicar(

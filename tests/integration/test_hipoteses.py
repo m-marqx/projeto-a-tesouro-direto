@@ -323,7 +323,21 @@ def test_sobrevivencia_e_logrank_calculados_a_mao(
     assert teste["estatistica"] == f"{estatistica:.4f}"
     assert teste["graus_liberdade"] == "1"
     # O p minúsculo não é arredondado para zero.
-    assert float(teste["p_valor"]) == pytest.approx(math.erfc(math.sqrt(estatistica / 2)), rel=1e-3)
+    assert float(teste["p_valor"]) == pytest.approx(
+        math.erfc(math.sqrt(estatistica / 2)), rel=1e-3, abs=0
+    )
+
+
+def test_coorte_comeca_no_inicio_de_cobertura_registrado_na_carga(
+    conn: Connection, preparar_carga: Preparar, tmp_path: Path
+) -> None:
+    operacoes, cadastro = novos({"Tesouro Selic": (100, 50)})
+    antigos = [investidor(linha[0], "15/12/2022") for linha in cadastro]
+    for inicio, elegiveis in (("2022-12-15", "1"), ("2022-12-16", "0")):
+        preparar_carga(operacoes, antigos, inicio_cobertura=inicio)
+        [teste] = executar(conn, tmp_path)["km_logrank"]
+        assert teste["n_grupos_elegiveis"] == elegiveis
+        conn.commit()
 
 
 @pytest.mark.parametrize("raros", [99, 100])

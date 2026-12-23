@@ -3,6 +3,7 @@
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, timedelta
 from pathlib import Path
+from random import Random
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from projeto_a.amostra import na_amostra
@@ -220,4 +221,61 @@ def cenario_vazamento(
         ]
         if i == 0:
             operacoes.append(operacao("parou", no_corte, valor_operacao="60,00"))
+    return operacoes, cadastro
+
+
+def cenario_volumoso(quantidade: int = 3000) -> tuple[Lote, Lote]:
+    """Lotes de 2023 a 2026 em que quem está parado há mais tempo tende a não voltar.
+
+    Cada investidor compra em parte dos meses e pode parar de vez depois de cada compra. Metade
+    aderiu a partir de 2023. Todos os códigos ficam na amostra de 10%.
+    """
+    sorteio = Random(42)
+    titulos = (
+        ("Tesouro Selic", "01/03/2029"),
+        ("Tesouro IPCA+", "15/08/2026"),
+        ("Tesouro Prefixado", "01/01/2027"),
+        ("Tesouro RendA+ Aposentadoria Extra", "15/12/2049"),
+    )
+    periodos = ["até 2017", *(f"de {ano}" for ano in range(2018, 2027))]
+    operacoes: Lote = {str(ano): [] for ano in range(2023, 2027)}
+    cadastro: Lote = {periodo: [] for periodo in periodos}
+    for i, codigo in enumerate(codigos_na_amostra(quantidade)):
+        adesao = date(
+            sorteio.randint(2023, 2026) if i % 2 else sorteio.randint(2016, 2022),
+            sorteio.randint(1, 5),
+            sorteio.randint(1, 28),
+        )
+        cadastro[periodos[max(adesao.year, 2017) - 2017]].append(
+            investidor(
+                codigo,
+                f"{adesao:%d/%m/%Y}",
+                genero=sorteio.choice("MF"),
+                profissao=sorteio.choices(("Médico", "Professor", "Ator"), (60, 38, 2))[0],
+                idade=f"{sorteio.randint(18, 80):03d}",
+                uf=sorteio.choices(("SP", "RJ", "BA", "RS", "GO", "AM"), (40, 20, 15, 14, 10, 1))[
+                    0
+                ],
+            )
+        )
+        titulo, vencimento = sorteio.choices(titulos, (40, 30, 20, 10))[0]
+        frequencia = sorteio.uniform(0.1, 0.9)
+        canal = sorteio.choice("SH")
+        for mes in range(47):  # de janeiro de 2023 a novembro de 2026
+            dia = date(2023 + mes // 12, mes % 12 + 1, sorteio.randint(1, 28))
+            if dia < adesao or sorteio.random() > frequencia:
+                continue
+            valor = f"{sorteio.lognormvariate(6, 1):.2f}".replace(".", ",")
+            compra = operacao(
+                codigo, f"{dia:%d/%m/%Y}", titulo, vencimento,
+                valor_titulo="910,00", valor_operacao=valor, canal=canal,
+            )  # fmt: skip
+            operacoes[str(dia.year)].append(compra)
+            if sorteio.random() < 0.1:
+                venda = [*compra[:5], "900,00", "50,00", "V", canal]
+                operacoes[str(dia.year)].append(venda)
+            if sorteio.random() < 0.08:
+                break
+    # A cobertura precisa chegar ao fim do alvo do teste.
+    operacoes["2026"].append(operacao(codigos_na_amostra(1)[0], "30/11/2026"))
     return operacoes, cadastro

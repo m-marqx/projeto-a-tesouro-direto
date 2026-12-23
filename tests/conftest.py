@@ -1,10 +1,25 @@
 import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from projeto_a import versoes
+from projeto_a import config, versoes
 from projeto_a.config import RAIZ
+
+
+@pytest.fixture(scope="session", autouse=True)
+def saidas_isoladas(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Nenhum teste alcança os `data/raw`, `reports/` e `models/` reais, nem por subprocesso.
+
+    Em especial, o registro do teste único em `reports/teste_registro.json`.
+    """
+    with pytest.MonkeyPatch.context() as sessao:
+        for nome in ("RAW_DIR", "REPORTS_DIR", "MODELS_DIR"):
+            pasta = tmp_path_factory.mktemp(nome.lower())
+            sessao.setattr(config, nome, pasta)
+            sessao.setenv(f"PROJETO_A_{nome}", str(pasta))
+        yield
 
 
 @pytest.fixture

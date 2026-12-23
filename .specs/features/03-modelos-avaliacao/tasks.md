@@ -275,13 +275,13 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Cenário volumoso: 3.000 investidores sintéticos, todos com código dentro da amostra de 10% (`na_amostra(codigo, 10)`), de 2023-01 a 2026-11, com abandono ligado à recência e pelo menos 2 famílias de primeiro título com 100 ou mais investidores com adesão a partir de 2023 (coorte do Kaplan-Meier); passa por `carregar` e `variaveis`
-- [ ] `treinar` grava modelos e `manifest_modelos.json` em `PROJETO_A_MODELS_DIR`, `validacao.csv` com a impressão da avaliação e `estabilidade.csv`; contexto vem dos metadados da base e contém os três modelos
-- [ ] Alterar só o manifesto bruto não muda a proveniência dos modelos. Ausência de metadados ou calendário incompatível impede o treino antes do ajuste
-- [ ] Mudar SQL de tipagem após a carga exige `carregar`. Mudar `sql/120_*.sql` após a construção exige `variaveis` mesmo com as mesmas colunas. Após reconstrução os hashes efetivos mudam. Alterar só README não exige reconstrução
-- [ ] Duas execuções dão `validacao.csv` idêntico; sem `base_modelo`, código 1 com a instrução
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Test count: cobrir artefatos, proveniência efetiva, repetição e recusa de base/metadados inválidos
+- [x] Cenário volumoso: 3.000 investidores sintéticos, todos com código dentro da amostra de 10% (`na_amostra(codigo, 10)`), de 2023-01 a 2026-11, com abandono ligado à recência e pelo menos 2 famílias de primeiro título com 100 ou mais investidores com adesão a partir de 2023 (coorte do Kaplan-Meier); passa por `carregar` e `variaveis`
+- [x] `treinar` grava modelos e `manifest_modelos.json` em `PROJETO_A_MODELS_DIR`, `validacao.csv` com a impressão da avaliação e `estabilidade.csv`; contexto vem dos metadados da base e contém os três modelos
+- [x] Alterar só o manifesto bruto não muda a proveniência dos modelos. Ausência de metadados ou calendário incompatível impede o treino antes do ajuste
+- [x] Mudar SQL de tipagem após a carga exige `carregar`. Mudar `sql/120_*.sql` após a construção exige `variaveis` mesmo com as mesmas colunas. Após reconstrução os hashes efetivos mudam. Alterar só README não exige reconstrução
+- [x] Duas execuções dão `validacao.csv` idêntico; sem `base_modelo`, código 1 com a instrução
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] Test count: cobrir artefatos, proveniência efetiva, repetição e recusa de base/metadados inválidos
 
 **Tests**: integration
 **Gate**: build

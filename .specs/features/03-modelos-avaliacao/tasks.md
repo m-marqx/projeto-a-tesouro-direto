@@ -165,12 +165,12 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] `PROJETO_A_MODELS_DIR` muda `MODELS_DIR`
-- [ ] `RareGrouper` com 300 profissões retém até 250 por frequência de códigos distintos e nome. Vazio vira `ignorada`, inédita vira `outras`. Tipo fixo com até 252 categorias no treino e na previsão
-- [ ] Uma profissão com 34 códigos repetidos nos três cortes (102 linhas) e outra com 99 códigos viram `outras`. Com 100 distintos uma categoria dentro das 250 permanece. Repetir para UF e conferir que nenhum identificador fica salvo
-- [ ] `Recencia`: probabilidade não decrescente nos dias; `decision_function` devolve os dias; tem `classes_`
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Passam os testes de categorias, contagem distinta, diretório e recência
+- [x] `PROJETO_A_MODELS_DIR` muda `MODELS_DIR`
+- [x] `RareGrouper` com 300 profissões retém até 250 por frequência de códigos distintos e nome. Vazio vira `ignorada`, inédita vira `outras`. Tipo fixo com até 252 categorias no treino e na previsão
+- [x] Uma profissão com 34 códigos repetidos nos três cortes (102 linhas) e outra com 99 códigos viram `outras`. Com 100 distintos uma categoria dentro das 250 permanece. Repetir para UF e conferir que nenhum identificador fica salvo
+- [x] `Recencia`: probabilidade não decrescente nos dias; `decision_function` devolve os dias; tem `classes_`
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Passam os testes de categorias, contagem distinta, diretório e recência
 
 **Tests**: unit
 **Gate**: quick

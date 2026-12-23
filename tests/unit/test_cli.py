@@ -7,6 +7,7 @@ import pytest
 from projeto_a.__main__ import main
 from projeto_a.config import ConfigError
 from projeto_a.download import DownloadError, PortalError
+from projeto_a.variaveis import LeakageError
 
 COMANDOS = (
     "baixar",
@@ -29,7 +30,7 @@ def test_ajuda_lista_os_comandos() -> None:
 
 
 def test_comando_nao_implementado_sai_com_2(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["treinar"]) == 2
+    assert main(["figuras"]) == 2
     assert "ainda não implementado" in capsys.readouterr().err
 
 
@@ -39,6 +40,7 @@ def test_comando_nao_implementado_sai_com_2(capsys: pytest.CaptureFixture[str]) 
         DownloadError("falhou"),
         PortalError("http://x", 500, "falhou"),
         ConfigError("falhou"),
+        LeakageError("falhou"),
         OSError("falhou"),
         psycopg.OperationalError("falhou\nDETAIL: linha do investidor"),
     ],

@@ -1,15 +1,22 @@
 """Treino e escolha dos modelos (comando `treinar`)."""
 
+import inspect
+import json
 import logging
+import math
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.frozen import FrozenEstimator
+from sqlalchemy import Connection
 
 from projeto_a import cortes, variaveis
 from projeto_a.amostra import bucket
@@ -17,12 +24,27 @@ from projeto_a.avaliacao import (
     calcular_metricas,
     calibration_table,
     capture_at_k,
+    group_audit,
     needs_recalibration,
+    paired_bootstrap,
 )
 from projeto_a.config import SEED
-from projeto_a.modelos import BOOSTINGS, CANDIDATOS, construir_modelo, ranking, selecionar
+from projeto_a.db import CargaError
+from projeto_a.modelos import (
+    BOOSTINGS,
+    CANDIDATOS,
+    configuracao,
+    construir_modelo,
+    impressao,
+    ranking,
+    selecionar,
+)
+from projeto_a.versoes import VersaoError, exigir_versao, versao_etapa
 
 log = logging.getLogger(__name__)
+
+MODELOS = "modelos.joblib"
+MANIFEST_MODELOS = "manifest_modelos.json"
 
 
 @dataclass(frozen=True)
@@ -137,3 +159,120 @@ def estabilidade(base: pd.DataFrame, escolhido: str, seed: int = SEED) -> pd.Dat
             )
         anteriores.append(corte.data)
     return pd.DataFrame(linhas)
+
+
+def montar_contexto(
+    metadados: Mapping[str, Any], versao_modelagem: str, resultado: ResultadoTreino
+) -> dict[str, Any]:
+    """Tudo que identifica a avaliação (AD-010), com as versões gravadas na carga e na base."""
+    carga = metadados["carga"]
+    avaliados = ("recencia", "logistica", resultado.hgb_ref)
+    funcoes = (
+        paired_bootstrap,
+        capture_at_k,
+        calibration_table,
+        needs_recalibration,
+        group_audit,
+    )
+    return {
+        "dados": sorted([i["dataset"], i["id"], i["sha256"]] for i in carga["manifesto"]),
+        "amostra": {"pct": carga["pct"], "sal": carga["sal"]},
+        "inicio_cobertura": carga["inicio_cobertura"],
+        "fim_cobertura": carga["fim_cobertura"],
+        "cortes": metadados["cortes"],
+        "meses_historico_vencimentos": metadados["meses_historico_vencimentos"],
+        "codigo_compra": metadados["codigo_compra"],
+        "features": metadados["features"],
+        "pipeline": {
+            "versao_carga": carga["versao_carga"],
+            "versao_base": metadados["versao_base"],
+            "versao_modelagem": versao_modelagem,
+        },
+        "modelos": {
+            nome: {
+                "estimador": configuracao(resultado.modelos[nome]),
+                "calibrador": configuracao(
+                    resultado.calibrado if nome == resultado.escolhido else None
+                ),
+            }
+            for nome in avaliados
+        },
+        "escolhido": resultado.escolhido,
+        "concorrente": resultado.concorrente,
+        "avaliacao": {
+            funcao.__name__: {
+                nome: configuracao(parametro.default)
+                for nome, parametro in inspect.signature(funcao).parameters.items()
+                if parametro.default is not parametro.empty
+            }
+            for funcao in funcoes
+        },
+    }
+
+
+def gravar_tabela(tabela: pd.DataFrame, caminho: Path) -> None:
+    """CSV com seis casas nos decimais, para duas execuções darem o mesmo texto."""
+
+    def formatar(valor: object) -> object:
+        decimal = isinstance(valor, float) and not math.isnan(valor)
+        return f"{valor:.6f}" if decimal else valor
+
+    variaveis.gravar_csv(
+        caminho,
+        tabela.columns,
+        (
+            {coluna: formatar(valor) for coluna, valor in linha.items()}
+            for linha in tabela.to_dict("records")
+        ),
+    )
+
+
+def rodar_treino(conn: Connection, models_dir: Path, reports_dir: Path) -> list[Path]:
+    """Treina com a base atual e publica modelos, manifesto, validação e estabilidade."""
+    versao = versao_etapa("modelagem")
+    metadados = variaveis.exigir_base_atual(conn)
+    base = variaveis.ler_base(conn, ["treino", "validacao"])
+    if set(base["corte"]) != {c.data for c in cortes.CORTES if c.papel != "teste"}:
+        raise CargaError(
+            "base_modelo sem algum corte de treino ou validação: rode `python -m projeto_a "
+            "variaveis`."
+        )
+    resultado = treinar(base)
+    janelas = estabilidade(base, resultado.escolhido)
+
+    if variaveis.exigir_base_atual(conn) != metadados:
+        raise VersaoError("A base mudou durante o treino: rode `treinar` de novo.")
+    exigir_versao("modelagem", versao)
+    contexto = montar_contexto(metadados, versao, resultado)
+    identidade = impressao(contexto)
+    validacao = resultado.validacao.assign(
+        impressao=np.where(resultado.validacao["escolhido"], identidade, "")
+    )
+
+    models_dir.mkdir(parents=True, exist_ok=True)
+    caminhos = [models_dir / MODELOS, models_dir / MANIFEST_MODELOS]
+    parciais = [caminho.with_name(caminho.name + ".part") for caminho in caminhos]
+    try:
+        # A impressão vai nos dois arquivos: uma troca interrompida entre eles é detectável.
+        joblib.dump(
+            {
+                "impressao": identidade,
+                "modelos": {nome: resultado.modelos[nome] for nome in contexto["modelos"]},
+                "calibrado": resultado.calibrado,
+            },
+            parciais[0],
+        )
+        parciais[1].write_text(
+            json.dumps(
+                {"contexto": contexto, "impressao": identidade}, ensure_ascii=False, indent=2
+            ),
+            encoding="utf-8",
+        )
+        gravar_tabela(validacao, reports_dir / "validacao.csv")
+        gravar_tabela(janelas, reports_dir / "estabilidade.csv")
+        for parcial, caminho in zip(parciais, caminhos, strict=True):
+            parcial.replace(caminho)
+    finally:
+        for parcial in parciais:
+            parcial.unlink(missing_ok=True)
+    return [*caminhos, reports_dir / "validacao.csv", reports_dir / "estabilidade.csv"]

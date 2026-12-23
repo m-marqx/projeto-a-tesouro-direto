@@ -23,7 +23,7 @@ graph TD
     R & D & V & L --> B[sql/130 base_modelo]
     I --> A[sql/140 auditoria_cortes]
     P --> A
-    P --> H1[sql/150 canal_predominante] --> T[estatistica.two_proportion_test] --> CSV1[reports/hipotese_canal.csv]
+    B --> H1[sql/150 canal_predominante] --> T[estatistica.two_proportion_test] --> CSV1[reports/hipotese_canal.csv]
     O --> H2[sql/160 coorte_km] --> S[sobrevivencia.py: lifelines] --> CSV2[reports/km_*.csv]
     B --> VZ[tests/integration/test_vazamento.py]
 ```
@@ -105,7 +105,7 @@ graph TD
 
 - **Purpose**: Comando `hipoteses`.
 - **Location**: `src/projeto_a/hipoteses.py`
-- **Interface** — `rodar(conn, reports: Path) -> list[Path]` chama `exigir_base_atual`, calcula `corte_principal = max(c.data for c in CORTES if c.papel == 'treino')` e obtém o único corte de validação. Executa `150` e `160` passando `:inicio_cobertura`, `:fim_entrada_km` (corte principal) e `:fim_observacao_km` (validação). Considera só eventos até a censura. Nenhuma data de hipótese fica literal no SQL.
+- **Interface** — `rodar(conn, reports: Path) -> list[Path]` chama `exigir_base_atual`, calcula `corte_principal = max(c.data for c in CORTES if c.papel == 'treino')` e obtém o único corte de validação. `150` e `160` são consultas, não criam tabelas. `150` agrega `base_modelo` só nos cortes de treino e classifica o canal por `prop_homebroker_12m` (acima, abaixo ou igual a 0,5). `160` devolve a coorte, uma linha por investidor. Executa os dois passando `:inicio_cobertura`, `:fim_entrada_km` (corte principal) e `:fim_observacao_km` (validação). Considera só eventos até a censura. Nenhuma data de hipótese fica literal no SQL.
 - **Saídas públicas** — Aplicar `privacidade.suprimir_grupo` por código distinto na escrita. Para canais, registrar `suprimido_homebroker` e `suprimido_site`. Havendo supressão, omitir as taxas afetadas e diferença, IC, z, p e h. Na coorte, aplicar `agrupar_raros` e recontar. Só grupos finais com pelo menos 100 investidores entram em `tabela_km` e `logrank`. Representar um grupo final pequeno por uma única linha com nome, `suprimido = true` e campos numéricos vazios. Com menos de dois grupos elegíveis, omitir estatística, graus de liberdade e p. As funções estatísticas puras continuam testáveis com exemplos pequenos.
 - **Dependencies**: `estatistica`, `sobrevivencia`, `db`, `cortes`
 - **Reuses**: —
@@ -144,9 +144,11 @@ Em `121_diversidade_saidas_canal.sql`, restringir a compras de J_12 e calcular `
 
 `base_modelo`: `corte date, papel text, codigo_investidor text, alvo smallint` + as 21 colunas de `FEATURES` (`integer` para contagens e dias, `numeric(18,2)` para valores, `double precision` para frações, `text` para `uf` e `profissao`), com `PRIMARY KEY (corte, codigo_investidor)`.
 
-`auditoria_cortes`: `corte, codigo_investidor, genero, faixa_etaria, regiao`, com a mesma chave e fora da `base_modelo`.
+`auditoria_cortes`: `corte, codigo_investidor, genero, faixa_etaria, regiao`, com a mesma chave e fora da `base_modelo`. A região sai da `uf` do perfil. Gênero e idade vêm da linha de menor adesão ≤ corte (empate: valor informado primeiro); sem essa linha, `NULL`, `ignorada` e `Ignorada`.
 
-`coorte_km` (sql/160): `codigo_investidor, grupo, duracao_dias, evento`.
+`sql/111_compradores_fora.sql` é a consulta das contagens de `pj` e sem cadastro de `populacao_cortes.csv`. Recebe os papéis em que pode calcular o alvo: `variaveis` nunca passa `teste`.
+
+Coorte do Kaplan-Meier (resultado de sql/160, sem tabela): `codigo_investidor, grupo, duracao_dias, evento`.
 
 **Relationships**: `base_modelo` e `auditoria_cortes` ligam por (`corte`, `codigo_investidor`); só a feature 03 faz essa junção, e só para a auditoria.
 

@@ -368,14 +368,14 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Canal predominante: 3 `H` e 1 `S` → `homebroker`; 2 e 2 → `misto`
-- [ ] `hipotese_canal.csv` com uma linha por corte de treino e `principal` verdadeiro só no último treino: 2025-05-31 no padrão e 2025-04-30 no calendário recuado
-- [ ] Coorte: adesão anterior à cobertura fica fora; duas compras no dia da primeira e nenhuma posterior até a validação → censura no corte de validação
-- [ ] Executar `variaveis` e `hipoteses` com teste em 2026-04-30: entrada na coorte termina em 2025-04-30, censura em 2025-10-31, compra em novembro de 2025 é ignorada e nenhum SQL mantém essas datas fixas
-- [ ] Com um canal de 99 e o outro de 100, suprimir a primeira taxa e todas as comparações. Com 100 em cada, publicar o teste. Inverter os canais e testar também n = 0
-- [ ] Em `km_sobrevivencia.csv`, grupos raros somando 99 formam `outros` suprimido e não participam do log-rank. Somando 100, entram nos dois CSVs. Com zero ou um grupo elegível, publicar a contagem e deixar vazios estatística, graus de liberdade e p
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Test count: cobrir calendários padrão e recuado, fronteiras de entrada/evento/censura e os CSVs da spec
+- [x] Canal predominante: 3 `H` e 1 `S` → `homebroker`; 2 e 2 → `misto`
+- [x] `hipotese_canal.csv` com uma linha por corte de treino e `principal` verdadeiro só no último treino: 2025-05-31 no padrão e 2025-04-30 no calendário recuado
+- [x] Coorte: adesão anterior à cobertura fica fora; duas compras no dia da primeira e nenhuma posterior até a validação → censura no corte de validação
+- [x] Executar `variaveis` e `hipoteses` com teste em 2026-04-30: entrada na coorte termina em 2025-04-30, censura em 2025-10-31, compra em novembro de 2025 é ignorada e nenhum SQL mantém essas datas fixas
+- [x] Com um canal de 99 e o outro de 100, suprimir a primeira taxa e todas as comparações. Com 100 em cada, publicar o teste. Inverter os canais e testar também n = 0
+- [x] Em `km_sobrevivencia.csv`, grupos raros somando 99 formam `outros` suprimido e não participam do log-rank. Somando 100, entram nos dois CSVs. Com zero ou um grupo elegível, publicar a contagem e deixar vazios estatística, graus de liberdade e p
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] Test count: cobrir calendários padrão e recuado, fronteiras de entrada/evento/censura e os CSVs da spec
 
 **Tests**: integration
 **Gate**: build

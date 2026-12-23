@@ -191,11 +191,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Os 6 investidores do Independent Test da spec dão a população e o alvo esperados (compra no fim do alvo → 0; um dia depois → 1)
-- [ ] `pj` e sem cadastro ficam fora do modelo e nas contagens do relatório. Com 99 investidores num grupo, suprimir as métricas. Com 100, calcular em treino e validação. Exercitar elegíveis e sem cadastro
-- [ ] Em `populacao_cortes.csv`, o teste fica `pendente` e sem abandonos ou taxas, inclusive com 100 ou mais pessoas. Mudar somente compras após o corte de teste não altera o CSV nem revela agregados no log
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Testes de fronteira, exclusões, grupos pequenos e ocultação do alvo passam
+- [x] Os 6 investidores do Independent Test da spec dão a população e o alvo esperados (compra no fim do alvo → 0; um dia depois → 1)
+- [x] `pj` e sem cadastro ficam fora do modelo e nas contagens do relatório. Com 99 investidores num grupo, suprimir as métricas. Com 100, calcular em treino e validação. Exercitar elegíveis e sem cadastro
+- [x] Em `populacao_cortes.csv`, o teste fica `pendente` e sem abandonos ou taxas, inclusive com 100 ou mais pessoas. Mudar somente compras após o corte de teste não altera o CSV nem revela agregados no log
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Testes de fronteira, exclusões, grupos pequenos e ocultação do alvo passam
 
 **Tests**: integration
 **Gate**: full

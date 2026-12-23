@@ -91,7 +91,7 @@ graph TD
   - `calibration_table(y, prob, n_bins: int = 10) -> pd.DataFrame`: ordenação estável pela probabilidade e `np.array_split` em `n_bins` partes
   - `needs_recalibration(tabela, tol: float = 0.05) -> bool`
   - `group_audit(y, ranking, prob, selecionado, grupos: pd.DataFrame, min_n=100, min_pos=20, tol=0.05) -> pd.DataFrame`: uma linha por (dimensão, grupo). O `ranking` dá o PR-AUC: o da recência usa os dias brutos
-  - Regra do resto (AD-014), por dimensão com 1 a 99 investidores sem taxa: refazer a conta de quem lê o relatório. Para cada grupo com taxa, listar os números de positivos (de 20 a n) que dão a taxa arredondada; para grupo com n e sem taxa, de 0 a 19. O total do corte menos esses limites dá o intervalo possível do resto. Publicar com 3 casas se ele cobre de 0 ao tamanho do resto; senão com 2; senão deixar as taxas vazias. `n` e `relevante` ficam
+  - Regra do resto (AD-014), por dimensão com 1 a 99 investidores sem taxa: refazer a conta de quem lê o relatório. Para cada grupo com taxa, listar os números de positivos (de 20 a n) que dão a taxa arredondada; para grupo com n e sem taxa, de 0 a 19. O total do corte menos esses limites dá o intervalo possível do resto. Fazer a mesma conta para os selecionados no top 20%, com `taxa_selecao_top20`: de 0 a n em cada grupo. Publicar com 3 casas se os dois intervalos cobrem de 0 ao tamanho do resto; senão com 2; senão deixar as taxas vazias. `n` e `relevante` ficam
 - **Dependencies**: scikit-learn (métricas), numpy, pandas
 - **Reuses**: interfaces do projeto-a-reclamacoes (AD-009)
 

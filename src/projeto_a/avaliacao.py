@@ -183,29 +183,51 @@ def diferencas(
     return pd.DataFrame(linhas)
 
 
-def _proteger_resto(
-    linhas: Sequence[dict[str, Any]], positivos: int, resto: int, min_pos: int
-) -> None:
-    """Impede deduzir por subtração os positivos dos `resto` investidores sem taxa (AD-014).
+def _intervalo_do_resto(
+    linhas: Sequence[Mapping[str, Any]],
+    coluna: str,
+    casas: int,
+    total: int,
+    minimo: int,
+    sem_taxa: int,
+) -> tuple[int, int]:
+    """Menor e maior contagem do resto que o total e as taxas arredondadas admitem.
 
-    Tira `positivos` das linhas da dimensão e arredonda as taxas. Com cada precisão, refaz a conta
-    de quem lê o relatório: do total de positivos, tira o menor e o maior número que cada taxa
-    publicada admite. Se o intervalo não vai de 0 a `resto`, tenta menos casas; sem nenhuma que
-    sirva, as taxas ficam vazias.
+    `minimo` é a menor contagem de um grupo com taxa e `sem_taxa`, o máximo dos grupos com n e sem.
+    """
+    menor, maior = total - sem_taxa, total
+    for linha in linhas:
+        possiveis = np.arange(minimo, linha["n"] + 1)
+        taxas = np.round(possiveis / linha["n"], casas)
+        possiveis = possiveis[taxas == np.round(linha[coluna], casas)]
+        menor, maior = menor - possiveis[-1], maior - possiveis[0]
+    return menor, maior
+
+
+def _proteger_resto(
+    linhas: Sequence[dict[str, Any]], positivos: int, selecionados: int, resto: int, min_pos: int
+) -> None:
+    """Impede deduzir por subtração os positivos e os selecionados do resto (AD-014).
+
+    O resto são os investidores sem taxa publicada. Tira `positivos` das linhas da dimensão e
+    arredonda as taxas. Com cada precisão, refaz a conta de quem lê o relatório: do total do corte,
+    tira o menor e o maior número que cada taxa publicada admite. Se um dos dois intervalos não vai
+    de 0 a `resto`, tenta menos casas; sem nenhuma que sirva, as taxas ficam vazias.
     """
     com_taxa = [linha for linha in linhas if "taxa_base" in linha]
     # Grupo com n, mas sem taxa: o leitor sabe só que tem menos de `min_pos` positivos.
-    poucos = sum("n" in linha and "taxa_base" not in linha for linha in linhas)
+    poucos = [linha["n"] for linha in linhas if "n" in linha and "taxa_base" not in linha]
+    contas = (
+        ("taxa_base", positivos, min_pos, len(poucos) * (min_pos - 1)),
+        ("taxa_selecao_top20", selecionados, 0, sum(poucos)),
+    )
     for linha in linhas:
         linha.pop("positivos", None)
     for casas in CASAS_AUDITORIA:
-        menor, maior = positivos - poucos * (min_pos - 1), positivos
-        for linha in com_taxa:
-            possiveis = np.arange(min_pos, linha["n"] + 1)
-            taxas = np.round(possiveis / linha["n"], casas)
-            possiveis = possiveis[taxas == np.round(linha["taxa_base"], casas)]
-            menor, maior = menor - possiveis[-1], maior - possiveis[0]
-        if menor <= 0 and maior >= resto:
+        intervalos = [
+            _intervalo_do_resto(com_taxa, coluna, casas, *conta) for coluna, *conta in contas
+        ]
+        if all(menor <= 0 and maior >= resto for menor, maior in intervalos):
             for linha in com_taxa:
                 linha |= {coluna: np.round(linha[coluna], casas) for coluna in TAXAS_AUDITORIA}
                 # Dos valores arredondados: a diferença exata daria outra estimativa da taxa.
@@ -260,6 +282,7 @@ def group_audit(
             da_dimensao.append(linha)
         resto = len(dados) - sum(linha.get("n", 0) for linha in da_dimensao)
         if 0 < resto < min_n:
-            _proteger_resto(da_dimensao, int(dados["y"].sum()), resto, min_pos)
+            totais = int(dados["y"].sum()), int(dados["selecionado"].sum())
+            _proteger_resto(da_dimensao, *totais, resto, min_pos)
         linhas += da_dimensao
     return pd.DataFrame(linhas, columns=COLUNAS_AUDITORIA)

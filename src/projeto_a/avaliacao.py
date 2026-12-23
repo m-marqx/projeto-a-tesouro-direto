@@ -205,14 +205,29 @@ def _intervalo_do_resto(
     return menor, maior
 
 
+def _soma_prob_do_resto(
+    linhas: Sequence[Mapping[str, Any]], casas: int, total: float, sem_taxa: int
+) -> tuple[float, float]:
+    """Como `_intervalo_do_resto`, para a soma das probabilidades previstas, que não é inteira."""
+    meia = 0.5 / 10**casas
+    medias = [(linha["n"], np.round(linha["prob_media"], casas)) for linha in linhas]
+    menor = total - sem_taxa - sum(n * min(1.0, media + meia) for n, media in medias)
+    return menor, total - sum(n * max(0.0, media - meia) for n, media in medias)
+
+
 def _proteger_resto(
-    linhas: Sequence[dict[str, Any]], positivos: int, selecionados: int, resto: int, min_pos: int
+    linhas: Sequence[dict[str, Any]],
+    positivos: int,
+    selecionados: int,
+    soma_prob: float,
+    resto: int,
+    min_pos: int,
 ) -> None:
-    """Impede deduzir por subtração os positivos e os selecionados do resto (AD-014).
+    """Impede deduzir por subtração positivos, selecionados e probabilidade do resto (AD-014).
 
     O resto são os investidores sem taxa publicada. Tira `positivos` das linhas da dimensão e
     arredonda as taxas. Com cada precisão, refaz a conta de quem lê o relatório: do total do corte,
-    tira o menor e o maior número que cada taxa publicada admite. Se um dos dois intervalos não vai
+    tira o menor e o maior número que cada taxa publicada admite. Se um dos três intervalos não vai
     de 0 a `resto`, tenta menos casas; sem nenhuma que sirva, as taxas ficam vazias.
     """
     com_taxa = [linha for linha in linhas if "taxa_base" in linha]
@@ -228,6 +243,7 @@ def _proteger_resto(
         intervalos = [
             _intervalo_do_resto(com_taxa, coluna, casas, *conta) for coluna, *conta in contas
         ]
+        intervalos.append(_soma_prob_do_resto(com_taxa, casas, soma_prob, sum(poucos)))
         if all(menor <= 0 and maior >= resto for menor, maior in intervalos):
             for linha in com_taxa:
                 linha |= {coluna: np.round(linha[coluna], casas) for coluna in TAXAS_AUDITORIA}
@@ -284,7 +300,8 @@ def group_audit(
             da_dimensao.append(linha)
         resto = len(dados) - sum(linha.get("n", 0) for linha in da_dimensao)
         if 0 < resto < min_n:
-            totais = int(dados["y"].sum()), int(dados["selecionado"].sum())
+            contagens = int(dados["y"].sum()), int(dados["selecionado"].sum())
+            totais = *contagens, float(dados["prob"].sum())
             _proteger_resto(da_dimensao, *totais, resto, min_pos)
         linhas += da_dimensao
     return pd.DataFrame(linhas, columns=COLUNAS_AUDITORIA)

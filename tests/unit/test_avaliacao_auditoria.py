@@ -286,16 +286,26 @@ def test_relevante_usa_o_valor_exato_e_a_diferenca_os_arredondados() -> None:
     y, _, selecionado = parte(100_000, 30_010, 20_000)
     resultado = auditar(
         {
-            # Diferenças exatas: 0,0503 e 0,0498. As duas saem como 0,050.
+            # Diferenças exatas: 0,0503, 0,0498 e 0,0502. As duas primeiras saem como 0,050 e a
+            # última como 0,051, a dos valores publicados.
             "acima": (y, np.full(100_000, 0.3504), selecionado),
             "abaixo": (y, np.full(100_000, 0.3499), selecionado),
+            "outro": (parte(100_000, 30_040, 0)[0], np.full(100_000, 0.3506), selecionado),
             None: parte(38, 20, 8),
         }
     )
-    assert resultado["relevante"].to_dict() == {"acima": True, "abaixo": False}
-    assert resultado["taxa_base"].tolist() == [0.3, 0.3]
-    assert resultado["prob_media"].tolist() == [0.35, 0.35]
-    assert resultado["diferenca"].tolist() == [0.05, 0.05]
+    assert resultado["relevante"].to_dict() == {"abaixo": False, "acima": True, "outro": True}
+    assert resultado["taxa_base"].tolist() == [0.3, 0.3, 0.3]
+    assert resultado["prob_media"].tolist() == [0.35, 0.35, 0.351]
+    assert resultado["diferenca"].tolist() == [0.05, 0.05, 0.051]
+
+
+def test_desvio_igual_a_tolerancia_nao_e_relevante() -> None:
+    # 0,28 - 0,23 passa de 0,05 no ponto flutuante.
+    y, _, selecionado = parte(100, 23, 20)
+    resultado = auditar({"a": (y, np.full(100, 0.28), selecionado)})
+    assert resultado["diferenca"].tolist() == pytest.approx([0.05])
+    assert resultado["relevante"].tolist() == [False]
 
 
 def test_dimensao_sem_resto_pequeno_nao_muda() -> None:

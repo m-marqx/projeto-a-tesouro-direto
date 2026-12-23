@@ -7,7 +7,23 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
+from projeto_a.privacidade import MIN_GRUPO
+
 METRICAS = ("pr_auc", "roc_auc", "brier")
+COLUNAS_AUDITORIA = (
+    "dimensao",
+    "grupo",
+    "suprimido",
+    "n",
+    "positivos",
+    "taxa_base",
+    "prob_media",
+    "diferenca",
+    "pr_auc",
+    "recall_top20",
+    "taxa_selecao_top20",
+    "relevante",
+)
 
 
 def ordenar(ranking: np.ndarray, desempate: np.ndarray) -> np.ndarray:
@@ -157,3 +173,48 @@ def diferencas(
                 }
             )
     return pd.DataFrame(linhas)
+
+
+def group_audit(
+    y: np.ndarray,
+    ranking: np.ndarray,
+    prob: np.ndarray,
+    selecionado: np.ndarray,
+    grupos: pd.DataFrame,
+    min_n: int = MIN_GRUPO,
+    min_pos: int = 20,
+    tol: float = 0.05,
+) -> pd.DataFrame:
+    """Desempenho por valor de cada coluna de `grupos`, nas mesmas linhas de `y`.
+
+    `selecionado` marca o top 20% global. Quem não tem valor numa dimensão fica fora dela, mas
+    conta no recall global. Com n < `min_n` sai só o nome do grupo (AD-008); com menos de
+    `min_pos` positivos, só n e positivos.
+    """
+    # SPEC_DEVIATION: recebe também o `ranking`, que não está na assinatura do design.
+    # Reason: a spec calcula o PR-AUC da recência com os dias brutos, não com a probabilidade.
+    dados = pd.DataFrame(
+        {"y": y, "ranking": ranking, "prob": prob, "selecionado": np.asarray(selecionado, bool)}
+    )
+    recall_global = dados.loc[dados["y"] == 1, "selecionado"].mean()
+    linhas = []
+    for dimensao in grupos:
+        for grupo, parte in dados.groupby(grupos[dimensao].to_numpy()):
+            n, positivos = len(parte), int(parte["y"].sum())
+            linha = {"dimensao": dimensao, "grupo": grupo, "suprimido": n < min_n}
+            if n >= min_n:
+                linha |= {"n": n, "positivos": positivos}
+            if n >= min_n and positivos >= min_pos:
+                diferenca = parte["prob"].mean() - parte["y"].mean()
+                recall = parte.loc[parte["y"] == 1, "selecionado"].mean()
+                linha |= {
+                    "taxa_base": parte["y"].mean(),
+                    "prob_media": parte["prob"].mean(),
+                    "diferenca": diferenca,
+                    "pr_auc": average_precision_score(parte["y"], parte["ranking"]),
+                    "recall_top20": recall,
+                    "taxa_selecao_top20": parte["selecionado"].mean(),
+                    "relevante": bool(abs(diferenca) > tol or abs(recall - recall_global) > tol),
+                }
+            linhas.append(linha)
+    return pd.DataFrame(linhas, columns=COLUNAS_AUDITORIA)

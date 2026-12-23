@@ -140,11 +140,11 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Grupo com n = 99: só nome e `suprimido = verdadeiro`
-- [ ] Grupo com n = 200 e 15 positivos: n e positivos preenchidos, métricas vazias
-- [ ] Grupo cujo escore é ruído: `relevante` verdadeiro; grupo igual ao global: falso
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [x] Grupo com n = 99: só nome e `suprimido = verdadeiro`
+- [x] Grupo com n = 200 e 15 positivos: n e positivos preenchidos, métricas vazias
+- [x] Grupo cujo escore é ruído: `relevante` verdadeiro; grupo igual ao global: falso
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: anteriores + 3 novos pass
 
 **Tests**: unit
 **Gate**: quick

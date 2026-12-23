@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 6,
+  "next_id": 15,
   "lessons": [
     {
       "id": "L-001",
@@ -47,17 +47,19 @@
       "text": "Fixe em teste o valor literal das constantes que a spec define.",
       "signal": "surviving_mutant",
       "scope": "config",
-      "status": "candidate",
+      "status": "confirmed",
       "features": [
-        "01-dados-amostra"
+        "01-dados-amostra",
+        "02-variaveis-hipoteses"
       ],
-      "recurrence": 1,
+      "recurrence": 2,
       "harmful": 0,
       "evidence": [
-        "validation.md rodada 1, M29 a M31 (config)"
+        "validation.md rodada 1, M29 a M31 (config)",
+        "validation.md rodada 1, X01 a X04 (versoes.py:11) (config)"
       ],
       "created": "2026-12-22T23:16:52Z",
-      "last_seen": "2026-12-22T23:16:52Z"
+      "last_seen": "2026-12-23T18:05:44Z"
     },
     {
       "id": "L-004",
@@ -94,6 +96,168 @@
       ],
       "created": "2026-12-22T23:16:52Z",
       "last_seen": "2026-12-22T23:16:52Z"
+    },
+    {
+      "id": "L-006",
+      "key": "ac_gap::teste se um grupo suprimido pode ser recalculado pela diferen a entre os totais e as taxas publicados em todos os csvs",
+      "text": "Teste se um grupo suprimido pode ser recalculado pela diferença entre os totais e as taxas publicados em todos os CSVs.",
+      "signal": "ac_gap",
+      "scope": "privacidade",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, Canal AC3 e AD-008 (lacuna 1) (privacidade)"
+      ],
+      "created": "2026-12-23T18:05:44Z",
+      "last_seen": "2026-12-23T18:05:44Z"
+    },
+    {
+      "id": "L-007",
+      "key": "surviving_mutant::d valores diferentes a colunas vizinhas no fixture para que uma troca de colunas mude o resultado",
+      "text": "Dê valores diferentes a colunas vizinhas no fixture, para que uma troca de colunas mude o resultado.",
+      "signal": "surviving_mutant",
+      "scope": "sql",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, 130b e 130d (sql/130) (sql)"
+      ],
+      "created": "2026-12-23T18:05:44Z",
+      "last_seen": "2026-12-23T18:05:44Z"
+    },
+    {
+      "id": "L-008",
+      "key": "surviving_mutant::teste cada chave de agrupamento com um caso em que juntar os grupos muda o total",
+      "text": "Teste cada chave de agrupamento com um caso em que juntar os grupos muda o total.",
+      "signal": "surviving_mutant",
+      "scope": "sql",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, 122f e 122g (sql/122:16) (sql)"
+      ],
+      "created": "2026-12-23T18:05:45Z",
+      "last_seen": "2026-12-23T18:05:45Z"
+    },
+    {
+      "id": "L-009",
+      "key": "surviving_mutant::toda consulta que repete uma janela ou um filtro precisa do pr prio teste de fronteira",
+      "text": "Toda consulta que repete uma janela ou um filtro precisa do próprio teste de fronteira.",
+      "signal": "surviving_mutant",
+      "scope": "sql",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, 111b a 111h (sql/111) (sql)"
+      ],
+      "created": "2026-12-23T18:05:45Z",
+      "last_seen": "2026-12-23T18:05:45Z"
+    },
+    {
+      "id": "L-010",
+      "key": "surviving_mutant::passe abs 0 ao pytest approx quando o valor esperado puder ser menor que 1e 12",
+      "text": "Passe abs=0 ao pytest.approx quando o valor esperado puder ser menor que 1e-12.",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, H11 (test_hipoteses.py:326) (testes)"
+      ],
+      "created": "2026-12-23T18:05:45Z",
+      "last_seen": "2026-12-23T18:05:45Z"
+    },
+    {
+      "id": "L-011",
+      "key": "surviving_mutant::teste cada par metro lido dos metadados com um valor diferente do padr o",
+      "text": "Teste cada parâmetro lido dos metadados com um valor diferente do padrão.",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, H10 (hipoteses.py:125) (testes)"
+      ],
+      "created": "2026-12-23T18:05:45Z",
+      "last_seen": "2026-12-23T18:05:45Z"
+    },
+    {
+      "id": "L-012",
+      "key": "spec_precision_gap::defina na spec de que linha vem cada atributo do cadastro e como desempatar inclusive com valor vazio",
+      "text": "Defina na spec de que linha vem cada atributo do cadastro e como desempatar, inclusive com valor vazio.",
+      "signal": "spec_precision_gap",
+      "scope": "cadastro",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 1, Perfil AC1 e AC3 (sql/123:20, sql/140:19) (cadastro)"
+      ],
+      "created": "2026-12-23T18:05:46Z",
+      "last_seen": "2026-12-23T18:05:46Z"
+    },
+    {
+      "id": "L-013",
+      "key": "surviving_mutant::teste desempate com v rios c digos porque a ordem das linhas do fixture n o a ordem em que a carga as grava",
+      "text": "Teste desempate com vários códigos, porque a ordem das linhas do fixture não é a ordem em que a carga as grava.",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 2, 140a (sql/140:19) (testes)"
+      ],
+      "created": "2026-12-23T18:22:09Z",
+      "last_seen": "2026-12-23T18:22:09Z"
+    },
+    {
+      "id": "L-014",
+      "key": "surviving_mutant::teste cada campo do desempate com um caso em que s ele difere",
+      "text": "Teste cada campo do desempate com um caso em que só ele difere.",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "02-variaveis-hipoteses"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md rodada 2, 140h, 140i e 123k (testes)"
+      ],
+      "created": "2026-12-23T18:22:09Z",
+      "last_seen": "2026-12-23T18:22:09Z"
     }
   ]
 }

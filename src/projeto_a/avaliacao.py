@@ -1,10 +1,13 @@
 """Métricas, captura, calibração e auditoria dos modelos, como funções puras (AD-009)."""
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
+
+METRICAS = ("pr_auc", "roc_auc", "brier")
 
 
 def ordenar(ranking: np.ndarray, desempate: np.ndarray) -> np.ndarray:
@@ -66,3 +69,91 @@ def calibration_table(y: np.ndarray, prob: np.ndarray, n_bins: int = 10) -> pd.D
 def needs_recalibration(tabela: pd.DataFrame, tol: float = 0.05) -> bool:
     """Diz se alguma faixa de `calibration_table` tem desvio absoluto maior que `tol`."""
     return bool((tabela["diferenca"].abs() > tol).any())
+
+
+def calcular_metricas(
+    y: np.ndarray, ranking: Mapping[str, np.ndarray], prob: Mapping[str, np.ndarray]
+) -> dict[tuple[str, str], float]:
+    """Valor de cada (modelo, métrica); as de ordenação são NaN quando `y` tem uma só classe."""
+    duas_classes = 0 < y.sum() < len(y)
+    valores = {}
+    for modelo in ranking:
+        for nome, funcao in (("pr_auc", average_precision_score), ("roc_auc", roc_auc_score)):
+            valores[modelo, nome] = float(funcao(y, ranking[modelo])) if duas_classes else math.nan
+        valores[modelo, "brier"] = float(brier_score_loss(y, prob[modelo], pos_label=1))
+    return valores
+
+
+def paired_bootstrap(
+    y: np.ndarray,
+    ranking: Mapping[str, np.ndarray],
+    prob: Mapping[str, np.ndarray],
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """Métricas em `n_boot` reamostragens das linhas, com os mesmos índices em todos os modelos.
+
+    Uma linha por (reamostragem, modelo, métrica).
+    """
+    rng = np.random.default_rng(seed)
+    linhas = []
+    for reamostragem in range(n_boot):
+        indices = rng.integers(0, len(y), len(y))
+        valores = calcular_metricas(
+            y[indices],
+            {modelo: escore[indices] for modelo, escore in ranking.items()},
+            {modelo: escore[indices] for modelo, escore in prob.items()},
+        )
+        linhas += [(reamostragem, *chave, valor) for chave, valor in valores.items()]
+    return pd.DataFrame(linhas, columns=["reamostragem", "modelo", "metrica", "valor"])
+
+
+def _intervalo(valores: pd.Series) -> dict[str, float | int]:
+    """IC percentil de 95% das reamostragens em que a métrica existe."""
+    validos = valores.dropna()
+    return {
+        "ic_inf": float(validos.quantile(0.025)),
+        "ic_sup": float(validos.quantile(0.975)),
+        "n_boot_validos": len(validos),
+    }
+
+
+def resumir(boot: pd.DataFrame, pontual: Mapping[tuple[str, str], float]) -> pd.DataFrame:
+    """Valor na amostra completa, de `calcular_metricas`, com o IC de `paired_bootstrap`."""
+    amostras = boot.pivot(index="reamostragem", columns=["modelo", "metrica"], values="valor")
+    return pd.DataFrame(
+        {"modelo": modelo, "metrica": metrica, "valor": valor}
+        | _intervalo(amostras[modelo, metrica])
+        for (modelo, metrica), valor in pontual.items()
+    )
+
+
+def diferencas(
+    boot: pd.DataFrame,
+    pontual: Mapping[tuple[str, str], float],
+    pares: Iterable[tuple[str, str]],
+    concorrente: str,
+) -> pd.DataFrame:
+    """Diferença `a - b` de cada par por métrica, calculada dentro de cada reamostragem.
+
+    `principal` marca o par do `concorrente` contra a recência. No Brier, menor é melhor.
+    """
+    amostras = boot.pivot(index="reamostragem", columns=["modelo", "metrica"], values="valor")
+    pares = list(pares)
+    linhas = []
+    for metrica in METRICAS:
+        for a, b in pares:
+            intervalo = _intervalo(amostras[a, metrica] - amostras[b, metrica])
+            linhas.append(
+                {
+                    "par": f"{a} - {b}",
+                    "metrica": metrica,
+                    "diferenca": pontual[a, metrica] - pontual[b, metrica],
+                    "ic_inf": intervalo["ic_inf"],
+                    "ic_sup": intervalo["ic_sup"],
+                    "ic_exclui_zero": intervalo["ic_inf"] > 0 or intervalo["ic_sup"] < 0,
+                    "n_boot_validos": intervalo["n_boot_validos"],
+                    "principal": (a, b) == (concorrente, "recencia"),
+                }
+            )
+    return pd.DataFrame(linhas)

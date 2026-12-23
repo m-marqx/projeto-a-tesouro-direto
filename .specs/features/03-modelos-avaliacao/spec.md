@@ -174,25 +174,25 @@ A área de relacionamento precisa saber se o modelo escolhe melhor que a regra d
 
 | Requirement ID | Story | PRD | Phase | Status |
 | -------------- | ----- | --- | ----- | ------ |
-| MOD-01 | P1: Treinar (AC1) | RF08 | Tasks | In Tasks |
-| MOD-02 | P1: Treinar (AC2) | RF08 | Tasks | In Tasks |
-| MOD-03 | P1: Treinar (AC3) | RF08 | Tasks | In Tasks |
-| MOD-04 | P1: Treinar (AC4) | RF10, critério de calibração | Tasks | In Tasks |
-| MOD-05 | P1: Treinar (AC5) | RNF06 | Tasks | In Tasks |
-| MOD-06 | P1: Treinar (AC6) | RNF01 | Tasks | In Tasks |
-| AVA-01 | P1: Teste (AC1, AC2, AC6) | RF09 | Tasks | In Tasks |
-| AVA-02 | P1: Teste (AC3) | RF09 | Tasks | In Tasks |
-| AVA-03 | P1: Teste (AC4) | RF09, critério de PR-AUC | Tasks | In Tasks |
-| AVA-04 | P1: Teste (AC5) | RNF01 | Tasks | In Tasks |
-| AVA-05 | P1: Captura (AC1, AC2) | RF10 | Tasks | In Tasks |
-| AVA-06 | P1: Captura (AC3) | RF10, critério de captura | Tasks | In Tasks |
-| AVA-07 | P1: Captura (AC4) | RF10, critério de calibração | Tasks | In Tasks |
-| AVA-08 | P1: Captura (AC5) | RF10 | Tasks | In Tasks |
-| EST-01 | P2: Estabilidade (AC1) | RF11, critério por corte | Tasks | In Tasks |
-| EST-02 | P2: Estabilidade (AC2) | RF11 | Tasks | In Tasks |
-| AUD-01 | P2: Importância (AC1) | RF12 | Tasks | In Tasks |
-| AUD-02 | P2: Auditoria (AC2, AC3, AC5) | RF12, critério de auditoria | Tasks | In Tasks |
-| AUD-03 | P2: Auditoria (AC4) | RF12, RNF03 | Tasks | In Tasks |
+| MOD-01 | P1: Treinar (AC1) | RF08 | Execute | Verified com dados sintéticos; falta a T12 |
+| MOD-02 | P1: Treinar (AC2) | RF08 | Execute | Verified com dados sintéticos; falta a T12 |
+| MOD-03 | P1: Treinar (AC3) | RF08 | Execute | Verified com dados sintéticos; falta a T12 |
+| MOD-04 | P1: Treinar (AC4) | RF10, critério de calibração | Execute | Verified com dados sintéticos; falta a T12 |
+| MOD-05 | P1: Treinar (AC5) | RNF06 | Execute | Verified com dados sintéticos; falta a T12 |
+| MOD-06 | P1: Treinar (AC6) | RNF01 | Execute | Verified com dados sintéticos; falta a T12 |
+| AVA-01 | P1: Teste (AC1, AC2, AC6) | RF09 | Execute | Verified com dados sintéticos; falta a T12 |
+| AVA-02 | P1: Teste (AC3) | RF09 | Execute | Verified com dados sintéticos; falta a T12 |
+| AVA-03 | P1: Teste (AC4) | RF09, critério de PR-AUC | Execute | Verified com dados sintéticos; falta a T12 |
+| AVA-04 | P1: Teste (AC5) | RNF01 | Execute | Verified com dados sintéticos; falta a T12 |
+| AVA-05 | P1: Captura (AC1, AC2) | RF10 | Execute | Verified com dados sintéticos; falta a T12 |
+| AVA-06 | P1: Captura (AC3) | RF10, critério de captura | Execute | Verified com dados sintéticos; falta a T12 |
+| AVA-07 | P1: Captura (AC4) | RF10, critério de calibração | Execute | Verified com dados sintéticos; falta a T12 |
+| AVA-08 | P1: Captura (AC5) | RF10 | Execute | Verified com dados sintéticos; falta a T12 |
+| EST-01 | P2: Estabilidade (AC1) | RF11, critério por corte | Execute | Verified com dados sintéticos; falta a T12 |
+| EST-02 | P2: Estabilidade (AC2) | RF11 | Execute | Verified com dados sintéticos; falta a T12 |
+| AUD-01 | P2: Importância (AC1) | RF12 | Execute | Verified com dados sintéticos; falta a T12 |
+| AUD-02 | P2: Auditoria (AC2, AC3, AC5) | RF12, critério de auditoria | Execute | Verified com dados sintéticos; falta a T12 |
+| AUD-03 | P2: Auditoria (AC4) | RF12, RNF03 | Execute | Verified com dados sintéticos; falta a T12 |
 
 **Coverage:** 19 total, 19 mapped to tasks, 0 unmapped.
 

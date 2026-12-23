@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 from projeto_a import avaliacao_teste
+from projeto_a.avaliacao import calcular_metricas, diferencas, resumir
 from projeto_a.avaliacao_teste import (
     DivergenciaReproducao,
     comparar_modelos,
@@ -265,8 +266,9 @@ def test_comparacao_tem_tres_pares_fixos_e_o_principal_do_concorrente(
     y = rng.integers(0, 2, 100)
     modelos = ("recencia", "logistica", "hgb_31_0.05")
     escores = {nome: rng.random(100) for nome in modelos}
+    probs = {nome: escore.round(1) for nome, escore in escores.items()}  # com empates
 
-    tabelas = comparar_modelos(y, escores, escores, concorrente)
+    tabelas = comparar_modelos(y, escores, probs, concorrente)
 
     # Um só bootstrap, com as 1.000 reamostragens e a semente 42 do padrão.
     assert chamadas == [{}]
@@ -284,6 +286,11 @@ def test_comparacao_tem_tres_pares_fixos_e_o_principal_do_concorrente(
         ]
         * 3
     )
+    # A ordem de cada modelo vem do escore, e só o Brier usa a probabilidade, também no IC.
+    boot, pontual = original(y, escores, probs, n_boot=5), calcular_metricas(y, escores, probs)
+    pd.testing.assert_frame_equal(metricas, resumir(boot, pontual))
+    trio = [("logistica", "recencia"), ("hgb_31_0.05", "recencia"), ("hgb_31_0.05", "logistica")]
+    pd.testing.assert_frame_equal(pares, diferencas(boot, pontual, trio, concorrente))
     principais = pares.loc[pares["principal"], ["par", "metrica"]].to_numpy().tolist()
     assert principais == [
         [f"{concorrente} - recencia", metrica] for metrica in ("pr_auc", "roc_auc", "brier")
@@ -293,3 +300,5 @@ def test_comparacao_tem_tres_pares_fixos_e_o_principal_do_concorrente(
 def test_tolerancia_e_a_da_spec() -> None:
     assert avaliacao_teste.TOLERANCIA == 1e-4
     assert avaliacao_teste.REGISTRO == "teste_registro.json"
+    # A diferença é de 0,0001, mas o ponto flutuante a dá como maior.
+    conferir_reproducao([{"valor": 0.300013}], [{"valor": 0.300113}], "teste")

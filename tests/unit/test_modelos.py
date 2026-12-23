@@ -157,6 +157,8 @@ def base_treino(n: int = 1200) -> tuple[pd.DataFrame, np.ndarray, list[str]]:
 
 def test_grupos_de_colunas_cobrem_as_variaveis_uma_vez() -> None:
     assert sorted([*CONTAGENS, *MONETARIAS, *FRACOES, *CATEGORICAS]) == sorted(FEATURES)
+    transformadores = build_logreg(42).named_steps["colunas"].transformers
+    assert sorted(c for _, _, colunas in transformadores for c in colunas) == sorted(FEATURES)
 
 
 @pytest.mark.parametrize("nome", CANDIDATOS)
@@ -270,6 +272,8 @@ def test_ordem_dos_candidatos_e_parametros_da_logistica() -> None:
         ({"logistica": 0.390, "hgb_15_0.05": 0.400}, "hgb_15_0.05"),
         ({"logistica": 0.395, "hgb_15_0.05": 0.400}, "hgb_15_0.05"),
         ({"logistica": 0.39501, "hgb_15_0.05": 0.400}, "logistica"),
+        # A diferença é de 0,005, mas o ponto flutuante a dá como menor.
+        ({"logistica": 0.339, "hgb_15_0.05": 0.344}, "hgb_15_0.05"),
         # A ordem de chegada não importa, só a de simplicidade.
         ({"hgb_31_0.1": 0.402, "logistica": 0.400, "recencia": 0.398}, "recencia"),
         ({"hgb_31_0.1": 0.402, "logistica": 0.400}, "logistica"),

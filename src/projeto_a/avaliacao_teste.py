@@ -1,1 +1,323 @@
-"""Avaliação única no corte de teste (comando `avaliar-teste`)."""
+"""Avaliação única no corte de teste (comando `avaliar-teste`).
+
+O registro em `teste_registro.json` é gravado em disco antes de qualquer leitura do teste. Outro
+contexto só passa com autorização explícita, que acrescenta uma entrada (AVA-01, AD-010).
+"""
+
+import csv
+import hashlib
+import json
+import logging
+import os
+import subprocess
+import tempfile
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import joblib
+import numpy as np
+import pandas as pd
+from sqlalchemy import Connection
+
+from projeto_a import variaveis
+from projeto_a.avaliacao import calcular_metricas, diferencas, paired_bootstrap, resumir
+from projeto_a.config import RAIZ
+from projeto_a.db import CargaError
+from projeto_a.modelos import BOOSTINGS, impressao, ranking
+from projeto_a.treino import (
+    MANIFEST_MODELOS,
+    MODELOS,
+    entradas,
+    gravar_tabela,
+    montar_contexto,
+)
+from projeto_a.versoes import VersaoError, exigir_versao
+
+log = logging.getLogger(__name__)
+
+REGISTRO = "teste_registro.json"
+METRICAS_TESTE = "metricas_teste.csv"
+TOLERANCIA = 1e-4
+COLUNAS_VALIDACAO = (
+    "modelo",
+    "cortes_de_treino",
+    "n",
+    "taxa_base",
+    "pr_auc",
+    "roc_auc",
+    "brier",
+    "captura_10",
+)
+COLUNAS_METRICAS = ("modelo", "metrica", "valor", "ic_inf", "ic_sup", "n_boot_validos")
+_TEXTOS = {"modelo", "metrica", "cortes_de_treino", "impressao"}
+_CONTAGENS = {"n", "n_boot_validos"}
+
+Linha = dict[str, Any]
+
+
+class TesteJaAvaliado(Exception):
+    """O registro não permite ler o corte de teste neste contexto."""
+
+
+class DivergenciaReproducao(Exception):
+    """O mesmo contexto deu métricas diferentes das registradas."""
+
+
+def ler_registro(caminho: Path) -> list[Linha]:
+    """Entradas do registro; vazio só se o arquivo não existe. Ilegível é recusa, não vazio."""
+    try:
+        registro = json.loads(caminho.read_text(encoding="utf-8"))
+        if not isinstance(registro, list):
+            raise TypeError
+        for entrada in registro:
+            entrada["impressao"], entrada["validacao_referencia"]
+            if entrada["sha256_metricas"] and not entrada["metricas_referencia"]:
+                raise ValueError
+    except FileNotFoundError:
+        return []
+    except (ValueError, TypeError, KeyError):
+        raise TesteJaAvaliado(
+            f"{caminho} está ilegível e pode registrar uma avaliação anterior: recupere o "
+            "arquivo do git antes de avaliar o teste."
+        ) from None
+    return registro
+
+
+def verificar_registro(registro: Sequence[Linha], identidade: str, nova: bool) -> str:
+    """`primeira`, `nova` ou `repetida`, que também é a retomada de uma entrada incompleta.
+
+    Só a última entrada conta. Com outro contexto e sem autorização, levanta `TesteJaAvaliado`.
+    """
+    if not registro:
+        return "primeira"
+    if nova:
+        return "nova"
+    if registro[-1]["impressao"] == identidade:
+        return "repetida"
+    raise TesteJaAvaliado(
+        f"O teste já foi registrado com outro contexto ({registro[-1]['impressao'][:12]}, e não "
+        f"{identidade[:12]}): os dados, o código ou os modelos mudaram. Só `avaliar-teste "
+        "--nova-avaliacao` acrescenta outra avaliação, que o README precisa citar."
+    )
+
+
+def gravar_registro(caminho: Path, registro: Sequence[Linha]) -> None:
+    """Troca o arquivo inteiro, já descarregado em disco, ou não muda nada."""
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    parcial = caminho.with_name(caminho.name + ".part")
+    try:
+        with parcial.open("w", encoding="utf-8", newline="\n") as arquivo:
+            json.dump(registro, arquivo, ensure_ascii=False, indent=2, allow_nan=False)
+            arquivo.write("\n")
+            arquivo.flush()
+            os.fsync(arquivo.fileno())
+        os.replace(parcial, caminho)
+    finally:
+        parcial.unlink(missing_ok=True)
+
+
+def ler_referencia(caminho: Path, colunas: Sequence[str]) -> list[Linha]:
+    """Linhas de um CSV do projeto só com `colunas`: textos, contagens inteiras e decimais."""
+
+    def converter(coluna: str, valor: str) -> str | int | float | None:
+        if coluna in _TEXTOS:
+            return valor
+        if not valor:
+            return None
+        return int(valor) if coluna in _CONTAGENS else float(valor)
+
+    with caminho.open(encoding="utf-8", newline="") as arquivo:
+        return [{c: converter(c, linha[c]) for c in colunas} for linha in csv.DictReader(arquivo)]
+
+
+def conferir_reproducao(referencia: Sequence[Linha], atual: Sequence[Linha], conjunto: str) -> None:
+    """Exige as mesmas chaves, contagens e ausências, e decimais a até `TOLERANCIA`.
+
+    A mensagem diz onde está a diferença, nunca os valores.
+    """
+
+    def igual(a: object, b: object) -> bool:
+        if isinstance(a, float) and isinstance(b, float):
+            # Arredondar tira o erro de ponto flutuante de uma diferença igual à tolerância.
+            return round(abs(a - b), 9) <= TOLERANCIA
+        return type(a) is type(b) and a == b
+
+    onde = "número de linhas" if len(referencia) != len(atual) else None
+    for esperada, linha in zip(referencia, atual, strict=False):
+        for coluna in {**esperada, **linha}:
+            nas_duas = coluna in esperada and coluna in linha
+            if not (nas_duas and igual(esperada[coluna], linha[coluna])):
+                rotulo = " ".join(str(linha[c]) for c in ("modelo", "metrica") if c in linha)
+                onde = onde or f"{coluna} de {rotulo}"
+    if onde:
+        raise DivergenciaReproducao(
+            f"Mesmo contexto, mas as métricas de {conjunto} divergem do registro ({onde}). O "
+            "registro e os relatórios anteriores foram mantidos: investigue a diferença antes de "
+            "pedir `--nova-avaliacao`."
+        )
+
+
+def concluir_registro(caminho: Path, identidade: str, metricas: Path) -> None:
+    """Completa a última entrada com as métricas publicadas; uma já completa não é tocada."""
+    registro = ler_registro(caminho)
+    if not registro or registro[-1]["impressao"] != identidade:
+        raise TesteJaAvaliado(
+            f"A última entrada de {caminho} não é desta avaliação: o registro não foi concluído."
+        )
+    entrada = registro[-1]
+    if entrada["sha256_metricas"]:
+        return
+    entrada["metricas_referencia"] = ler_referencia(metricas, COLUNAS_METRICAS)
+    entrada["sha256_metricas"] = hashlib.sha256(metricas.read_bytes()).hexdigest()
+    gravar_registro(caminho, registro)
+
+
+def _commit() -> str:
+    try:
+        return subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=RAIZ, capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "desconhecido"
+
+
+def carregar_modelos(
+    metadados: Mapping[str, Any], models_dir: Path, reports_dir: Path
+) -> tuple[Linha, Linha, list[Linha]]:
+    """Contexto, modelos salvos e linhas de validação dos três modelos, se tudo é desta base.
+
+    O contexto é refeito com os metadados do banco e os estimadores carregados. A impressão dele
+    precisa ser a do manifesto, a dos modelos e a da linha escolhida de `validacao.csv`: elas só
+    coincidem se um mesmo `treinar` terminou de publicar.
+    """
+    refazer = "rode `python -m projeto_a treinar` de novo."
+    validacao_csv = reports_dir / "validacao.csv"
+    for caminho in (models_dir / MANIFEST_MODELOS, models_dir / MODELOS, validacao_csv):
+        if not caminho.is_file():
+            raise VersaoError(f"{caminho} não existe: {refazer}")
+    try:
+        manifesto = json.loads((models_dir / MANIFEST_MODELOS).read_text(encoding="utf-8"))
+        gravado, do_manifesto = manifesto["contexto"], manifesto["impressao"]
+        versao = gravado["pipeline"]["versao_modelagem"]
+        escolhido, concorrente = gravado["escolhido"], gravado["concorrente"]
+    except (ValueError, KeyError, TypeError):
+        raise VersaoError(f"{models_dir / MANIFEST_MODELOS} está ilegível: {refazer}") from None
+    # Antes de carregar: modelos de outra versão do código podem nem abrir.
+    exigir_versao("modelagem", versao)
+    try:
+        salvo = joblib.load(models_dir / MODELOS)
+        modelos, calibrado, dos_modelos = (salvo[c] for c in ("modelos", "calibrado", "impressao"))
+    except Exception:  # um pickle corrompido levanta quase qualquer tipo de erro
+        raise VersaoError(f"{models_dir / MODELOS} está ilegível: {refazer}") from None
+    try:
+        linhas = ler_referencia(validacao_csv, (*COLUNAS_VALIDACAO, "impressao"))
+    except (ValueError, KeyError, TypeError):
+        raise VersaoError(f"{validacao_csv} está ilegível: {refazer}") from None
+
+    contexto = montar_contexto(metadados, versao, modelos, escolhido, concorrente, calibrado)
+    identidade = impressao(contexto)
+    da_validacao = [(li["modelo"], li["impressao"]) for li in linhas if li["impressao"]]
+    validacao = [
+        {c: linha[c] for c in COLUNAS_VALIDACAO} for linha in linhas if linha["modelo"] in modelos
+    ]
+    if (
+        do_manifesto != identidade
+        or dos_modelos != identidade
+        or da_validacao != [(escolhido, identidade)]
+        or len(validacao) != len(modelos)
+    ):
+        raise VersaoError(f"Os modelos não são da base atual ou estão incompletos: {refazer}")
+    return contexto, salvo, validacao
+
+
+def comparar_modelos(
+    y: np.ndarray,
+    escores: Mapping[str, np.ndarray],
+    probs: Mapping[str, np.ndarray],
+    concorrente: str,
+) -> dict[str, pd.DataFrame]:
+    """Métricas dos três modelos e os três pares fixos, com IC do bootstrap pareado."""
+    hgb = next(nome for nome in escores if nome in BOOSTINGS)
+    pares = [("logistica", "recencia"), (hgb, "recencia"), (hgb, "logistica")]
+    pontual = calcular_metricas(y, escores, probs)
+    boot = paired_bootstrap(y, escores, probs)
+    return {
+        METRICAS_TESTE: resumir(boot, pontual),
+        "diferencas_teste.csv": diferencas(boot, pontual, pares, concorrente),
+    }
+
+
+def rodar_avaliacao(
+    conn: Connection,
+    models_dir: Path,
+    reports_dir: Path,
+    nova_avaliacao: bool = False,
+    registro_path: Path | None = None,
+    adiar_conclusao: bool = False,
+) -> list[Path]:
+    """Pontua o teste uma vez e publica os relatórios. A ordem das etapas é a proteção.
+
+    `adiar_conclusao` deixa a entrada incompleta para quem publica depois chamar
+    `concluir_registro`.
+    """
+    registro_path = registro_path or reports_dir / REGISTRO
+    variaveis.checar_colunas(variaveis.FEATURES)
+    metadados = variaveis.exigir_base_atual(conn)
+    contexto, salvo, validacao = carregar_modelos(metadados, models_dir, reports_dir)
+    identidade = impressao(contexto)
+    escolhido = contexto["escolhido"]
+
+    registro = ler_registro(registro_path)
+    situacao = verificar_registro(registro, identidade, nova_avaliacao)
+    if situacao == "repetida":
+        conferir_reproducao(registro[-1]["validacao_referencia"], validacao, "validação")
+    else:
+        registro.append(
+            {
+                "data": datetime.now(UTC).isoformat(timespec="seconds"),
+                "commit": _commit(),
+                "modelo": escolhido,
+                "contexto": contexto,
+                "impressao": identidade,
+                "validacao_referencia": validacao,
+                "metricas_referencia": None,
+                "sha256_metricas": None,
+            }
+        )
+        gravar_registro(registro_path, registro)
+    log.info("Registro do teste: avaliação %s, impressão %s", situacao, identidade[:12])
+
+    # Daqui em diante o teste é lido. Nenhum log ou erro traz número calculado com ele.
+    teste = variaveis.ler_base(conn, ["teste"])
+    if teste.empty:
+        raise CargaError("base_modelo sem o corte de teste: rode `python -m projeto_a variaveis`.")
+    X, y = entradas(teste)
+    modelos, calibrado = salvo["modelos"], salvo["calibrado"]
+    escores = {nome: ranking(modelo, X) for nome, modelo in modelos.items()}
+    probs = {
+        # A sigmoide não muda a ordem: só a probabilidade do escolhido vem do calibrador.
+        nome: (calibrado if calibrado and nome == escolhido else modelo).predict_proba(X)[:, 1]
+        for nome, modelo in modelos.items()
+    }
+    log.info("Teste pontuado: %d investidores", len(teste))
+    tabelas = comparar_modelos(y, escores, probs, contexto["concorrente"])
+
+    if variaveis.exigir_base_atual(conn) != metadados:
+        raise VersaoError("A base mudou durante a avaliação: rode `treinar` de novo.")
+    exigir_versao("modelagem", contexto["pipeline"]["versao_modelagem"])
+    with tempfile.TemporaryDirectory(dir=reports_dir, prefix=".avaliar-teste-") as pasta:
+        for nome, tabela in tabelas.items():
+            gravar_tabela(tabela, Path(pasta) / nome)
+        if situacao == "repetida" and registro[-1]["sha256_metricas"]:
+            conferir_reproducao(
+                registro[-1]["metricas_referencia"],
+                ler_referencia(Path(pasta) / METRICAS_TESTE, COLUNAS_METRICAS),
+                "teste",
+            )
+        for nome in tabelas:
+            (Path(pasta) / nome).replace(reports_dir / nome)
+    if not adiar_conclusao:
+        concluir_registro(registro_path, identidade, reports_dir / METRICAS_TESTE)
+    return [*(reports_dir / nome for nome in tabelas), registro_path]

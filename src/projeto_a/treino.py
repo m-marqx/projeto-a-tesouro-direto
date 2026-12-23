@@ -59,14 +59,15 @@ class ResultadoTreino:
     validacao: pd.DataFrame
 
 
-def _entradas(base: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
+def entradas(base: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
+    """X com as variáveis do modelo e y com o alvo."""
     return base[list(variaveis.FEATURES)], base["alvo"].to_numpy(dtype=int)
 
 
 def ajustar(nome: str, treino: pd.DataFrame, seed: int) -> BaseEstimator:
     """Ajusta o candidato com as linhas de `treino`; os códigos só contam categorias raras."""
     inicio = time.perf_counter()
-    X, y = _entradas(treino)
+    X, y = entradas(treino)
     codigos = treino["codigo_investidor"].to_numpy()
     metadados = {} if nome == "recencia" else {"raras__codigos": codigos}
     modelo = construir_modelo(nome, seed).fit(X, y, **metadados)
@@ -99,7 +100,7 @@ def treinar(base: pd.DataFrame, seed: int = SEED) -> ResultadoTreino:
     treino, validacao = (base[base["papel"] == papel] for papel in ("treino", "validacao"))
     modelos = {nome: ajustar(nome, treino, seed) for nome in CANDIDATOS}
 
-    X, y = _entradas(validacao)
+    X, y = entradas(validacao)
     descricao = _descrever(treino["corte"].unique(), y)
     linhas = [
         {"modelo": nome, **descricao}
@@ -143,7 +144,7 @@ def estabilidade(base: pd.DataFrame, escolhido: str, seed: int = SEED) -> pd.Dat
     for corte in (c for c in cortes.CORTES if c.papel != "teste"):
         avaliado = base[base["corte"] == corte.data]
         treino = base[base["corte"].isin(anteriores)]
-        X, y = _entradas(avaliado)
+        X, y = entradas(avaliado)
         for nome in dict.fromkeys(("recencia", escolhido) if anteriores else ("recencia",)):
             modelo = ajustar(nome, treino, seed) if anteriores else construir_modelo(nome, seed)
             prob = modelo.predict_proba(X)[:, 1] if anteriores else None
@@ -162,11 +163,18 @@ def estabilidade(base: pd.DataFrame, escolhido: str, seed: int = SEED) -> pd.Dat
 
 
 def montar_contexto(
-    metadados: Mapping[str, Any], versao_modelagem: str, resultado: ResultadoTreino
+    metadados: Mapping[str, Any],
+    versao_modelagem: str,
+    modelos: Mapping[str, BaseEstimator],
+    escolhido: str,
+    concorrente: str,
+    calibrado: CalibratedClassifierCV | None,
 ) -> dict[str, Any]:
-    """Tudo que identifica a avaliação (AD-010), com as versões gravadas na carga e na base."""
+    """Tudo que identifica a avaliação (AD-010), com as versões gravadas na carga e na base.
+
+    `modelos` são os três avaliados no teste.
+    """
     carga = metadados["carga"]
-    avaliados = ("recencia", "logistica", resultado.hgb_ref)
     funcoes = (
         paired_bootstrap,
         capture_at_k,
@@ -190,15 +198,13 @@ def montar_contexto(
         },
         "modelos": {
             nome: {
-                "estimador": configuracao(resultado.modelos[nome]),
-                "calibrador": configuracao(
-                    resultado.calibrado if nome == resultado.escolhido else None
-                ),
+                "estimador": configuracao(modelo),
+                "calibrador": configuracao(calibrado if nome == escolhido else None),
             }
-            for nome in avaliados
+            for nome, modelo in modelos.items()
         },
-        "escolhido": resultado.escolhido,
-        "concorrente": resultado.concorrente,
+        "escolhido": escolhido,
+        "concorrente": concorrente,
         "avaliacao": {
             funcao.__name__: {
                 nome: configuracao(parametro.default)
@@ -243,7 +249,17 @@ def rodar_treino(conn: Connection, models_dir: Path, reports_dir: Path) -> list[
     if variaveis.exigir_base_atual(conn) != metadados:
         raise VersaoError("A base mudou durante o treino: rode `treinar` de novo.")
     exigir_versao("modelagem", versao)
-    contexto = montar_contexto(metadados, versao, resultado)
+    avaliados = {
+        nome: resultado.modelos[nome] for nome in ("recencia", "logistica", resultado.hgb_ref)
+    }
+    contexto = montar_contexto(
+        metadados,
+        versao,
+        avaliados,
+        resultado.escolhido,
+        resultado.concorrente,
+        resultado.calibrado,
+    )
     identidade = impressao(contexto)
     validacao = resultado.validacao.assign(
         impressao=np.where(resultado.validacao["escolhido"], identidade, "")
@@ -257,7 +273,7 @@ def rodar_treino(conn: Connection, models_dir: Path, reports_dir: Path) -> list[
         joblib.dump(
             {
                 "impressao": identidade,
-                "modelos": {nome: resultado.modelos[nome] for nome in contexto["modelos"]},
+                "modelos": avaliados,
                 "calibrado": resultado.calibrado,
             },
             parciais[0],

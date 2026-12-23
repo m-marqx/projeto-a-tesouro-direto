@@ -3,10 +3,8 @@
 O cenário é carregado uma vez para o módulo: quem altera o banco o devolve como estava.
 """
 
-import csv
 import json
 import shutil
-from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
@@ -23,7 +21,7 @@ from projeto_a.hipoteses import ler_coorte
 from projeto_a.modelos import CANDIDATOS, impressao, ranking
 from projeto_a.variaveis import FEATURES
 from projeto_a.versoes import versao_etapa
-from tests.fixtures.sintetico import cenario_volumoso, gravar_lote
+from tests.integration.conftest import foto, ler_csv, manifesto
 
 pytestmark = pytest.mark.integration
 
@@ -38,66 +36,6 @@ ARQUIVOS = {
 @pytest.fixture(autouse=True)
 def banco_limpo() -> None:
     """Substitui a limpeza por teste: o cenário volumoso vale para o módulo."""
-
-
-@pytest.fixture(scope="module")
-def pronto(engine: Engine, tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Pasta com o lote bruto e as saídas do primeiro `treinar`, com a base no banco."""
-    pasta = tmp_path_factory.mktemp("volumoso")
-    gravar_lote(pasta / "raw", *cenario_volumoso())
-    with pytest.MonkeyPatch.context() as sessao:
-        apontar(sessao, pasta)
-        assert main(["carregar"]) == 0
-        assert main(["variaveis"]) == 0
-        (pasta / "reports/populacao_cortes.csv").unlink()
-        (pasta / "reports/qualidade_carga.csv").unlink()
-        assert main(["treinar"]) == 0
-    return pasta
-
-
-def apontar(ambiente: pytest.MonkeyPatch, pasta: Path) -> None:
-    for nome, sub in (("RAW_DIR", "raw"), ("REPORTS_DIR", "reports"), ("MODELS_DIR", "models")):
-        ambiente.setattr(config, nome, pasta / sub)
-
-
-@pytest.fixture
-def saida(pronto: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Cópia das saídas prontas, que o teste pode refazer ou estragar."""
-    for sub in ("reports", "models"):
-        shutil.copytree(pronto / sub, tmp_path / sub)
-    apontar(monkeypatch, tmp_path)
-    return tmp_path
-
-
-@pytest.fixture
-def metadados(engine: Engine) -> Iterator[dict[str, dict]]:
-    """Metadados do banco, repostos no fim do teste."""
-    with engine.connect() as conn:
-        originais = dict(conn.execute(text("TABLE metadados_pipeline")).all())
-    yield originais
-    with engine.begin() as conn:
-        conn.execute(text("DELETE FROM metadados_pipeline"))
-        conn.execute(
-            text("INSERT INTO metadados_pipeline VALUES (:etapa, CAST(:conteudo AS jsonb))"),
-            [{"etapa": e, "conteudo": json.dumps(c)} for e, c in originais.items()],
-        )
-
-
-def foto(pasta: Path) -> dict[str, bytes]:
-    return {
-        arquivo.relative_to(pasta).as_posix(): arquivo.read_bytes()
-        for sub in ("models", "reports")
-        for arquivo in (pasta / sub).glob("*")
-    }
-
-
-def ler_csv(caminho: Path) -> list[dict[str, str]]:
-    with caminho.open(encoding="utf-8", newline="") as arquivo:
-        return list(csv.DictReader(arquivo))
-
-
-def manifesto(pasta: Path) -> dict:
-    return json.loads((pasta / "models/manifest_modelos.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture

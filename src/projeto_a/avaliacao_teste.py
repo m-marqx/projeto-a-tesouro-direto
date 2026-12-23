@@ -21,8 +21,10 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator
+from sklearn.inspection import permutation_importance
 from sklearn.metrics import brier_score_loss
-from sqlalchemy import Connection
+from sqlalchemy import Connection, text
 
 from projeto_a import cortes, variaveis
 from projeto_a.amostra import bucket
@@ -31,10 +33,12 @@ from projeto_a.avaliacao import (
     calibration_table,
     capture_at_k,
     diferencas,
+    group_audit,
+    ordenar,
     paired_bootstrap,
     resumir,
 )
-from projeto_a.config import RAIZ
+from projeto_a.config import RAIZ, SEED
 from projeto_a.db import CargaError
 from projeto_a.modelos import BOOSTINGS, impressao, ranking
 from projeto_a.privacidade import suprimir_grupo
@@ -66,6 +70,8 @@ COLUNAS_VALIDACAO = (
     "captura_10",
 )
 COLUNAS_METRICAS = ("modelo", "metrica", "valor", "ic_inf", "ic_sup", "n_boot_validos")
+DIMENSOES = ("genero", "faixa_etaria", "regiao")
+MAX_IMPORTANCIA = 50_000
 TAXAS_CALIBRACAO = ("prob_media", "taxa_observada", "diferenca", "brier")
 _TEXTOS = {"modelo", "metrica", "cortes_de_treino", "impressao"}
 _CONTAGENS = {"n", "n_boot_validos"}
@@ -320,6 +326,61 @@ def medir_calibracao(y: np.ndarray, probs: Mapping[str, np.ndarray]) -> pd.DataF
     return tabela
 
 
+def auditar(
+    conn: Connection,
+    teste: pd.DataFrame,
+    ranking_escolhido: np.ndarray,
+    prob: np.ndarray,
+    desempate: np.ndarray,
+) -> pd.DataFrame:
+    """`group_audit` do escolhido por gênero, faixa etária e região, com o top 20% global.
+
+    Só aqui os atributos de `auditoria_cortes` são lidos, depois da pontuação (AUD-03).
+    """
+    atributos = pd.read_sql(
+        text(
+            f"SELECT codigo_investidor, {', '.join(DIMENSOES)} FROM auditoria_cortes"
+            " WHERE corte = :corte"
+        ),
+        conn,
+        params={"corte": teste["corte"].iloc[0]},
+    )
+    grupos = teste[["codigo_investidor"]].merge(
+        atributos, how="left", on="codigo_investidor", validate="one_to_one"
+    )
+    selecionado = np.zeros(len(teste), dtype=bool)
+    selecionado[ordenar(ranking_escolhido, desempate)[: math.ceil(0.20 * len(teste))]] = True
+    y = teste["alvo"].to_numpy(dtype=int)
+    tabela = group_audit(y, ranking_escolhido, prob, selecionado, grupos[list(DIMENSOES)])
+    return tabela.astype({"n": "Int64", "positivos": "Int64"})
+
+
+def medir_importancia(modelo: BaseEstimator, teste: pd.DataFrame) -> pd.DataFrame:
+    """Queda do PR-AUC ao embaralhar cada variável, da maior para a menor.
+
+    `modelo` é o escolhido sem calibrador, que não mudaria a ordem. Na recência o scorer usa
+    `decision_function`, os dias brutos, como nos outros relatórios.
+    """
+    if len(teste) > MAX_IMPORTANCIA:
+        teste = teste.sample(MAX_IMPORTANCIA, random_state=SEED)
+    X, y = entradas(teste)
+    resultado = permutation_importance(
+        modelo,
+        X,
+        y,
+        scoring="average_precision",
+        n_repeats=5,
+        random_state=SEED,
+    )
+    return pd.DataFrame(
+        {
+            "variavel": X.columns,
+            "queda_media": resultado.importances_mean,
+            "queda_desvio": resultado.importances_std,
+        }
+    ).sort_values("queda_media", ascending=False, kind="stable")
+
+
 def completar_estabilidade(
     anterior: pd.DataFrame,
     tabelas: Mapping[str, pd.DataFrame],
@@ -403,6 +464,10 @@ def rodar_avaliacao(
     desempate = teste["codigo_investidor"].map(bucket).to_numpy()
     tabelas[CAPTURA] = medir_captura(y, escores, desempate)
     tabelas["calibracao.csv"] = medir_calibracao(y, probs)
+    log.info("Métricas, bootstrap, captura e calibração prontos")
+    tabelas["auditoria.csv"] = auditar(conn, teste, escores[escolhido], probs[escolhido], desempate)
+    tabelas["importancia.csv"] = medir_importancia(modelos[escolhido], teste)
+    log.info("Auditoria e importância prontas")
     descricao = {
         "cortes_de_treino": validacao[0]["cortes_de_treino"],
         "n": len(y),

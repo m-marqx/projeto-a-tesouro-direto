@@ -4,6 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn.base import clone
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.frozen import FrozenEstimator
 from sklearn.isotonic import IsotonicRegression
 from sklearn.pipeline import make_pipeline
 
@@ -98,3 +100,18 @@ def test_recencia_ordena_pelos_dias_e_da_probabilidade_isotonica() -> None:
     # Fora do intervalo do treino, repete a probabilidade do extremo.
     fora = pd.DataFrame({"dias_desde_ultima_compra": [-1.0, 9999.0]})
     assert modelo.predict_proba(fora)[:, 1] == pytest.approx([prob[:, 1].min(), prob[:, 1].max()])
+
+
+def test_recencia_aceita_o_calibrador_sigmoide() -> None:
+    # A recência pode vencer a escolha e então passa pela mesma recalibração (MOD-04).
+    rng = np.random.default_rng(1)
+    X = pd.DataFrame({"dias_desde_ultima_compra": rng.integers(0, 366, 500)})
+    y = (rng.random(500) < X["dias_desde_ultima_compra"] / 366).astype(int)
+    modelo = Recencia().fit(X, y)
+
+    calibrado = CalibratedClassifierCV(FrozenEstimator(modelo), method="sigmoid").fit(X, y)
+
+    prob = calibrado.predict_proba(X)[:, 1]
+    assert ((prob > 0) & (prob < 1)).all()
+    assert (np.diff(prob[np.argsort(X["dias_desde_ultima_compra"])]) >= 0).all()
+    assert modelo.predict(X).tolist() == (modelo.predict_proba(X)[:, 1] > 0.5).astype(int).tolist()

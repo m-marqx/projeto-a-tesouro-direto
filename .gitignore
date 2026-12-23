@@ -6,6 +6,9 @@
 # Dados do Tesouro Transparente e tudo que estiver em nível de investidor (nunca versionado)
 data/
 models/
+
+# Temporários de avaliar-teste: sobram com números do teste se o processo for morto
+reports/.avaliar-teste-*/
 *.zip
 *.gz
 *.parquet

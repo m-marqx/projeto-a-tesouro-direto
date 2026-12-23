@@ -253,7 +253,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 | VAZ-04 | P1: Vazamento (AC4) | RNF03, critério de aceite | Execute | Verified |
 | HIP-01 | P1: Canal (AC1) | RF06 | Execute | Verified |
 | HIP-02 | P1: Canal (AC2) | RF06 | Execute | Verified |
-| HIP-03 | P1: Canal (AC3) | RF06 | Execute | Verified em 2026-12-23; a regra do resto (AD-014) entrou depois e espera o Verifier da feature 03 |
+| HIP-03 | P1: Canal (AC3) | RF06 | Execute | Verified, com a regra do resto (AD-014) conferida pelo Verifier da feature 03 em 2026-12-23 |
 | HIP-04 | P2: Kaplan-Meier (AC1, AC2) | RF07 | Execute | Verified |
 | HIP-05 | P2: Kaplan-Meier (AC3) | RF07 | Execute | Verified |
 | HIP-06 | P2: Kaplan-Meier (AC4) | RF07 | Execute | Verified |

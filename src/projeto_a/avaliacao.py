@@ -90,13 +90,18 @@ def needs_recalibration(tabela: pd.DataFrame, tol: float = 0.05) -> bool:
 def calcular_metricas(
     y: np.ndarray, ranking: Mapping[str, np.ndarray], prob: Mapping[str, np.ndarray]
 ) -> dict[tuple[str, str], float]:
-    """Valor de cada (modelo, métrica); as de ordenação são NaN quando `y` tem uma só classe."""
+    """Valor de cada (modelo, métrica).
+
+    As de ordenação são NaN quando `y` tem uma só classe, e o Brier, sem `prob` do modelo.
+    """
     duas_classes = 0 < y.sum() < len(y)
     valores = {}
     for modelo in ranking:
         for nome, funcao in (("pr_auc", average_precision_score), ("roc_auc", roc_auc_score)):
             valores[modelo, nome] = float(funcao(y, ranking[modelo])) if duas_classes else math.nan
-        valores[modelo, "brier"] = float(brier_score_loss(y, prob[modelo], pos_label=1))
+        valores[modelo, "brier"] = (
+            float(brier_score_loss(y, prob[modelo], pos_label=1)) if modelo in prob else math.nan
+        )
     return valores
 
 

@@ -114,12 +114,12 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Dois modelos com o mesmo escore: diferença 0 e IC [0; 0] nas três métricas
-- [ ] Escore perfeito contra escore aleatório: IC da diferença de PR-AUC acima de zero e `ic_exclui_zero` verdadeiro
-- [ ] Amostra com 1 positivo em 50: reamostragens sem positivo contadas fora de `n_boot_validos`
-- [ ] Mesma semente: resultado idêntico; semente diferente: resultado diferente
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 4 novos pass
+- [x] Dois modelos com o mesmo escore: diferença 0 e IC [0; 0] nas três métricas
+- [x] Escore perfeito contra escore aleatório: IC da diferença de PR-AUC acima de zero e `ic_exclui_zero` verdadeiro
+- [x] Amostra com 1 positivo em 50: reamostragens sem positivo contadas fora de `n_boot_validos`
+- [x] Mesma semente: resultado idêntico; semente diferente: resultado diferente
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: anteriores + 4 novos pass
 
 **Tests**: unit
 **Gate**: quick

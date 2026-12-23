@@ -249,12 +249,12 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Linhas para todos os cortes até a validação. Primeiro treino só recência sem Brier. Demais com escolhido e recência sem duplicar `(corte, modelo)`. Testar recência vencedora e os dois calendários
-- [ ] No calendário padrão, `cortes_de_treino` de 2025-05-31 lista só 2024-05-31 e 2024-11-30; no recuado, as três datas vêm dos respectivos cortes de `CORTES`
-- [ ] Conferir em cada ajuste de janela que as categorias aprendidas usam apenas códigos dos treinos anteriores
-- [ ] Base com o sinal invertido no terceiro corte de treino: a queda de PR-AUC aparece nesse corte, identificado pelo calendário
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [x] Linhas para todos os cortes até a validação. Primeiro treino só recência sem Brier. Demais com escolhido e recência sem duplicar `(corte, modelo)`. Testar recência vencedora e os dois calendários
+- [x] No calendário padrão, `cortes_de_treino` de 2025-05-31 lista só 2024-05-31 e 2024-11-30; no recuado, as três datas vêm dos respectivos cortes de `CORTES`
+- [x] Conferir em cada ajuste de janela que as categorias aprendidas usam apenas códigos dos treinos anteriores
+- [x] Base com o sinal invertido no terceiro corte de treino: a queda de PR-AUC aparece nesse corte, identificado pelo calendário
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: anteriores + 3 novos pass
 
 **Tests**: unit
 **Gate**: quick

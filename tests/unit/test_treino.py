@@ -13,12 +13,12 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 from sklearn.preprocessing import OneHotEncoder, StandardScaler, TargetEncoder
 
-from projeto_a import treino, variaveis
+from projeto_a import cortes, treino, variaveis
 from projeto_a.amostra import bucket
 from projeto_a.avaliacao import calibration_table, capture_at_k
-from projeto_a.cortes import CORTES
+from projeto_a.cortes import CORTES, montar_cortes
 from projeto_a.modelos import CANDIDATOS, RareGrouper, Recencia
-from projeto_a.treino import ResultadoTreino, treinar
+from projeto_a.treino import ResultadoTreino, estabilidade, treinar
 from projeto_a.variaveis import CATEGORICAS, FEATURES, LeakageError
 
 N = 1500  # linhas por corte
@@ -281,3 +281,86 @@ def test_recencia_escolhida_tem_concorrente_diferente(
     assert (resultado.escolhido, resultado.concorrente) == ("recencia", "hgb_15_0.1")
     assert resultado.hgb_ref == "hgb_15_0.1"
     assert isinstance(resultado.calibrado.estimator.estimator, Recencia)
+
+
+CALENDARIOS = {
+    date(2026, 5, 31): ["2024-05-31", "2024-11-30", "2025-05-31", "2025-11-30"],
+    date(2026, 4, 30): ["2024-04-30", "2024-10-31", "2025-04-30", "2025-10-31"],
+}
+
+
+@pytest.mark.parametrize("corte_teste", CALENDARIOS)
+@pytest.mark.parametrize("escolhido", ["recencia", "logistica"])
+def test_estabilidade_usa_so_os_treinos_anteriores(
+    monkeypatch: pytest.MonkeyPatch,
+    ajustes: list[tuple[str, dict, object]],
+    corte_teste: date,
+    escolhido: str,
+) -> None:
+    calendario = montar_cortes(corte_teste)
+    monkeypatch.setattr(cortes, "CORTES", calendario)
+    base = criar_base(calendario)
+    datas = CALENDARIOS[corte_teste]
+
+    tabela = estabilidade(base, escolhido)
+
+    modelos = ["recencia"] if escolhido == "recencia" else ["recencia", escolhido]
+    esperado = [(datas[0], "treino", "recencia", "")] + [
+        (data, "validacao" if i == 3 else "treino", modelo, ";".join(datas[:i]))
+        for i, data in enumerate(datas)
+        if i
+        for modelo in modelos
+    ]
+    chaves = tabela.assign(corte=tabela["corte"].astype(str))
+    assert (
+        list(
+            chaves[["corte", "papel", "modelo", "cortes_de_treino"]].itertuples(
+                index=False, name=None
+            )
+        )
+        == esperado
+    )
+    assert tabela["brier"].isna().tolist() == [True] + [False] * (len(esperado) - 1)
+    assert tabela[["pr_auc", "roc_auc", "captura_10"]].notna().all(axis=None)
+    assert set(tabela["n"]) == {N}
+    assert not tabela["calibrado"].any()
+
+    # Cada ajuste, inclusive o das categorias raras, viu só os cortes anteriores.
+    finais = "RareGrouper" if escolhido == "logistica" else "Recencia"
+    vistos = [args for nome, args, _ in ajustes if nome == finais]
+    assert [len(args["X"]) for args in vistos] == [N, 2 * N, 3 * N]
+    for i, args in enumerate(vistos, 1):
+        anteriores = base[base["corte"].astype(str).isin(datas[:i])]
+        assert args["X"].index.equals(anteriores.index)
+        if escolhido == "logistica":
+            assert list(args["codigos"]) == anteriores["codigo_investidor"].tolist()
+
+
+def test_ultima_janela_da_estabilidade_repete_a_validacao(
+    base: pd.DataFrame, resultado: ResultadoTreino
+) -> None:
+    ultima = estabilidade(base, "logistica").query("papel == 'validacao'").set_index("modelo")
+    validacao = resultado.validacao.set_index("modelo").loc[ultima.index]
+    for coluna in ("cortes_de_treino", "n", "taxa_base", *METRICAS):
+        assert ultima[coluna].tolist() == validacao[coluna].tolist(), coluna
+
+
+def test_primeiro_corte_ordena_pelos_dias(base: pd.DataFrame) -> None:
+    primeiro = base[base["corte"] == CORTES[0].data]
+    linha = estabilidade(base, "recencia").iloc[0]
+    dias, y = primeiro["dias_desde_ultima_compra"], primeiro["alvo"]
+    assert linha["taxa_base"] == y.mean()
+    assert linha["pr_auc"] == average_precision_score(y, dias)
+    assert linha["roc_auc"] == roc_auc_score(y, dias)
+
+
+def test_sinal_invertido_num_corte_derruba_so_aquele_corte() -> None:
+    corte = CORTES[2].data
+    tabela = estabilidade(criar_base(invertido=corte), "logistica")
+    for modelo in ("recencia", "logistica"):
+        do_modelo = tabela[tabela["modelo"] == modelo].set_index("corte")
+        queda = do_modelo["roc_auc"] < 0.5
+        assert queda[queda].index.tolist() == [corte]
+        assert do_modelo["pr_auc"].idxmin() == corte
+        # O PR-AUC cai para menos que a taxa base, o de uma ordenação ao acaso.
+        assert do_modelo.loc[corte, "pr_auc"] < do_modelo.loc[corte, "taxa_base"]

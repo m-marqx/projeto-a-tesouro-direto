@@ -113,8 +113,13 @@ def test_treinar_grava_modelos_manifesto_e_relatorios(engine: Engine, pronto: Pa
         "versao_base": versao_etapa("base"),
         "versao_modelagem": versao_etapa("modelagem"),
     }
-    assert contexto["avaliacao"]["paired_bootstrap"] == {"n_boot": 1000, "seed": 42}
-    assert contexto["avaliacao"]["capture_at_k"] == {"ks": [0.05, 0.1, 0.2, 0.3]}
+    assert contexto["avaliacao"] == {
+        "paired_bootstrap": {"n_boot": 1000, "seed": 42},
+        "capture_at_k": {"ks": [0.05, 0.1, 0.2, 0.3]},
+        "calibration_table": {"n_bins": 10},
+        "needs_recalibration": {"tol": 0.05},
+        "group_audit": {"min_n": 100, "min_pos": 20, "tol": 0.05},
+    }
 
     estabilidade = ler_csv(pronto / "reports/estabilidade.csv")
     assert list(estabilidade[0]) == [

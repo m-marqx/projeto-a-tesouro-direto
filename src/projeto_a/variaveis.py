@@ -22,6 +22,7 @@ TABELAS = {
     "110_populacao_alvo.sql": "populacao",
     "120_rfv.sql": "rfv",
     "121_diversidade_saidas_canal.sql": "diversidade_saidas_canal",
+    "122_vencimentos.sql": "vencimentos",
 }
 
 COLUNAS_POPULACAO = (

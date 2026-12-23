@@ -316,13 +316,13 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] `base_modelo` com uma linha por (corte, código), as 21 colunas de `FEATURES`, `papel` e `alvo`, sem colunas da auditoria
-- [ ] `checar_colunas` levanta `LeakageError` para cada uma das 10 colunas proibidas e aceita `FEATURES`
-- [ ] `python -m projeto_a variaveis` duas vezes no fixture dá tabelas idênticas; sem carga prévia, sai com código 1 e a instrução
-- [ ] A base guarda carga efetiva, cobertura, cortes, m, código de compra, FEATURES e as versões da carga e da base. Alterar SQL de tipagem ou remover `versao_carga` exige `carregar` antes de escrever. Falha no meio da construção deixa `base` ausente
-- [ ] `exigir_base_atual` pede `variaveis` após alteração de `sql/120_*.sql` com os mesmos nomes de colunas. Alterar apenas o README é permitido. Uma base antiga com calendário incompatível é recusada mesmo após uma tentativa de reconstrução sem escrita
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Test count: cobrir montagem, colunas proibidas, repetição, proveniência e falhas antes/depois da invalidação dos metadados
+- [x] `base_modelo` com uma linha por (corte, código), as 21 colunas de `FEATURES`, `papel` e `alvo`, sem colunas da auditoria
+- [x] `checar_colunas` levanta `LeakageError` para cada uma das 10 colunas proibidas e aceita `FEATURES`
+- [x] `python -m projeto_a variaveis` duas vezes no fixture dá tabelas idênticas; sem carga prévia, sai com código 1 e a instrução
+- [x] A base guarda carga efetiva, cobertura, cortes, m, código de compra, FEATURES e as versões da carga e da base. Alterar SQL de tipagem ou remover `versao_carga` exige `carregar` antes de escrever. Falha no meio da construção deixa `base` ausente
+- [x] `exigir_base_atual` pede `variaveis` após alteração de `sql/120_*.sql` com os mesmos nomes de colunas. Alterar apenas o README é permitido. Uma base antiga com calendário incompatível é recusada mesmo após uma tentativa de reconstrução sem escrita
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] Test count: cobrir montagem, colunas proibidas, repetição, proveniência e falhas antes/depois da invalidação dos metadados
 
 **Tests**: integration
 **Gate**: build

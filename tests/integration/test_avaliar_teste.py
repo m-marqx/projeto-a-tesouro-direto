@@ -183,10 +183,11 @@ def test_treinar_so_le_treino_e_validacao(saida: Path, leituras: list[Leitura]) 
 
 
 def test_log_so_traz_o_numero_de_investidores(
-    saida: Path, caplog: pytest.LogCaptureFixture
+    saida: Path, caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     caplog.set_level("DEBUG")
     assert main(AVALIAR) == 0
+    assert capsys.readouterr().err == ""
     mensagens = [r.getMessage() for r in caplog.records if r.name.startswith("projeto_a")]
     texto = re.sub(r"impressão \w+", "", "\n".join(mensagens))
     assert re.findall(r"\d[\d.,]*", texto) == [ler_csv(saida / POPULACAO)[-1]["n_populacao"]]
@@ -475,6 +476,7 @@ def test_decil_com_99_investidores_sai_sem_taxas(
 def test_corte_com_99_investidores_sai_sem_taxas_na_calibracao() -> None:
     tabela = avaliacao_teste.medir_calibracao(np.arange(99) % 2, {"m": np.linspace(0, 1, 99)})
     assert tabela["n"].tolist() == [10] * 9 + [9, 99]
+    assert tabela["suprimido"].all()
     taxas = ["prob_media", "taxa_observada", "diferenca", "brier"]
     assert tabela[taxas].isna().all(axis=None)
 
@@ -684,6 +686,26 @@ def test_auditoria_da_recencia_sem_calibrador_ordena_pelos_dias(
         assert publicado.loc[grupo, "pr_auc"] == pytest.approx(esperado, abs=1e-6)
 
 
+def test_top_20_da_auditoria_segue_o_ranking_e_nao_a_probabilidade(
+    engine: Engine, pontuado: tuple[pd.DataFrame, dict[str, dict]]
+) -> None:
+    teste = pontuado[0]
+    n = len(teste)
+    ordem = np.random.default_rng(0).permutation(n).astype(float)
+    with engine.connect() as conn:
+        tabela = avaliacao_teste.auditar(conn, teste, ordem, np.full(n, 0.5), np.zeros(n))
+        genero = text("SELECT codigo_investidor, genero FROM auditoria_cortes WHERE corte = :c")
+        generos = pd.read_sql(genero, conn, params={"c": "2026-05-31"})
+    dados = teste.assign(topo=ordem >= n - math.ceil(0.20 * n)).merge(
+        generos, on="codigo_investidor"
+    )
+    publicado = tabela.query("dimensao == 'genero'").set_index("grupo")
+    for grupo, parte in dados.groupby("genero"):
+        recall = parte.loc[parte["alvo"] == 1, "topo"].mean()
+        assert publicado.loc[grupo, "recall_top20"] == pytest.approx(recall)
+        assert publicado.loc[grupo, "taxa_selecao_top20"] == pytest.approx(parte["topo"].mean())
+
+
 def test_atributos_da_auditoria_nao_chegam_ao_modelo(
     saida: Path, leituras: list[Leitura], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -749,7 +771,7 @@ def test_importancia_mede_a_queda_do_pr_auc(
     assert calculadas[0].importances.shape == (21, 5)
 
 
-@pytest.mark.parametrize(("n", "usadas"), [(50_000, 50_000), (50_001, 50_000)])
+@pytest.mark.parametrize(("n", "usadas"), [(50_000, 50_000), (50_001, 50_000), (100_000, 50_000)])
 def test_importancia_usa_ate_50_mil_linhas(
     pontuado: tuple[pd.DataFrame, dict[str, dict]],
     monkeypatch: pytest.MonkeyPatch,
@@ -770,7 +792,8 @@ def test_importancia_usa_ate_50_mil_linhas(
         avaliacao_teste.medir_importancia(Recencia(), grande)
     (X, y), (repetido, _) = entradas
     assert len(X) == len(y) == usadas
-    assert X.index.max() == n - 1  # sorteadas, não as primeiras
+    # Sorteadas do corte inteiro, não tiradas de uma ponta.
+    assert (X.index < n / 2).mean() == pytest.approx(0.5, abs=0.02)
     assert X.index.is_unique
     assert np.array_equal(y, grande.loc[X.index, "alvo"])
     assert X.index.equals(repetido.index)

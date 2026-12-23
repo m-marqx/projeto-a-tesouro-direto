@@ -216,11 +216,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Cada coluna bate com o valor à mão para os 3 investidores do fixture
-- [ ] Duas linhas de compra no mesmo dia contam 1 em `n_dias_compra_*`; compra no corte dá recência 0
-- [ ] Sem compra em J_3 dá 0, não `NULL`; o Tesouro Selic com `valor_titulo = 0` soma o `valor_operacao`
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: anteriores + 4 novos pass
+- [x] Cada coluna bate com o valor à mão para os 3 investidores do fixture
+- [x] Duas linhas de compra no mesmo dia contam 1 em `n_dias_compra_*`; compra no corte dá recência 0
+- [x] Sem compra em J_3 dá 0, não `NULL`; o Tesouro Selic com `valor_titulo = 0` soma o `valor_operacao`
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Test count: anteriores + 4 novos pass
 
 **Tests**: integration
 **Gate**: full

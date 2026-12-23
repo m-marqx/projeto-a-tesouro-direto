@@ -1,0 +1,4 @@
+corte,principal,n_homebroker,n_site,n_misto,suprimido_homebroker,suprimido_site,taxa_homebroker,taxa_site,diff_pp,ci_low_pp,ci_high_pp,z,p_value,cohen_h
+2024-05-31,False,169158,5713,797,False,False,0.6357,0.4225,21.3174,20.0162,22.6187,32.8007,5.755e-236,0.4304
+2024-11-30,False,184372,6639,904,False,False,0.6041,0.4089,19.5185,18.315,20.722,31.8593,9.772e-223,0.3929
+2025-05-31,True,220840,8141,1209,False,False,0.6629,0.5193,14.3586,13.2555,15.4617,26.8171,2.043e-158,0.2932

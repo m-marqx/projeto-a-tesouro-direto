@@ -396,8 +396,8 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] Refazer `carregar` após a mudança de `qualidade.py`. Gerar os quatro CSVs com dados reais e registrar tempos no log
-- [ ] Handoff contém somente taxas publicáveis de treino e validação. Conferir supressões e ausência de qualquer agregado do alvo de teste em CSVs, log e Handoff
+- [x] Refazer `carregar` após a mudança de `qualidade.py`. Gerar os quatro CSVs com dados reais e registrar tempos no log
+- [x] Handoff contém somente taxas publicáveis de treino e validação. Conferir supressões e ausência de qualquer agregado do alvo de teste em CSVs, log e Handoff
 
 **Tests**: none
 **Gate**: build

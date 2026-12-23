@@ -286,6 +286,29 @@ def test_probabilidade_media_do_resto_tambem_nao_pode_ser_deduzida(
         assert resto_escondido(resultado, partes, 38)
 
 
+def test_probabilidade_do_resto_com_pessoas_sem_valor_e_grupo_so_com_contagem() -> None:
+    n = 125_000
+    y, _, selecionado = parte(n, 75_000, 25_000)
+    ocultos = parte(38, 20, 20)
+    # As pessoas sem valor na dimensão entram no total do corte, como em `calibracao.csv`.
+    partes = {
+        "a": (y, np.full(n, 0.60049), selecionado),
+        "b": (y, np.full(n, 0.60049), selecionado),
+        None: (ocultos[0], np.full(38, 0.5), ocultos[2]),
+    }
+    resultado = auditar(partes)
+    assert resultado["prob_media"].tolist() == [0.6, 0.6]
+    assert resto_escondido(resultado, partes, 38)
+
+    # Um grupo com n e sem taxa só abaixa o mínimo do resto. O máximo continua curto.
+    partes["a"] = partes["b"] = (y, np.full(n, 0.59951), selecionado)
+    partes["poucos"] = (parte(200, 10, 40)[0], np.zeros(200), parte(200, 10, 40)[2])
+    resultado = auditar(partes)
+    assert casas_publicadas(resultado.loc[["a", "b"]]) == 2
+    assert np.isnan(resultado.loc["poucos", "prob_media"])
+    assert resto_escondido(resultado, partes, 38)
+
+
 def test_minimo_de_20_positivos_tambem_limita_o_resto() -> None:
     # A taxa 0,01 admite de 11 a 29 positivos, mas quem tem taxa publicada tem 20 ou mais: o resto
     # teria no máximo 5 dos 12. Os selecionados, sozinhos, passariam com duas casas.

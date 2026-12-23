@@ -134,20 +134,34 @@ def casas_publicadas(resultado: pd.DataFrame) -> int | None:
     return next(casas for casas in (2, 3, 6) if taxas.round(casas).equals(taxas))
 
 
-def atacar(resultado: pd.DataFrame, positivos: int) -> tuple[int, int]:
-    """Menor e maior número de positivos do resto que o relatório e o total publicado admitem.
+def atacar(resultado: pd.DataFrame, coluna: str, total: int) -> tuple[int, int]:
+    """Menor e maior contagem do resto que a taxa de `coluna` e o total publicado admitem.
 
-    O atacante conhece as regras: um grupo com n e sem taxa tem de 0 a 19 positivos.
+    O atacante conhece as regras: com taxa, um grupo tem 20 positivos ou mais; com n e sem taxa,
+    tem de 0 a 19. Dos selecionados de um grupo sem taxa ele não sabe nada.
     """
-    menor = maior = positivos
+    menor = maior = total
     casas = casas_publicadas(resultado)
-    for n, taxa in resultado.loc[resultado["n"].notna(), ["n", "taxa_base"]].to_numpy(float):
-        possiveis = np.arange(20)
+    for n, taxa in resultado.loc[resultado["n"].notna(), ["n", coluna]].to_numpy(float):
+        possiveis = np.arange(n + 1)
+        if coluna == "taxa_base":
+            possiveis = possiveis[:20] if np.isnan(taxa) else possiveis[20:]
         if not np.isnan(taxa):
-            possiveis = np.arange(20, n + 1)
             possiveis = possiveis[np.round(possiveis / n, casas) == taxa]
         menor, maior = menor - possiveis.max(), maior - possiveis.min()
     return int(menor), int(maior)
+
+
+def resto_escondido(
+    resultado: pd.DataFrame, partes: dict[str | None, tuple[np.ndarray, ...]], resto: int
+) -> bool:
+    """O ataque não exclui nenhuma contagem de positivos nem de selecionados do resto."""
+    totais = {
+        "taxa_base": sum(y.sum() for y, _, _ in partes.values()),
+        "taxa_selecao_top20": sum(selecionado.sum() for _, _, selecionado in partes.values()),
+    }
+    intervalos = [atacar(resultado, coluna, total) for coluna, total in totais.items()]
+    return all(menor <= 0 and maior >= resto for menor, maior in intervalos)
 
 
 @pytest.mark.parametrize(
@@ -168,8 +182,6 @@ def atacar(resultado: pd.DataFrame, positivos: int) -> tuple[int, int]:
         ([(300, 100), (300, 200)], (1, 1), 2),
         # Quem tem menos de 20 positivos também fica sem a contagem, e a incerteza dele conta.
         ([(300, 100), (400, 10)], (15, 5), 3),
-        # A taxa 0,01 admite de 11 a 29 positivos, mas quem tem taxa publicada tem 20 ou mais.
-        ([(2_000, 20)], (12, 5), None),
     ],
 )
 @pytest.mark.parametrize("origem", ["suprimido", "sem_valor", "os_dois"])
@@ -192,12 +204,46 @@ def test_resto_pequeno_nao_pode_ser_deduzido(
     assert resultado["positivos"].isna().all()
     assert casas_publicadas(resultado) == casas
     if casas:
-        menor, maior = atacar(resultado, sum(k for _, k in grupos) + positivos_ocultos)
-        assert menor <= 0
-        assert maior >= n_oculto
+        assert resto_escondido(resultado, partes, n_oculto)
     com_metricas = [positivos >= 20 for _, positivos in grupos]
     assert publicados["taxa_base"].notna().tolist() == [m and bool(casas) for m in com_metricas]
     assert publicados["relevante"].notna().tolist() == com_metricas
+
+
+@pytest.mark.parametrize(
+    ("grupo", "selecionados_ocultos", "casas"),
+    [
+        # Os positivos estão escondidos com três casas em todos os casos, menos o de 5.000, que
+        # precisa de duas. A taxa de seleção é que limita os selecionados do resto.
+        ((125_000, 75_000, 25_000), 20, 3),
+        ((125_000, 75_000, 25_061), 38, 2),
+        ((125_000, 75_000, 24_939), 0, 2),
+        ((60_000, 30_000, 0), 38, 2),
+        ((5_000, 2_500, 1_000), 20, 2),
+        ((5_000, 2_500, 1_024), 38, None),
+        ((5_000, 2_500, 976), 0, None),
+    ],
+)
+def test_selecionados_do_resto_tambem_nao_podem_ser_deduzidos(
+    grupo: tuple[int, int, int], selecionados_ocultos: int, casas: int | None
+) -> None:
+    partes = {
+        "a": parte(*grupo),
+        "b": parte(*grupo),
+        "pequeno": parte(38, 20, selecionados_ocultos),
+    }
+    resultado = auditar(partes)
+    assert casas_publicadas(resultado) == casas
+    assert resultado["positivos"].isna().all()
+    if casas:
+        assert resto_escondido(resultado, partes, 38)
+
+
+def test_minimo_de_20_positivos_tambem_limita_o_resto() -> None:
+    # A taxa 0,01 admite de 11 a 29 positivos, mas quem tem taxa publicada tem 20 ou mais: o resto
+    # teria no máximo 5 dos 12. Os selecionados, sozinhos, passariam com duas casas.
+    resultado = auditar({"a": parte(2_000, 20, 400), None: parte(12, 5, 6)})
+    assert casas_publicadas(resultado) is None
 
 
 def test_resto_pequeno_em_dimensoes_sorteadas() -> None:
@@ -215,9 +261,7 @@ def test_resto_pequeno_em_dimensoes_sorteadas() -> None:
         vistas.add(casas)
         assert resultado["positivos"].isna().all()
         if casas:
-            menor, maior = atacar(resultado, sum(y.sum() for y, _, _ in partes.values()))
-            assert menor <= 0
-            assert maior >= n_oculto
+            assert resto_escondido(resultado, partes, n_oculto)
     assert vistas == {2, 3, None}
 
 

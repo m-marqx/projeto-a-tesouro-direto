@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/03-modelos-avaliacao/design.md`
-**Status**: Draft
+**Status**: Done (2026-12-23)
 
 ---
 
@@ -386,10 +386,10 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] `treinar` roda uma vez. Registrar no Handoff os ids de escolhido e concorrente e a decisão de recalibração antes de consultar o teste
-- [ ] `avaliar-teste` roda uma vez. Conferir registro completo, taxas permitidas de população e desvios observados para o README
-- [ ] O notebook roda do início ao fim lendo só `reports/*.csv`
-- [ ] Nenhum ajuste de modelo depois de ver o teste; se for indispensável, `--nova-avaliacao` e registro no Handoff para o README
+- [x] `treinar` roda uma vez. Registrar no Handoff os ids de escolhido e concorrente e a decisão de recalibração antes de consultar o teste
+- [x] `avaliar-teste` roda uma vez. Conferir registro completo, taxas permitidas de população e desvios observados para o README
+- [x] O notebook roda do início ao fim lendo só `reports/*.csv`
+- [x] Nenhum ajuste de modelo depois de ver o teste; se for indispensável, `--nova-avaliacao` e registro no Handoff para o README
 
 **Tests**: none
 **Gate**: build

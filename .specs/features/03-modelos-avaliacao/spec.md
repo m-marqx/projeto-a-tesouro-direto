@@ -1,6 +1,6 @@
 # 03 — Modelos e avaliação: três modelos, teste único com IC, captura, calibração, estabilidade e auditoria — Specification
 
-**Status**: Draft
+**Status**: Implemented (2026-12-23)
 **PRD**: Projeto A (RF08, RF09, RF10, RF11, RF12; critérios de aceite de PR-AUC com IC, Brier e calibração, captura com 10% e 20%, métricas por corte e auditoria)
 **Scope**: Complex
 
@@ -10,9 +10,9 @@ A área de relacionamento precisa saber se o modelo escolhe melhor que a regra d
 
 ## Goals
 
-- [ ] `python -m projeto_a treinar` treina recência, regressão logística e gradient boosting nos cortes de treino, escolhe pelo corte de validação e grava `reports/validacao.csv` e `reports/estabilidade.csv`.
-- [ ] `python -m projeto_a avaliar-teste` pontua o corte de teste uma vez, completa `reports/populacao_cortes.csv` e grava `reports/metricas_teste.csv`, `reports/diferencas_teste.csv`, `reports/captura.csv`, `reports/calibracao.csv`, `reports/importancia.csv` e `reports/auditoria.csv`.
-- [ ] A diferença de PR-AUC entre o concorrente definido na validação e a recência tem IC de 95% publicado, com o vencedor operacional identificado separadamente.
+- [x] `python -m projeto_a treinar` treina recência, regressão logística e gradient boosting nos cortes de treino, escolhe pelo corte de validação e grava `reports/validacao.csv` e `reports/estabilidade.csv`.
+- [x] `python -m projeto_a avaliar-teste` pontua o corte de teste uma vez, completa `reports/populacao_cortes.csv` e grava `reports/metricas_teste.csv`, `reports/diferencas_teste.csv`, `reports/captura.csv`, `reports/calibracao.csv`, `reports/importancia.csv` e `reports/auditoria.csv`.
+- [x] A diferença de PR-AUC entre o concorrente definido na validação e a recência tem IC de 95% publicado, com o vencedor operacional identificado separadamente.
 
 ## Out of Scope
 
@@ -174,25 +174,25 @@ A área de relacionamento precisa saber se o modelo escolhe melhor que a regra d
 
 | Requirement ID | Story | PRD | Phase | Status |
 | -------------- | ----- | --- | ----- | ------ |
-| MOD-01 | P1: Treinar (AC1) | RF08 | Execute | Verified com dados sintéticos; falta a T12 |
-| MOD-02 | P1: Treinar (AC2) | RF08 | Execute | Verified com dados sintéticos; falta a T12 |
-| MOD-03 | P1: Treinar (AC3) | RF08 | Execute | Verified com dados sintéticos; falta a T12 |
-| MOD-04 | P1: Treinar (AC4) | RF10, critério de calibração | Execute | Verified com dados sintéticos; falta a T12 |
-| MOD-05 | P1: Treinar (AC5) | RNF06 | Execute | Verified com dados sintéticos; falta a T12 |
-| MOD-06 | P1: Treinar (AC6) | RNF01 | Execute | Verified com dados sintéticos; falta a T12 |
-| AVA-01 | P1: Teste (AC1, AC2, AC6) | RF09 | Execute | Verified com dados sintéticos; falta a T12 |
-| AVA-02 | P1: Teste (AC3) | RF09 | Execute | Verified com dados sintéticos; falta a T12 |
-| AVA-03 | P1: Teste (AC4) | RF09, critério de PR-AUC | Execute | Verified com dados sintéticos; falta a T12 |
-| AVA-04 | P1: Teste (AC5) | RNF01 | Execute | Verified com dados sintéticos; falta a T12 |
-| AVA-05 | P1: Captura (AC1, AC2) | RF10 | Execute | Verified com dados sintéticos; falta a T12 |
-| AVA-06 | P1: Captura (AC3) | RF10, critério de captura | Execute | Verified com dados sintéticos; falta a T12 |
-| AVA-07 | P1: Captura (AC4) | RF10, critério de calibração | Execute | Verified com dados sintéticos; falta a T12 |
-| AVA-08 | P1: Captura (AC5) | RF10 | Execute | Verified com dados sintéticos; falta a T12 |
-| EST-01 | P2: Estabilidade (AC1) | RF11, critério por corte | Execute | Verified com dados sintéticos; falta a T12 |
-| EST-02 | P2: Estabilidade (AC2) | RF11 | Execute | Verified com dados sintéticos; falta a T12 |
-| AUD-01 | P2: Importância (AC1) | RF12 | Execute | Verified com dados sintéticos; falta a T12 |
-| AUD-02 | P2: Auditoria (AC2, AC3, AC5) | RF12, critério de auditoria | Execute | Verified com dados sintéticos; falta a T12 |
-| AUD-03 | P2: Auditoria (AC4) | RF12, RNF03 | Execute | Verified com dados sintéticos; falta a T12 |
+| MOD-01 | P1: Treinar (AC1) | RF08 | Execute | Verified |
+| MOD-02 | P1: Treinar (AC2) | RF08 | Execute | Verified |
+| MOD-03 | P1: Treinar (AC3) | RF08 | Execute | Verified |
+| MOD-04 | P1: Treinar (AC4) | RF10, critério de calibração | Execute | Verified |
+| MOD-05 | P1: Treinar (AC5) | RNF06 | Execute | Verified |
+| MOD-06 | P1: Treinar (AC6) | RNF01 | Execute | Verified |
+| AVA-01 | P1: Teste (AC1, AC2, AC6) | RF09 | Execute | Verified |
+| AVA-02 | P1: Teste (AC3) | RF09 | Execute | Verified |
+| AVA-03 | P1: Teste (AC4) | RF09, critério de PR-AUC | Execute | Verified |
+| AVA-04 | P1: Teste (AC5) | RNF01 | Execute | Verified |
+| AVA-05 | P1: Captura (AC1, AC2) | RF10 | Execute | Verified |
+| AVA-06 | P1: Captura (AC3) | RF10, critério de captura | Execute | Verified |
+| AVA-07 | P1: Captura (AC4) | RF10, critério de calibração | Execute | Verified |
+| AVA-08 | P1: Captura (AC5) | RF10 | Execute | Verified |
+| EST-01 | P2: Estabilidade (AC1) | RF11, critério por corte | Execute | Verified |
+| EST-02 | P2: Estabilidade (AC2) | RF11 | Execute | Verified |
+| AUD-01 | P2: Importância (AC1) | RF12 | Execute | Verified |
+| AUD-02 | P2: Auditoria (AC2, AC3, AC5) | RF12, critério de auditoria | Execute | Verified |
+| AUD-03 | P2: Auditoria (AC4) | RF12, RNF03 | Execute | Verified |
 
 **Coverage:** 19 total, 19 mapped to tasks, 0 unmapped.
 
@@ -200,9 +200,9 @@ A área de relacionamento precisa saber se o modelo escolhe melhor que a regra d
 
 ## Success Criteria
 
-- [ ] `diferencas_teste.csv` contém nove linhas (três pares × três métricas) e identifica a diferença principal de PR-AUC do concorrente contra a recência com IC de 95%.
-- [ ] Captura com 10% e 20% e o lift publicados para os três modelos.
-- [ ] A decisão de recalibrar segue apenas a validação. Publicar os desvios do teste por decil elegível e discutir os acima de 0,05, inclusive quando a validação dispensou ajuste.
-- [ ] `estabilidade.csv` contém os cinco cortes sem repetir `(corte, modelo)` e a população do teste foi completada conforme AD-008.
-- [ ] `auditoria.csv` com os grupos relevantes sinalizados.
-- [ ] A primeira avaliação produz uma entrada completa em `teste_registro.json`. Reprodução preserva a entrada. Avaliações adicionais exigem autorização explícita e documentação.
+- [x] `diferencas_teste.csv` contém nove linhas (três pares × três métricas) e identifica a diferença principal de PR-AUC do concorrente contra a recência com IC de 95%.
+- [x] Captura com 10% e 20% e o lift publicados para os três modelos.
+- [x] A decisão de recalibrar segue apenas a validação. Publicar os desvios do teste por decil elegível e discutir os acima de 0,05, inclusive quando a validação dispensou ajuste.
+- [x] `estabilidade.csv` contém os cinco cortes sem repetir `(corte, modelo)` e a população do teste foi completada conforme AD-008.
+- [x] `auditoria.csv` com os grupos relevantes sinalizados.
+- [x] A primeira avaliação produz uma entrada completa em `teste_registro.json`. Reprodução preserva a entrada. Avaliações adicionais exigem autorização explícita e documentação.

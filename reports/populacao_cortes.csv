@@ -1,0 +1,6 @@
+corte,papel,estado_alvo,n_populacao,suprimido_pf,abandonos,taxa_abandono,n_pj,n_sem_cadastro,suprimido_sem_cadastro,taxa_abandono_sem_cadastro
+2024-05-31,treino,disponivel,175668,False,110489,0.629,22,5998,False,0.5017
+2024-11-30,treino,disponivel,191915,False,114648,0.5974,18,6545,False,0.457
+2025-05-31,treino,disponivel,230190,False,151448,0.6579,12,7926,False,0.5173
+2025-11-30,validacao,disponivel,239654,False,147019,0.6135,5,8515,False,0.4788
+2026-05-31,teste,pendente,249641,False,,,4,9010,False,

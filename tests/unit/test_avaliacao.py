@@ -96,4 +96,5 @@ def test_recalibra_so_com_uma_faixa_fora_da_tolerancia(desvio: float, esperado: 
 
 def test_desvio_igual_a_tolerancia_nao_recalibra() -> None:
     assert needs_recalibration(pd.DataFrame({"diferenca": [0.05, -0.05]})) is False
+    assert needs_recalibration(pd.DataFrame({"diferenca": [0.55 - 0.50]})) is False
     assert needs_recalibration(pd.DataFrame({"diferenca": [0.0, 0.0501]})) is True

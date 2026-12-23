@@ -87,7 +87,8 @@ def calibration_table(y: np.ndarray, prob: np.ndarray, n_bins: int = 10) -> pd.D
 
 def needs_recalibration(tabela: pd.DataFrame, tol: float = 0.05) -> bool:
     """Diz se alguma faixa de `calibration_table` tem desvio absoluto maior que `tol`."""
-    return bool((tabela["diferenca"].abs() > tol).any())
+    # Sem arredondar, 0,55 - 0,50 passa de 0,05 no ponto flutuante.
+    return bool((tabela["diferenca"].abs().round(12) > tol).any())
 
 
 def calcular_metricas(
@@ -270,6 +271,7 @@ def group_audit(
             if n >= min_n and positivos >= min_pos:
                 diferenca = parte["prob"].mean() - parte["y"].mean()
                 recall = parte.loc[parte["y"] == 1, "selecionado"].mean()
+                desvio = max(abs(diferenca), abs(recall - recall_global))
                 linha |= {
                     "taxa_base": positivos / n,
                     "prob_media": parte["prob"].mean(),
@@ -277,7 +279,7 @@ def group_audit(
                     "pr_auc": average_precision_score(parte["y"], parte["ranking"]),
                     "recall_top20": recall,
                     "taxa_selecao_top20": parte["selecionado"].mean(),
-                    "relevante": bool(abs(diferenca) > tol or abs(recall - recall_global) > tol),
+                    "relevante": bool(round(desvio, 12) > tol),
                 }
             da_dimensao.append(linha)
         resto = len(dados) - sum(linha.get("n", 0) for linha in da_dimensao)

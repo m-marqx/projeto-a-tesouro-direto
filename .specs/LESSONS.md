@@ -102,6 +102,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md rodada 3, N1 e N2 (HIP-07) (notebooks)
 - last seen: 2026-12-23T18:45:23Z
 
+### L-016 — Teste a regra de decisão no ponto em que é usada, com valores em que a regra certa e a errada dão respostas diferentes.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `modelagem` · harmful: 0
+- features: 03-modelos-avaliacao
+- evidence: validation.md rodada 1, dt12, dt12b e vt02 (treino) (modelagem)
+- last seen: 2026-12-23T22:35:23Z
+
+### L-017 — Um comando que não pode ler um conjunto de dados precisa de um teste que observe as consultas dele.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `banco` · harmful: 0
+- features: 03-modelos-avaliacao
+- evidence: validation.md rodada 1, dt07 (treino) (banco)
+- last seen: 2026-12-23T22:35:23Z
+
+### L-018 — Prove um intervalo de confiança refazendo o cálculo com as entradas certas; conter o valor pontual não basta.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `avaliacao` · harmful: 0
+- features: 03-modelos-avaliacao
+- evidence: validation.md rodada 1, dr40 (avaliacao_teste) (avaliacao)
+- last seen: 2026-12-23T22:35:23Z
+
+### L-019 — Num teste de vazamento em log, permita só os números esperados em vez de procurar uma lista de proibidos.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `logs` · harmful: 0
+- features: 03-modelos-avaliacao
+- evidence: validation.md rodada 1, dr06 e dr07 (avaliacao_teste) (logs)
+- last seen: 2026-12-23T22:35:23Z
+
+### L-020 — Ao suprimir um grupo, refaça o ataque por subtração para cada média publicada, não só para as contagens.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `privacidade` · harmful: 0
+- features: 03-modelos-avaliacao
+- evidence: validation.md rodada 1, lacuna 10 (AD-014) (privacidade)
+- last seen: 2026-12-23T22:35:24Z
+
 ## Quarantined (failed when applied — ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

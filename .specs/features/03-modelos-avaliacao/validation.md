@@ -461,7 +461,7 @@ Nada pendente. Os seis critérios de sucesso, o registro no Handoff antes do tes
 ## Suspeitas e observações, sem ação pedida
 
 - Publicar 2 casas numa dimensão revela que 3 casas falharam na conferência. Não foi medido se isso ajuda a deduzir o resto.
-- Em `importancia.csv`, `part_outros_12m` e `valor_a_vencer_6m` têm queda e desvio iguais a zero. Podem ser constantes, ou quase, no teste. Só o banco confirmaria.
+- Em `importancia.csv`, `part_outros_12m` e `valor_a_vencer_6m` têm queda e desvio iguais a zero. Respondido depois da rodada pela sessão gerente, que consultou o banco sem ler o alvo nem linhas de teste de `base_modelo`: as duas valem 0 nas 837.427 linhas de treino e validação. Nenhuma compra desses cortes cai na janela de `valor_a_vencer_6m` (o menor intervalo entre compra e vencimento é de 696 dias), e não há título desconhecido para `part_outros_12m` (QUA-04). Não é erro em `122_vencimentos.sql`. O corte de teste não foi consultado.
 - Com a amostra de 10% há só 1.000 buckets, então restam empates depois do escore e do bucket. Eles seguem a ordem de código de `ler_base`: o resultado é determinístico, mas a spec não cita esse terceiro critério.
 
 ## Não verificado

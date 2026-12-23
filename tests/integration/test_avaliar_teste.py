@@ -135,6 +135,7 @@ def numeros_do_teste(avaliado: Path) -> set[str]:
         for coluna in (*colunas, "taxa_observada")
         if coluna in linha
     }
+    numeros.add(ler_csv(avaliado / POPULACAO)[-1]["taxa_abandono"])
     # Valores redondos aparecem por acaso em qualquer texto.
     return {numero for numero in numeros if len(numero) >= 6}
 

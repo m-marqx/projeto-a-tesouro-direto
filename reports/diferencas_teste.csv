@@ -1,0 +1,10 @@
+par,metrica,diferenca,ic_inf,ic_sup,ic_exclui_zero,n_boot_validos,principal
+logistica - recencia,pr_auc,0.054048,0.052433,0.055654,True,1000,True
+hgb_15_0.05 - recencia,pr_auc,0.057625,0.055880,0.059325,True,1000,False
+hgb_15_0.05 - logistica,pr_auc,0.003577,0.003004,0.004128,True,1000,False
+logistica - recencia,roc_auc,0.066430,0.065079,0.067862,True,1000,True
+hgb_15_0.05 - recencia,roc_auc,0.071995,0.070550,0.073476,True,1000,False
+hgb_15_0.05 - logistica,roc_auc,0.005565,0.005078,0.006090,True,1000,False
+logistica - recencia,brier,-0.024708,-0.025292,-0.024121,True,1000,True
+hgb_15_0.05 - recencia,brier,-0.029600,-0.030125,-0.029036,True,1000,False
+hgb_15_0.05 - logistica,brier,-0.004892,-0.005129,-0.004644,True,1000,False

@@ -115,11 +115,11 @@ T2, T3, T11 → T12 → T13 → T14
 - Skill: NONE
 
 **Done when**:
-- [ ] `two_proportion_test(30, 100, 20, 100)` dá diferença 10,0000 p.p., z 1,6330, p 0,1025, IC [−1,9220; 21,9220] e h 0,2320 (4 casas)
-- [ ] Proporções iguais dão z 0 e p 1
-- [ ] `n1 == 0` dá `NaN` sem exceção
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: anteriores + 3 novos pass
+- [x] `two_proportion_test(30, 100, 20, 100)` dá diferença 10,0000 p.p., z 1,6330, p 0,1025, IC [−1,9220; 21,9220] e h 0,2320 (4 casas)
+- [x] Proporções iguais dão z 0 e p 1
+- [x] `n1 == 0` dá `NaN` sem exceção
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: anteriores + 3 novos pass
 
 **Tests**: unit
 **Gate**: quick

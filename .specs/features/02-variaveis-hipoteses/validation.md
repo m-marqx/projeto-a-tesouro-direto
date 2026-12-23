@@ -1,12 +1,49 @@
 # 02 — Variáveis e hipóteses — Validation
 
-**Veredito (rodada 2, T1 a T12)**: ⚠️ Condicional. Nenhum erro de cálculo conhecido e nenhum bloqueio para a T13. As lacunas de teste Major da rodada 1 foram fechadas. Para virar PASS faltam a **decisão do usuário sobre a lacuna 1** (taxa de grupo suprimido que pode ser recalculada) e um ajuste pequeno no teste de desempate da auditoria. T13, T14 e HIP-07 seguem pendentes.
+**Veredito (rodada 3, T1 a T14)**: ✅ PASS com uma decisão em aberto. Os números reais publicados conferem com um recálculo independente. A lacuna 1 (HIP-03 e AD-008) **não está corrigida**: espera a decisão do usuário. Ela não ocorre nos dados reais de hoje. Restam lacunas Minor nos notebooks e no Handoff.
 
 **Date**: 2026-12-23
 **Spec**: `.specs/features/02-variaveis-hipoteses/spec.md`
-**Diff range**: rodada 1 `2bc6ee0..e36fec6`; rodada 2 `e36fec6..cfd45f7` (branch `feat/02-variaveis-hipoteses`)
+**Diff range**: rodada 1 `2bc6ee0..e36fec6`; rodada 2 `e36fec6..cfd45f7`; rodada 3 `801866d`, `681486e`, `4a58fbc` e os documentos de fechamento ainda sem commit (branch `feat/02-variaveis-hipoteses`)
 **Verifier**: sub-agente independente (autor ≠ verificador)
-**Método**: mutações e sondas em clones descartáveis, só com dados sintéticos em schema temporário. O banco real não foi consultado, e `carregar`, `variaveis`, `hipoteses` e `baixar` não rodaram contra ele.
+**Método**: mutações e sondas em clones descartáveis, só com dados sintéticos em schema temporário. Nas rodadas 1 e 2 o banco real não foi consultado. Na rodada 3 houve só leitura, sem nenhuma conta com o alvo de teste. `carregar`, `variaveis`, `hipoteses` e `baixar` nunca foram rodados pelo Verifier.
+
+---
+
+## Rodada 3 (T13, T14, R1 e fechamento)
+
+**ACs**: 27 de 29 aprovados, 1 com lacuna de precisão (Calendário AC3) e 1 aberto por decisão (Canal AC3). **Gate**: CI verde em `4a58fbc` com ruff e todos os testes; ruff limpo também no clone. **Sensor**: 6 de 6 mortas.
+
+| Item | Situação | Evidência |
+| ---- | -------- | --------- |
+| R1 | ✅ Fechada | 140a, 140h, 140i e 123k morrem em `PER`, no teste do empate com 12 códigos por caso; 140b e 123h continuam mortos |
+| T13 | ✅ Done | Ver "Dados reais" |
+| T14, HIP-07 | ✅ Done, com N1 e N2 | Os dois notebooks rodam do início ao fim numa cópia com só os quatro CSVs, e os textos gerados são iguais aos versionados. A exploração descarta validação e teste logo após a leitura e não mostra nenhum dos dois |
+| Lacuna 1 | ⏳ Aberta | Decisão do usuário. O 797 foi confirmado no banco (`misto`, 2024-05-31), e os três grupos de cada treino somam a população, então não ocorre hoje |
+
+### Dados reais
+
+- **Corte 2025-05-31, com SQL próprio direto de `operacoes` e `entidades`**: 220.840, 8.141 e 1.209 investidores por canal; taxas 0,6629 e 0,5193; 151.448 abandonos em 230.190; sem cadastro 0,5173 em 7.926; 12 `pj`. Tudo igual aos CSVs.
+- **Kaplan-Meier, com fórmula própria**: a coorte tem 103.971 investidores e os 5 grupos têm os tamanhos publicados. Sobrevivência, IC e número em risco de `ntnb1` e `ipca` são iguais nos quatro prazos.
+- **Supressão**: todos os grupos com taxa têm 100 investidores ou mais.
+- **Alvo de teste**: a linha de 2026-05-31 está `pendente`, com os três campos do alvo vazios. O log e o Handoff só trazem contagens de população desse corte.
+- **Cadastro**: 6.842.508 linhas, todas `BRASIL`, 27 UFs, nenhum campo vazio em país, UF ou profissão; `EX` e `Exterior` vazios. Os 7 nomes de título aparecem nos quatro anos.
+- **P do log-rank**: sai `0.0` por limite do ponto flutuante. O notebook escreve "menor que 0,001", o que está correto; quem ler só o CSV pode entender zero exato.
+
+### Lacunas novas, todas Minor
+
+| # | Lacuna | Onde |
+| - | ------ | ---- |
+| N1 | Com um só grupo elegível, ou nenhum, o notebook do Kaplan-Meier para com `ValueError`: exige dois grupos mais rápidos e pelo menos um prazo. Os CSVs preveem esses casos. Com `outros` suprimido e três grupos elegíveis ele funciona | `notebooks/02_kaplan_meier.ipynb`, células 3 e 4 |
+| N2 | Títulos e frases fixos. Com o site suprimido no corte principal, a tabela e o texto dizem "suprimido", mas o gráfico continua com "Quem usa o homebroker abandona mais, nos três cortes", que afirma o sentido de uma comparação suprimida. A barra some sem aviso. O mesmo vale para "Compradores sem cadastro abandonam menos" | `notebooks/01_exploracao.ipynb`, células 5 e 7 |
+| N3 | O Handoff diz que alterar `cortes.py` obriga a refazer `carregar`. Não obriga: o arquivo só entra em `versao_base`, então basta `variaveis`. Vale para `qualidade.py` | `.specs/STATE.md`, "Next step"; `src/projeto_a/versoes.py:10-11` |
+| N4 | `spec.md` marca HIP-03 como `Verified` sem citar a decisão em aberto, que só aparece no Handoff | `.specs/features/02-variaveis-hipoteses/spec.md`, rastreabilidade |
+
+**Nota do autor (depois da rodada 3)**: N1 a N4 corrigidas. O autor executou os dois notebooks com cópias dos CSVs com três, um e nenhum grupo elegível no Kaplan-Meier e com o site suprimido em um corte e em todos: rodam até o fim, sem afirmar a comparação suprimida. O Verifier não conferiu estas correções.
+
+Os números dos textos e do Handoff conferem com os CSVs, e a interpretação estatística está correta: sem afirmação causal, tamanho de efeito acima do p, dependência entre cortes declarada e censura a partir de cerca de 180 dias (o menor acompanhamento é de 183).
+
+**Não verificado na rodada 3**: a segunda execução com os mesmos hashes, porque refazê-la exigiria rodar os comandos. Os tempos e códigos de saída foram conferidos só no log.
 
 ---
 
@@ -100,7 +137,7 @@ Nas tabelas: `COR` = `tests/unit/test_cortes.py`, `CDB` = `tests/integration/tes
 | T10 | ⚠️ Lacunas 3 e 5 | Colunas e linhas `BAS:89-99`; proibidas `COL:37-38`; repetição `BAS:150-154`; sem carga `BAS:161-170`; proveniência `BAS:180-198`; falha no meio `BAS:252-258`; SQL alterado `BAS:284-289`; calendário `BAS:329-335`, `:344-345` |
 | T11 | ✅ Done | `VAZ:40-45`. A mutação de um dia foi refeita em `120`, `121`, `122` e `123`, uma por vez: as quatro falham |
 | T12 | ⚠️ Lacunas 1, 6 e 7 | Canal `HIP:77`, `:82`; cortes `HIP:90-94`, `:269-273`; coorte `HIP:206`, `:233-241`; recuo `HIP:275-278`; 99 e 100 `HIP:128-132`; n = 0 `HIP:140-141`; raros `HIP:340-358`; menos de dois grupos `HIP:383-392` |
-| T13, T14 | ⏳ Pendentes | Fora desta rodada |
+| T13, T14 | ✅ Done (rodada 3) | Pendentes na rodada 1; ver a seção da rodada 3 |
 
 Os itens de gate estão cobertos por "Gate Check".
 
@@ -138,7 +175,7 @@ Os itens de gate estão cobertos por "Gate Check".
 | KM AC2 (HIP-04) | Mesmo dia não é evento; censura na validação | `HIP:234` `("selic", 690, 0)`; `HIP:238`; `HIP:275-278` | ✅ PASS |
 | KM AC3 (HIP-05) | S, IC, risco e n em 30, 90, 180, 365; supressão | `HIP:303-318`; `HIP:344-357` | ✅ PASS |
 | KM AC4 (HIP-06) | 1,0800; 0,5827; 2 graus; só elegíveis | `SOB:46-50`; `HIP:322-326`; `HIP:370` | ❌ Lacuna 6 (o código está certo) |
-| Notebooks AC1 (HIP-07) | — | — | ⏳ Pendente (T14) |
+| Notebooks AC1 (HIP-07) | Rodam lendo só os CSVs, sem valor protegido | Execução com `nbconvert` numa cópia (rodada 3) | ✅ PASS, com N1 e N2 |
 
 **Status**: 19 de 28 ACs no escopo aprovados, 6 com lacuna e 3 com lacuna de precisão da spec. Das 6 lacunas, só a do Canal AC3 é erro de comportamento; as outras 5 são testes que não pegariam a regressão.
 
@@ -295,7 +332,7 @@ O oráculo ou a sonda dirigida mata 111b, 111d, 111f, 111g, 111h, 122f, 122g, 12
 | HIP-01, HIP-02, HIP-05 | In Tasks | ✅ Verified |
 | HIP-03 | In Tasks | ❌ Needs Fix (comportamento) |
 | HIP-04, HIP-06 | In Tasks | ❌ Needs Fix (teste) |
-| HIP-07 | In Tasks | ⏳ Pendente |
+| HIP-07 | In Tasks | ✅ Verified (rodada 3) |
 
 ---
 

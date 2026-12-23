@@ -1,6 +1,6 @@
 # 02 — Variáveis e hipóteses: cortes, alvo, variáveis em SQL, teste de hipótese e Kaplan-Meier — Specification
 
-**Status**: Draft
+**Status**: Implemented (2026-12-23)
 **PRD**: Projeto A (RF03, RF04, RF05, RF06, RF07, RNF03; critério de aceite "teste automatizado contra vazamento passando no CI")
 **Scope**: Complex (o vazamento mora aqui; três variáveis do PRD precisam de regra própria por causa da janela de 2023)
 
@@ -16,9 +16,9 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 
 ## Goals
 
-- [ ] `python -m projeto_a variaveis` grava a tabela `base_modelo` (uma linha por corte e investidor, nos 5 cortes de AD-004) e `reports/populacao_cortes.csv`.
-- [ ] O teste de invariância por truncamento passa no CI.
-- [ ] `python -m projeto_a hipoteses` grava `reports/hipotese_canal.csv`, `reports/km_sobrevivencia.csv` e `reports/km_logrank.csv`.
+- [x] `python -m projeto_a variaveis` grava a tabela `base_modelo` (uma linha por corte e investidor, nos 5 cortes de AD-004) e `reports/populacao_cortes.csv`.
+- [x] O teste de invariância por truncamento passa no CI.
+- [x] `python -m projeto_a hipoteses` grava `reports/hipotese_canal.csv`, `reports/km_sobrevivencia.csv` e `reports/km_logrank.csv`.
 
 ## Out of Scope
 
@@ -236,28 +236,28 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 
 | Requirement ID | Story | PRD | Phase | Status |
 | -------------- | ----- | --- | ----- | ------ |
-| COR-01 | P1: Calendário (AC1, AC4) | RF03 | Tasks | In Tasks |
-| COR-02 | P1: Calendário (AC2) | RF03 | Tasks | In Tasks |
-| COR-03 | P1: Calendário (AC3, AC5) | RF03 | Tasks | In Tasks |
-| ALV-01 | P1: População e alvo (AC1) | RF03 | Tasks | In Tasks |
-| ALV-02 | P1: População e alvo (AC2) | RF03 | Tasks | In Tasks |
-| ALV-03 | P1: População e alvo (AC3, AC4) | RF03, risco de ligação | Tasks | In Tasks |
-| VAR-01 | P1: Comportamento (AC1, AC2) | RF04 | Tasks | In Tasks |
-| VAR-02 | P1: Comportamento (AC1, linha `valor_a_vencer_6m`) | RF04 | Tasks | In Tasks |
-| VAR-03 | P1: Comportamento (AC3) | RF04 | Tasks | In Tasks |
-| VAR-04 | P1: Perfil (AC1, AC2) | RF05 | Tasks | In Tasks |
-| VAR-05 | P1: Perfil (AC3, AC4, AC5) | RF05, RNF01 | Tasks | In Tasks |
-| VAZ-01 | P1: Vazamento (AC1) | RNF03 | Tasks | In Tasks |
-| VAZ-02 | P1: Vazamento (AC2) | RNF03 | Tasks | In Tasks |
-| VAZ-03 | P1: Vazamento (AC3) | RNF03 | Tasks | In Tasks |
-| VAZ-04 | P1: Vazamento (AC4) | RNF03, critério de aceite | Tasks | In Tasks |
-| HIP-01 | P1: Canal (AC1) | RF06 | Tasks | In Tasks |
-| HIP-02 | P1: Canal (AC2) | RF06 | Tasks | In Tasks |
-| HIP-03 | P1: Canal (AC3) | RF06 | Tasks | In Tasks |
-| HIP-04 | P2: Kaplan-Meier (AC1, AC2) | RF07 | Tasks | In Tasks |
-| HIP-05 | P2: Kaplan-Meier (AC3) | RF07 | Tasks | In Tasks |
-| HIP-06 | P2: Kaplan-Meier (AC4) | RF07 | Tasks | In Tasks |
-| HIP-07 | P2: Notebooks (AC1) | Stack do PRD | Tasks | In Tasks |
+| COR-01 | P1: Calendário (AC1, AC4) | RF03 | Execute | Verified |
+| COR-02 | P1: Calendário (AC2) | RF03 | Execute | Verified |
+| COR-03 | P1: Calendário (AC3, AC5) | RF03 | Execute | Verified |
+| ALV-01 | P1: População e alvo (AC1) | RF03 | Execute | Verified |
+| ALV-02 | P1: População e alvo (AC2) | RF03 | Execute | Verified |
+| ALV-03 | P1: População e alvo (AC3, AC4) | RF03, risco de ligação | Execute | Verified |
+| VAR-01 | P1: Comportamento (AC1, AC2) | RF04 | Execute | Verified |
+| VAR-02 | P1: Comportamento (AC1, linha `valor_a_vencer_6m`) | RF04 | Execute | Verified |
+| VAR-03 | P1: Comportamento (AC3) | RF04 | Execute | Verified |
+| VAR-04 | P1: Perfil (AC1, AC2) | RF05 | Execute | Verified |
+| VAR-05 | P1: Perfil (AC3, AC4, AC5) | RF05, RNF01 | Execute | Verified |
+| VAZ-01 | P1: Vazamento (AC1) | RNF03 | Execute | Verified |
+| VAZ-02 | P1: Vazamento (AC2) | RNF03 | Execute | Verified |
+| VAZ-03 | P1: Vazamento (AC3) | RNF03 | Execute | Verified |
+| VAZ-04 | P1: Vazamento (AC4) | RNF03, critério de aceite | Execute | Verified |
+| HIP-01 | P1: Canal (AC1) | RF06 | Execute | Verified |
+| HIP-02 | P1: Canal (AC2) | RF06 | Execute | Verified |
+| HIP-03 | P1: Canal (AC3) | RF06 | Execute | Verified; decisão em aberto sobre a taxa suprimida (AD-008, ver Handoff) |
+| HIP-04 | P2: Kaplan-Meier (AC1, AC2) | RF07 | Execute | Verified |
+| HIP-05 | P2: Kaplan-Meier (AC3) | RF07 | Execute | Verified |
+| HIP-06 | P2: Kaplan-Meier (AC4) | RF07 | Execute | Verified |
+| HIP-07 | P2: Notebooks (AC1) | Stack do PRD | Execute | Verified |
 
 **Coverage:** 22 total, 22 mapped to tasks, 0 unmapped.
 
@@ -265,7 +265,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 
 ## Success Criteria
 
-- [ ] `base_modelo` com os 5 cortes, sem coluna proibida, recriada de forma idêntica numa segunda execução.
-- [ ] Teste de vazamento verde no CI, com o controle positivo.
-- [ ] `reports/hipotese_canal.csv`, `reports/km_sobrevivencia.csv` e `reports/km_logrank.csv` gerados com os dados reais.
-- [ ] Taxas de elegíveis e sem cadastro respeitam o mínimo de 100 investidores. A linha de teste sai pendente e apenas a feature 03 pode completá-la.
+- [x] `base_modelo` com os 5 cortes, sem coluna proibida, recriada de forma idêntica numa segunda execução.
+- [x] Teste de vazamento verde no CI, com o controle positivo.
+- [x] `reports/hipotese_canal.csv`, `reports/km_sobrevivencia.csv` e `reports/km_logrank.csv` gerados com os dados reais.
+- [x] Taxas de elegíveis e sem cadastro respeitam o mínimo de 100 investidores. A linha de teste sai pendente e apenas a feature 03 pode completá-la.

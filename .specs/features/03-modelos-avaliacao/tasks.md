@@ -302,17 +302,17 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Sem registro, criar entrada durável antes de ler o teste. Mesmo contexto repete sem mudar a entrada completa. Outro contexto falha antes da leitura. `--nova-avaliacao` acrescenta entrada mesmo se o contexto for igual. As três versões são conferidas mesmo com essa opção
-- [ ] Revisão só nas operações do teste, seguida de carga/variáveis/treino, mantém escolhido e métricas de validação mas muda a identidade e bloqueia a repetição sem `--nova-avaliacao`
-- [ ] Alterar somente um modelo de comparação muda a identidade e exige nova entrada; base diferente da usada pelos modelos pede `treinar`, inclusive quando `--nova-avaliacao` foi passado
-- [ ] Mesma identidade: perturbações de até 1e-4 nas métricas de validação e de teste preservam o registro; diferença maior, chaves/contagens distintas ou ausência em outra posição gera `DivergenciaReproducao` sem sobrescrever os relatórios anteriores. Divergência na validação é detectada antes de ler o teste
-- [ ] Falha simulada depois da pontuação: a entrada existe com `sha256_metricas` vazio e a nova execução a completa
-- [ ] No modo adiado, a entrada persistente fica incompleta mesmo com métricas temporárias válidas. A conclusão explícita confere a impressão, preenche a entrada uma vez e preserva os bytes nas repetições
-- [ ] `metricas_teste.csv` e `diferencas_teste.csv` têm 9 linhas cada. Testar as três vitórias. Por métrica, pares logística − recência, boosting de referência − recência e boosting de referência − logística. Somente concorrente − recência marcado como principal. Nenhuma autocomparação
-- [ ] Com a base ainda antiga, trocar um SQL de carga ou de variáveis e confirmar a recusa antes de ler o teste. Trocar apenas a versão de modelagem exige `treinar`
-- [ ] Duas execuções com o mesmo modelo: CSVs idênticos
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Test count: cobrir cada transição, alterações isoladas de dados/modelos, limites da tolerância e retomada após falha
+- [x] Sem registro, criar entrada durável antes de ler o teste. Mesmo contexto repete sem mudar a entrada completa. Outro contexto falha antes da leitura. `--nova-avaliacao` acrescenta entrada mesmo se o contexto for igual. As três versões são conferidas mesmo com essa opção
+- [x] Revisão só nas operações do teste, seguida de carga/variáveis/treino, mantém escolhido e métricas de validação mas muda a identidade e bloqueia a repetição sem `--nova-avaliacao`
+- [x] Alterar somente um modelo de comparação muda a identidade e exige nova entrada; base diferente da usada pelos modelos pede `treinar`, inclusive quando `--nova-avaliacao` foi passado
+- [x] Mesma identidade: perturbações de até 1e-4 nas métricas de validação e de teste preservam o registro; diferença maior, chaves/contagens distintas ou ausência em outra posição gera `DivergenciaReproducao` sem sobrescrever os relatórios anteriores. Divergência na validação é detectada antes de ler o teste
+- [x] Falha simulada depois da pontuação: a entrada existe com `sha256_metricas` vazio e a nova execução a completa
+- [x] No modo adiado, a entrada persistente fica incompleta mesmo com métricas temporárias válidas. A conclusão explícita confere a impressão, preenche a entrada uma vez e preserva os bytes nas repetições
+- [x] `metricas_teste.csv` e `diferencas_teste.csv` têm 9 linhas cada. Testar as três vitórias. Por métrica, pares logística − recência, boosting de referência − recência e boosting de referência − logística. Somente concorrente − recência marcado como principal. Nenhuma autocomparação
+- [x] Com a base ainda antiga, trocar um SQL de carga ou de variáveis e confirmar a recusa antes de ler o teste. Trocar apenas a versão de modelagem exige `treinar`
+- [x] Duas execuções com o mesmo modelo: CSVs idênticos
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Test count: cobrir cada transição, alterações isoladas de dados/modelos, limites da tolerância e retomada após falha
 
 **Tests**: unit + integration
 **Gate**: full

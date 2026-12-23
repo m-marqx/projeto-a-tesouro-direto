@@ -1,7 +1,7 @@
 # 03 — Modelos e avaliação — Design
 
 **Spec**: `.specs/features/03-modelos-avaliacao/spec.md`
-**Status**: Draft
+**Status**: Implemented (2026-12-23)
 
 ---
 

@@ -186,9 +186,9 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
 
 ## Handoff
 
-- **Feature**: `.specs/features/02-variaveis-hipoteses`, concluída. Próxima: `03`.
-- **Phase / Task** — Features 01 (T1 a T13) e 02 (T1 a T14) feitas, com a carga e a base reais a 10% no banco local (contêiner de AD-012). Features 03 a 05 em Draft.
-- **Completed** — Feature 01: download com retomada, carga, amostra, limpeza, checagens, CLI e CI. Feature 02: calendário de cortes, população e alvo, 21 variáveis, auditoria, teste de vazamento, teste por canal, Kaplan-Meier e dois notebooks que leem só os CSVs. Verificador independente em `validation.md`.
+- **Feature**: `.specs/features/03-modelos-avaliacao`, concluída. Próxima: `04-readme-publicacao`.
+- **Phase / Task** — Features 01 (T1 a T13), 02 (T1 a T14) e 03 (T1 a T12) feitas, com a carga, a base, os modelos e a avaliação reais a 10% (banco local no contêiner de AD-012). Features 04 e 05 em Draft.
+- **Completed** — Feature 01: download com retomada, carga, amostra, limpeza, checagens, CLI e CI. Feature 02: calendário de cortes, população e alvo, 21 variáveis, auditoria, teste de vazamento, teste por canal, Kaplan-Meier e dois notebooks que leem só os CSVs. Feature 03: três modelos, escolha e recalibração na validação, avaliação única do teste com registro, captura, calibração, estabilidade, importância, auditoria e o notebook `03_resultados.ipynb`. Verificador independente em `validation.md`.
 - **Carga real (2026-12-22)**:
   - 14 ZIPs, 1,68 GB; o download levou 28 minutos e o portal cortou 3 arquivos, retomados sem perda.
   - `carregar --pct 10` levou 253 s, e 351 s na repetição (meta: 20 minutos). Manifesto, relatório e conteúdo das tabelas saíram idênticos nas duas.
@@ -209,9 +209,22 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   - Escolhido: `logistica`. Concorrente da recência: `logistica`. O escolhido foi recalibrado na validação.
   - PR-AUC na validação: `logistica` 0,8635, `recencia` 0,8179 e o melhor, `hgb_15_0.05`, 0,8675. A diferença de 0,0040 para o melhor está dentro da tolerância de 0,005, e a regra fica com o mais simples.
   - Impressão do contexto: `4a7a0d60238a46bfd51ace06a2d309d3bbe82c505660f185296049388c9048f1`. A do registro do teste precisa ser igual.
-  - O teste ainda não foi avaliado neste ponto.
+- **Feature 03, avaliação única do teste (2026-12-23, `avaliar-teste` rodou uma vez)**:
+  - Tempo de 256 s e pico de 0,8 GB. O registro tem uma entrada completa, com a mesma impressão gravada acima. Nenhum modelo, parâmetro ou limite mudou depois.
+  - Resultado principal: PR-AUC de 0,8689 na `logistica` contra 0,8149 na `recencia`; diferença de 0,0540, IC de 95% [0,0524; 0,0557]. A taxa de abandono do teste é 65,03%, e a dos sem cadastro, 53,40%.
+  - ROC-AUC 0,8101 contra 0,7437; Brier 0,1634 contra 0,1882. Os IC das duas diferenças excluem zero.
+  - Captura com 10% dos contatos: 14,36% (lift 1,44, teto 15,38%) contra 13,21% da recência. Com 20%: 28,10% (lift 1,41, teto 30,75%) contra 26,33%.
+  - `hgb_15_0.05` ficou 0,0036 de PR-AUC acima da `logistica` no teste, IC [0,0030; 0,0041]. A escolha segue a regra da validação e não muda.
+- **Limitações da feature 03 para o README**:
+  - Calibração: o modelo subestima o abandono. Prevê 60,0% no teste inteiro e o observado é 65,0%. O desvio passa de 0,05 nos decis 2 a 6, com máximo de 0,088 no decil 3. A decisão de recalibrar usou a validação, com taxa de 61,3%. Usar a probabilidade para ordenar, não para prever o número de abandonos.
+  - Auditoria: 11 dos 13 grupos publicados são relevantes. Uma parte vem do desvio geral de calibração, próximo do limite de 0,05. A captura com 20% dos contatos difere muito entre os grupos: 17,4% em F e 32,1% em M; 10,3% em ≥60 e 43,1% em <25.
+  - A região `Ignorada` é suprimida. A dimensão região sai com 3 casas e sem a contagem de positivos (AD-014).
+  - O teste é um só corte: o IC cobre a variação entre investidores, não entre semestres.
+- **Ensaio em tamanho real antes da T12 (dados inventados, schema temporário, pastas fora do repositório)**:
+  - Com 597.773 linhas de treino, 239.654 de validação e 249.641 de teste: `treinar` em 30 s e 31 s, pico de 2,2 GB; `avaliar-teste` em 249 s, pico de 0,8 GB. O `validacao.csv` saiu idêntico nas duas vezes. A repetição de `avaliar-teste` (242 s) terminou sem erro e não mudou nenhum dos 13 arquivos.
+  - Um segundo ensaio usou cópias das linhas reais de treino e validação num schema temporário, com a validação no papel do teste. Nenhuma linha real do teste foi lida. Serviu para passar grupos e valores reais por `avaliar-teste` antes da execução única. As cópias foram apagadas.
 - **In-progress** (file:line): none
-- **Next step**: Executar a feature 03 (modelos e avaliação) com a skill tlc-spec-driven. A base real já está no banco: ler com `variaveis.ler_base`, que recusa uma base de versão antiga. Alterar `qualidade.py` obriga a refazer `carregar` e `variaveis` (cerca de 6 minutos); alterar `cortes.py`, `variaveis.py` ou os SQL 100 a 140, só `variaveis` (cerca de 1 minuto). Se o calendário mudar, refazer também `carregar`, para atualizar as janelas de `qualidade_carga.csv`. O alvo do teste só pode ser agregado na avaliação registrada.
+- **Next step**: Executar a feature 04 (README e publicação) com a skill tlc-spec-driven. **Não alterar `uv.lock`, `.python-version`, `versoes.py`, `privacidade.py` nem os arquivos de cálculo da tabela de AD-010 sem necessidade.** Uma dependência nova, como o FastAPI da feature 05, muda `uv.lock` e com isso as três versões. A base e os modelos teriam de ser refeitos, e `avaliar-teste` recusaria repetir a avaliação sem `--nova-avaliacao`. Os modelos ficam só nesta máquina, em `models/`, fora do git. Alterar `qualidade.py` obriga a refazer `carregar` e `variaveis` (cerca de 6 minutos); alterar `cortes.py`, `variaveis.py` ou os SQL 100 a 140, só `variaveis` (cerca de 1 minuto). Se o calendário mudar, refazer também `carregar`, para atualizar as janelas de `qualidade_carga.csv`. O alvo do teste só pode ser agregado na avaliação registrada.
 - **Blockers / pendências**:
   1. A spec da feature 05 ainda diz que o pg_cron não roda nesta máquina (AD-002). Com o contêiner de AD-012 isso precisa ser revisto.
   2. As premissas com `Confirmed? = n` continuam à espera do usuário. Contagens abaixo de 100 por classe e nas checagens técnicas por arquivo são publicadas, como prevê o design 01.
@@ -220,4 +233,4 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   5. Limitação dos dados para o README: todas as 6.842.508 linhas do cadastro têm país `BRASIL`. A UF `EX` e a região `Exterior` existem no código, mas ficam vazias; os dados não identificam investidores do exterior.
   6. `m` usa o ano inicial configurado, e não o início de cobertura registrado na carga; hoje os dois são 2023-01-01. `CORTE_TESTE` em 2025-11-30 ou antes falha já na importação. Uma execução que falha deixa em `reports/` o CSV anterior.
 - **Uncommitted files**: none
-- **Branch**: `feat/02-variaveis-hipoteses`, criada de `feat/01-dados-amostra`; as duas enviadas ao GitHub, sem pull request
+- **Branch**: `feat/03-modelos-avaliacao`, criada de `feat/02-variaveis-hipoteses`, que saiu de `feat/01-dados-amostra`; as três enviadas ao GitHub, sem pull request

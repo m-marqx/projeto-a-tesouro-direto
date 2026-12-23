@@ -186,6 +186,14 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
   - Ligação com o cadastro: 97,16% de 613.184 códigos com operações; entre 96,5% e 96,7% dos compradores de cada histórico.
   - Nenhuma linha com data, número ou domínio inválido, e nenhum código de investidor vazio nos 14 arquivos. O preço do Tesouro Selic vem zerado em todas as operações (QUA-05): usar o valor da operação.
   - Classe refeita com AD-013 e carga repetida em 2026-12-22: `pf` 3.674.489 e `pj` 12.418 códigos. No relatório, só as contagens por classe mudaram.
+- **Feature 02, execução real (2026-12-23, amostra de 10%)**:
+  - Tempos: `carregar` 295 s, `variaveis` 62 s e `hipoteses` 37 s. O relatório de qualidade saiu idêntico ao da carga anterior.
+  - `base_modelo` tem 1.087.068 linhas. População por corte: 175.668, 191.915, 230.190 (treino), 239.654 (validação) e 249.641 (teste, alvo pendente).
+  - Taxa de abandono: 62,90%, 59,74% e 65,79% nos treinos; 61,35% na validação. Entre os compradores sem cadastro: 50,17%, 45,70%, 51,73% e 47,88%.
+  - Canal, corte principal (2025-05-31): homebroker 66,29% e site 51,93%; diferença de 14,36 p.p., IC de 95% [13,26; 15,46], h 0,29. O sentido é o mesmo nos outros dois treinos (21,32 e 19,52 p.p.).
+  - Kaplan-Meier: 103.971 novos investidores em 5 grupos. Sem nova compra em 180 dias: Selic 47,4%, vários títulos 47,3%, IPCA+ 55,4%, prefixado 63,8% e NTN-B1 77,4%. Log-rank 4.061,7 com 4 graus de liberdade; o p fica abaixo do menor número representável e sai como 0,0.
+  - Nenhum grupo suprimido nos dados reais: o menor grupo de canal tem 797 investidores (`misto`, 2024-05-31), e os três grupos de cada corte somam a população.
+  - Os sete nomes de título aparecem em todos os anos de 2023 a 2026: não há renomeação que afete `n_tipos_titulo_12m` ou `valor_a_vencer_6m`.
 - **In-progress** (file:line): none
 - **Next step**: Revisar e executar a feature 02 com a skill tlc-spec-driven. Mover as janelas de `qualidade.py` para `cortes.py` muda `versao_carga`, então a 02 precisa rodar `carregar` de novo (cerca de 5 minutos) antes da execução real.
 - **Blockers / pendências**:

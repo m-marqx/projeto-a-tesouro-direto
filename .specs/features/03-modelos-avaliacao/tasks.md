@@ -191,16 +191,16 @@ T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [ ] Os dois pipelines recebem `raras__codigos` alinhados ao treino e preveem em [0, 1] sem códigos na previsão. Testar `dias_desde_adesao` e UF vazios e profissão nova
-- [ ] `signed_log1p([-2, -1, 0, 1, 2])` dá `[-log(3), -log(2), 0, log(2), log(3)]`; NaN original é preservado. A logística completa ajusta e prevê com esses valores nas cinco colunas monetárias, sem gerar infinito ou imputar negativos como ausentes
-- [ ] O boosting ajusta com 300 profissões (graças ao `RareGrouper`)
-- [ ] Para cada combinação de `learning_rate` ∈ {0,05; 0,1} e `max_leaf_nodes` ∈ {15; 31}, `get_params` do estimador confirma exatamente os valores recebidos; são quatro pares distintos
-- [ ] `selecionar`: logística 0,398 e boosting 0,400 → logística; logística 0,390 e boosting 0,400 → boosting; diferença de exatamente 0,005 → boosting
-- [ ] Com PR-AUC de 0,398 para recência, 0,400 para logística e 0,402 para o melhor boosting, escolher recência e marcar logística como concorrente pela mesma tolerância. Verificar também vitórias de logística e boosting
-- [ ] `impressao` é estável para o mesmo contexto em ordem diferente de chaves; muda ao alterar o sha256 de um recurso só do teste, pct/sal, um corte/m, FEATURES em ordem, versão do pipeline ou parâmetros/semente/calibrador de qualquer um dos três modelos, inclusive um não escolhido
-- [ ] Conferir os três hashes de AD-010. Documentação, CLI, figuras, configuração de pytest e LF/CRLF não alteram a identidade. Alterar código de cálculo, dependências ou parâmetros efetivos muda a impressão. Métricas numéricas são comparadas separadamente na T9
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Test count: cobrir cada caso acima, parametrizando valores monetários, quatro configurações e campos da identidade
+- [x] Os dois pipelines recebem `raras__codigos` alinhados ao treino e preveem em [0, 1] sem códigos na previsão. Testar `dias_desde_adesao` e UF vazios e profissão nova
+- [x] `signed_log1p([-2, -1, 0, 1, 2])` dá `[-log(3), -log(2), 0, log(2), log(3)]`; NaN original é preservado. A logística completa ajusta e prevê com esses valores nas cinco colunas monetárias, sem gerar infinito ou imputar negativos como ausentes
+- [x] O boosting ajusta com 300 profissões (graças ao `RareGrouper`)
+- [x] Para cada combinação de `learning_rate` ∈ {0,05; 0,1} e `max_leaf_nodes` ∈ {15; 31}, `get_params` do estimador confirma exatamente os valores recebidos; são quatro pares distintos
+- [x] `selecionar`: logística 0,398 e boosting 0,400 → logística; logística 0,390 e boosting 0,400 → boosting; diferença de exatamente 0,005 → boosting
+- [x] Com PR-AUC de 0,398 para recência, 0,400 para logística e 0,402 para o melhor boosting, escolher recência e marcar logística como concorrente pela mesma tolerância. Verificar também vitórias de logística e boosting
+- [x] `impressao` é estável para o mesmo contexto em ordem diferente de chaves; muda ao alterar o sha256 de um recurso só do teste, pct/sal, um corte/m, FEATURES em ordem, versão do pipeline ou parâmetros/semente/calibrador de qualquer um dos três modelos, inclusive um não escolhido
+- [x] Conferir os três hashes de AD-010. Documentação, CLI, figuras, configuração de pytest e LF/CRLF não alteram a identidade. Alterar código de cálculo, dependências ou parâmetros efetivos muda a impressão. Métricas numéricas são comparadas separadamente na T9
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Test count: cobrir cada caso acima, parametrizando valores monetários, quatro configurações e campos da identidade
 
 **Tests**: unit
 **Gate**: quick

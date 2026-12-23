@@ -71,3 +71,33 @@ def test_exigir_versao_recusa_ausente_ou_divergente(copia: Path) -> None:
     for registrada in (None, "0" * 64):
         with pytest.raises(VersaoError, match="python -m projeto_a carregar"):
             exigir_versao("carga", registrada)
+
+
+@pytest.mark.parametrize(
+    "arquivo",
+    [
+        "src/projeto_a/cortes.py",
+        "src/projeto_a/variaveis.py",
+        "sql/100_cortes.sql",
+        "sql/110_populacao_alvo.sql",
+        "sql/140_auditoria.sql",
+    ],
+)
+def test_arquivo_de_calculo_muda_a_versao_da_base(copia: Path, arquivo: str) -> None:
+    antes = versao_etapa("base")
+    acrescentar(copia / arquivo)
+    assert versao_etapa("base") != antes
+
+
+@pytest.mark.parametrize(
+    "arquivo",
+    [
+        "src/projeto_a/hipoteses.py",
+        "sql/036_selic_preco_zero.sql",
+        "sql/150_canal_predominante.sql",
+    ],
+)
+def test_arquivo_de_fora_do_calculo_mantem_a_versao_da_base(copia: Path, arquivo: str) -> None:
+    antes = versao_etapa("base")
+    acrescentar(copia / arquivo)
+    assert versao_etapa("base") == antes

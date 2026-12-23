@@ -99,5 +99,8 @@ def test_saidas_abatem_so_o_mesmo_titulo_com_piso_zero(valores: Valores) -> None
         op("V", "70,00", vence="15/09/2024"),
         # Mesmo vencimento com outro título: 7.
         op("C", "7,00", titulo="Tesouro Prefixado"),
+        # Mesmo vencimento e mesma família, outro título: 5 − 25 → 0, sem abater os 50.
+        op("C", "5,00", titulo="Tesouro IPCA+ com Juros Semestrais"),
+        op("V", "25,00", titulo="Tesouro IPCA+ com Juros Semestrais"),
     ]
     assert valores(operacoes, CORTES[0].data) == {"a": 57}

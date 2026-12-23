@@ -13,7 +13,7 @@ FROM populacao AS p
 LEFT JOIN (
   SELECT
     codigo_investidor, data_adesao,
-    CASE WHEN pais <> 'BRASIL' THEN 'EX' ELSE nullif(uf, '') END AS uf,
+    CASE WHEN nullif(pais, '') <> 'BRASIL' THEN 'EX' ELSE nullif(uf, '') END AS uf,
     nullif(profissao, '') AS profissao
   FROM investidores
 ) AS i ON i.codigo_investidor = p.codigo_investidor AND i.data_adesao <= p.corte

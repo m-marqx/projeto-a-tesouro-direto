@@ -69,3 +69,7 @@ class Recencia(ClassifierMixin, BaseEstimator):
     def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
         positiva = self.isotonica_.predict(self.decision_function(X))
         return np.column_stack([1 - positiva, positiva])
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        """Classe mais provável; o `CalibratedClassifierCV` só aceita estimador com `predict`."""
+        return self.classes_[self.predict_proba(X).argmax(axis=1)]

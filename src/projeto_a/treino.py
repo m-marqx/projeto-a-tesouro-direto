@@ -11,7 +11,7 @@ from sklearn.base import BaseEstimator
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.frozen import FrozenEstimator
 
-from projeto_a import variaveis
+from projeto_a import cortes, variaveis
 from projeto_a.amostra import bucket
 from projeto_a.avaliacao import (
     calcular_metricas,
@@ -107,3 +107,33 @@ def treinar(base: pd.DataFrame, seed: int = SEED) -> ResultadoTreino:
     tabela["concorrente"] = tabela["modelo"] == concorrente
     tabela["recalibrado"] = tabela["escolhido"] & (calibrado is not None)
     return ResultadoTreino(modelos, escolhido, concorrente, hgb_ref, calibrado, tabela)
+
+
+def estabilidade(base: pd.DataFrame, escolhido: str, seed: int = SEED) -> pd.DataFrame:
+    """Desempenho em cada corte até a validação, com ajuste só nos treinos anteriores a ele.
+
+    O primeiro corte não tem treino anterior: só a recência, pelos dias e sem Brier. As
+    probabilidades são as do modelo sem calibrador.
+    """
+    variaveis.checar_colunas(variaveis.FEATURES)
+    anteriores: list[object] = []
+    linhas = []
+    for corte in (c for c in cortes.CORTES if c.papel != "teste"):
+        avaliado = base[base["corte"] == corte.data]
+        treino = base[base["corte"].isin(anteriores)]
+        X, y = _entradas(avaliado)
+        for nome in dict.fromkeys(("recencia", escolhido) if anteriores else ("recencia",)):
+            modelo = ajustar(nome, treino, seed) if anteriores else construir_modelo(nome, seed)
+            prob = modelo.predict_proba(X)[:, 1] if anteriores else None
+            linhas.append(
+                {
+                    "corte": corte.data,
+                    "papel": corte.papel,
+                    "modelo": nome,
+                    **_descrever(anteriores, y),
+                    **_medir(y, ranking(modelo, X), prob, avaliado["codigo_investidor"]),
+                    "calibrado": False,
+                }
+            )
+        anteriores.append(corte.data)
+    return pd.DataFrame(linhas)

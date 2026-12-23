@@ -3,7 +3,9 @@
 Sem DATABASE_URL os testes falham em vez de serem pulados.
 """
 
+import csv
 import json
+import shutil
 from collections.abc import Callable, Iterator
 from datetime import date
 from pathlib import Path
@@ -12,11 +14,19 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import Connection, Engine, make_url, text
 
+from projeto_a import config
+from projeto_a.__main__ import main
 from projeto_a.carga import carregar_investidores, carregar_operacoes, limpar_cadastro
 from projeto_a.config import get_database_url
 from projeto_a.db import CABECALHO_INVESTIDORES, CABECALHO_OPERACOES, criar_engine, executar_sql
 from projeto_a.versoes import versao_etapa
-from tests.fixtures.sintetico import Linha, csv_bytes, gravar_zip
+from tests.fixtures.sintetico import (
+    Linha,
+    cenario_volumoso,
+    csv_bytes,
+    gravar_lote,
+    gravar_zip,
+)
 
 Preparar = Callable[..., None]
 
@@ -102,3 +112,67 @@ def linhas_do_corte(
         linha.pop("codigo_investidor"): {c: v for c, v in linha.items() if c != "corte"}
         for linha in linhas
     }
+
+
+@pytest.fixture(scope="module")
+def pronto(engine: Engine, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Pasta com o lote bruto e as saídas do primeiro `treinar`, com a base no banco.
+
+    O cenário volumoso é carregado uma vez por módulo: quem usa precisa trocar `banco_limpo` por
+    uma fixture vazia e devolver o banco como estava.
+    """
+    pasta = tmp_path_factory.mktemp("volumoso")
+    gravar_lote(pasta / "raw", *cenario_volumoso())
+    with pytest.MonkeyPatch.context() as sessao:
+        apontar(sessao, pasta)
+        assert main(["carregar"]) == 0
+        assert main(["variaveis"]) == 0
+        (pasta / "reports/populacao_cortes.csv").unlink()
+        (pasta / "reports/qualidade_carga.csv").unlink()
+        assert main(["treinar"]) == 0
+    return pasta
+
+
+def apontar(ambiente: pytest.MonkeyPatch, pasta: Path) -> None:
+    for nome, sub in (("RAW_DIR", "raw"), ("REPORTS_DIR", "reports"), ("MODELS_DIR", "models")):
+        ambiente.setattr(config, nome, pasta / sub)
+
+
+@pytest.fixture
+def saida(pronto: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Cópia das saídas prontas, que o teste pode refazer ou estragar."""
+    for sub in ("reports", "models"):
+        shutil.copytree(pronto / sub, tmp_path / sub)
+    apontar(monkeypatch, tmp_path)
+    return tmp_path
+
+
+@pytest.fixture
+def metadados(engine: Engine) -> Iterator[dict[str, dict]]:
+    """Metadados do banco, repostos no fim do teste."""
+    with engine.connect() as conn:
+        originais = dict(conn.execute(text("TABLE metadados_pipeline")).all())
+    yield originais
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM metadados_pipeline"))
+        conn.execute(
+            text("INSERT INTO metadados_pipeline VALUES (:etapa, CAST(:conteudo AS jsonb))"),
+            [{"etapa": e, "conteudo": json.dumps(c)} for e, c in originais.items()],
+        )
+
+
+def foto(pasta: Path) -> dict[str, bytes]:
+    return {
+        arquivo.relative_to(pasta).as_posix(): arquivo.read_bytes()
+        for sub in ("models", "reports")
+        for arquivo in (pasta / sub).glob("*")
+    }
+
+
+def ler_csv(caminho: Path) -> list[dict[str, str]]:
+    with caminho.open(encoding="utf-8", newline="") as arquivo:
+        return list(csv.DictReader(arquivo))
+
+
+def manifesto(pasta: Path) -> dict:
+    return json.loads((pasta / "models/manifest_modelos.json").read_text(encoding="utf-8"))

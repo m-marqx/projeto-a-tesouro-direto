@@ -8,7 +8,11 @@
 
 Corroborated across multiple features. Safe to apply as guidance.
 
-_none_
+### L-003 — Fixe em teste o valor literal das constantes que a spec define.
+- signal: `surviving_mutant` · recurrence: 2 feature(s) · scope: `config` · harmful: 0
+- features: 01-dados-amostra, 02-variaveis-hipoteses
+- evidence: validation.md rodada 1, M29 a M31 (config) (+1 more)
+- last seen: 2026-12-23T18:05:44Z
 
 ## Candidates (under observation — do NOT load as guidance yet)
 
@@ -26,12 +30,6 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md rodada 1, M25 e M26 (cli)
 - last seen: 2026-12-22T23:16:52Z
 
-### L-003 — Fixe em teste o valor literal das constantes que a spec define.
-- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `config` · harmful: 0
-- features: 01-dados-amostra
-- evidence: validation.md rodada 1, M29 a M31 (config)
-- last seen: 2026-12-22T23:16:52Z
-
 ### L-004 — Mensagem de erro não cita conteúdo lido de arquivo de dados, nem o texto da exceção da biblioteca.
 - signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `privacidade` · harmful: 0
 - features: 01-dados-amostra
@@ -43,6 +41,60 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: 01-dados-amostra
 - evidence: validation.md rodada 1, QUA-02 (qualidade)
 - last seen: 2026-12-22T23:16:52Z
+
+### L-006 — Teste se um grupo suprimido pode ser recalculado pela diferença entre os totais e as taxas publicados em todos os CSVs.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `privacidade` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 1, Canal AC3 e AD-008 (lacuna 1) (privacidade)
+- last seen: 2026-12-23T18:05:44Z
+
+### L-007 — Dê valores diferentes a colunas vizinhas no fixture, para que uma troca de colunas mude o resultado.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `sql` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 1, 130b e 130d (sql/130) (sql)
+- last seen: 2026-12-23T18:05:44Z
+
+### L-008 — Teste cada chave de agrupamento com um caso em que juntar os grupos muda o total.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `sql` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 1, 122f e 122g (sql/122:16) (sql)
+- last seen: 2026-12-23T18:05:45Z
+
+### L-009 — Toda consulta que repete uma janela ou um filtro precisa do próprio teste de fronteira.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `sql` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 1, 111b a 111h (sql/111) (sql)
+- last seen: 2026-12-23T18:05:45Z
+
+### L-010 — Passe abs=0 ao pytest.approx quando o valor esperado puder ser menor que 1e-12.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 1, H11 (test_hipoteses.py:326) (testes)
+- last seen: 2026-12-23T18:05:45Z
+
+### L-011 — Teste cada parâmetro lido dos metadados com um valor diferente do padrão.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 1, H10 (hipoteses.py:125) (testes)
+- last seen: 2026-12-23T18:05:45Z
+
+### L-012 — Defina na spec de que linha vem cada atributo do cadastro e como desempatar, inclusive com valor vazio.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `cadastro` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 1, Perfil AC1 e AC3 (sql/123:20, sql/140:19) (cadastro)
+- last seen: 2026-12-23T18:05:46Z
+
+### L-013 — Teste desempate com vários códigos, porque a ordem das linhas do fixture não é a ordem em que a carga as grava.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 2, 140a (sql/140:19) (testes)
+- last seen: 2026-12-23T18:22:09Z
+
+### L-014 — Teste cada campo do desempate com um caso em que só ele difere.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
+- features: 02-variaveis-hipoteses
+- evidence: validation.md rodada 2, 140h, 140i e 123k (testes)
+- last seen: 2026-12-23T18:22:09Z
 
 ## Quarantined (failed when applied — ignore)
 

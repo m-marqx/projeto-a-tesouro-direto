@@ -152,15 +152,28 @@ def atacar(resultado: pd.DataFrame, coluna: str, total: int) -> tuple[int, int]:
     return int(menor), int(maior)
 
 
+def atacar_probabilidade(resultado: pd.DataFrame, total: float) -> tuple[float, float]:
+    """Menor e maior soma das probabilidades do resto, com a média do corte de `calibracao.csv`."""
+    menor = maior = total
+    meia = 0.5 / 10 ** casas_publicadas(resultado)
+    for n, media in resultado.loc[resultado["n"].notna(), ["n", "prob_media"]].to_numpy(float):
+        # Sem taxa publicada, a média do grupo pode ser qualquer uma de 0 a 1.
+        limites = (0, 1) if np.isnan(media) else np.clip([media - meia, media + meia], 0, 1)
+        menor, maior = menor - n * limites[1], maior - n * limites[0]
+    return menor, maior
+
+
 def resto_escondido(
     resultado: pd.DataFrame, partes: dict[str | None, tuple[np.ndarray, ...]], resto: int
 ) -> bool:
-    """O ataque não exclui nenhuma contagem de positivos nem de selecionados do resto."""
+    """O ataque não limita os positivos, os selecionados nem a probabilidade média do resto."""
     totais = {
         "taxa_base": sum(y.sum() for y, _, _ in partes.values()),
         "taxa_selecao_top20": sum(selecionado.sum() for _, _, selecionado in partes.values()),
     }
     intervalos = [atacar(resultado, coluna, total) for coluna, total in totais.items()]
+    soma = sum(prob.sum() for _, prob, _ in partes.values())
+    intervalos.append(atacar_probabilidade(resultado, soma))
     return all(menor <= 0 and maior >= resto for menor, maior in intervalos)
 
 
@@ -239,6 +252,40 @@ def test_selecionados_do_resto_tambem_nao_podem_ser_deduzidos(
         assert resto_escondido(resultado, partes, 38)
 
 
+@pytest.mark.parametrize(
+    ("n", "prob", "prob_oculta", "casas"),
+    [
+        (125_000, 0.6, 0.5, 3),
+        # Arredondamentos para o mesmo lado: com três casas, a soma do resto teria limite.
+        (125_000, 0.60049, 0.5, 2),
+        (125_000, 0.59951, 0.5, 2),
+        (5_000, 0.6, 0.5, 2),
+        (5_000, 0.6049, 0.5, None),
+        (5_000, 0.5951, 0.5, None),
+        # Nenhuma média passa de 1 nem é negativa, o que corta o intervalo do arredondamento.
+        (125_000, 0.9999, 0.9, None),
+        (125_000, 0.0001, 0.1, None),
+    ],
+)
+def test_probabilidade_media_do_resto_tambem_nao_pode_ser_deduzida(
+    n: int, prob: float, prob_oculta: float, casas: int | None
+) -> None:
+    # Positivos e selecionados exatos em uma casa: só a probabilidade muda a precisão.
+    y, _, selecionado = parte(n, 6 * n // 10, 2 * n // 10)
+    ocultos = parte(38, 20, 20)
+    partes = {
+        "a": (y, np.full(n, prob), selecionado),
+        "b": (y, np.full(n, prob), selecionado),
+        "pequeno": (ocultos[0], np.full(38, prob_oculta), ocultos[2]),
+    }
+    resultado = auditar(partes)
+    taxas = resultado.loc[["a", "b"], "taxa_base"]
+    assert taxas.isna().all() if casas is None else taxas.tolist() == [0.6, 0.6]
+    if casas:
+        assert resultado["prob_media"].tolist()[:2] == [round(prob, casas)] * 2
+        assert resto_escondido(resultado, partes, 38)
+
+
 def test_minimo_de_20_positivos_tambem_limita_o_resto() -> None:
     # A taxa 0,01 admite de 11 a 29 positivos, mas quem tem taxa publicada tem 20 ou mais: o resto
     # teria no máximo 5 dos 12. Os selecionados, sozinhos, passariam com duas casas.
@@ -306,10 +353,19 @@ def test_desvio_igual_a_tolerancia_nao_e_relevante() -> None:
     resultado = auditar({"a": (y, np.full(100, 0.28), selecionado)})
     assert resultado["diferenca"].tolist() == pytest.approx([0.05])
     assert resultado["relevante"].tolist() == [False]
+    acima = auditar({"a": (y, np.full(100, 0.28001), selecionado)})
+    assert acima["relevante"].tolist() == [True]
+
+
+def test_recall_a_5_pontos_do_global_nao_e_relevante() -> None:
+    # Recall de 0,28 e 0,18 contra 0,23 no corte inteiro.
+    resultado = auditar({"a": parte(200, 100, 28), "b": parte(200, 100, 18)})
+    assert resultado["recall_top20"].tolist() == [0.28, 0.18]
+    assert resultado["relevante"].tolist() == [False, False]
 
 
 def test_dimensao_sem_resto_pequeno_nao_muda() -> None:
-    y, prob, selecionado = parte_com_ruido(60_038, 25_000)
+    y, prob, selecionado = parte_com_ruido(60_038, 25_001)
     grupos = pd.DataFrame(
         {
             "genero": np.repeat(["F", "M"], [30_000, 30_038]),
@@ -317,7 +373,7 @@ def test_dimensao_sem_resto_pequeno_nao_muda() -> None:
         }
     )
     resultado = group_audit(y, prob, prob, selecionado, grupos).set_index("grupo")
-    assert resultado.loc[["F", "M"], "positivos"].sum() == 25_000
+    assert resultado.loc[["F", "M"], "positivos"].sum() == 25_001
     assert resultado.loc["F", "taxa_base"] == y[:30_000].mean()
     assert resultado.loc[["Sul", "pequena"], "positivos"].isna().all()
     # 0,0005 x 60.000 = 30 não cobre os 38 da outra região: saem duas casas.

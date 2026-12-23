@@ -136,7 +136,7 @@ A área de relacionamento precisa saber se o modelo escolhe melhor que a regra d
 2. WHEN a auditoria roda THEN `reports/auditoria.csv` SHALL ter, por grupo de gênero, faixa etária e região: n, positivos, taxa base, probabilidade média, diferença previsto − observado, PR-AUC, recall com o top 20% global, taxa de seleção no top 20% e `relevante`.
 3. WHEN um grupo tem n < 100 THEN a linha SHALL trazer só o nome do grupo e `suprimido = verdadeiro` (AD-008). WHEN tem n ≥ 100 e menos de 20 positivos THEN n e positivos SHALL aparecer e as métricas SHALL ficar vazias.
 4. WHEN a auditoria junta `auditoria_cortes` à pontuação THEN essa junção SHALL acontecer só neste passo, depois da pontuação, e as colunas da auditoria SHALL NOT entrar no modelo.
-5. WHEN numa dimensão de 1 a 99 investidores do corte ficam sem taxa publicada, por supressão ou por falta de valor, THEN `positivos` SHALL ficar vazio em todos os grupos dela e as taxas, inclusive PR-AUC e recall, SHALL sair com 3 casas (AD-014). `diferenca` SHALL ser a dos dois valores arredondados, e `relevante` SHALL usar os valores exatos. WHEN os valores a publicar e os totais do corte limitam os positivos desses investidores, ou quantos deles estão no top 20% global, a menos que o intervalo de 0 ao número deles THEN as taxas SHALL sair com 2 casas e, se ainda limitarem, SHALL ficar vazias. Com 0 ou com 100 ou mais investidores sem taxa, nada muda.
+5. WHEN numa dimensão de 1 a 99 investidores do corte ficam sem taxa publicada, por supressão ou por falta de valor, THEN `positivos` SHALL ficar vazio em todos os grupos dela e as taxas, inclusive PR-AUC e recall, SHALL sair com 3 casas (AD-014). `diferenca` SHALL ser a dos dois valores arredondados, e `relevante` SHALL usar os valores exatos. WHEN os valores a publicar e os totais do corte limitam os positivos desses investidores, quantos deles estão no top 20% global ou a soma das probabilidades previstas deles a menos que o intervalo de 0 ao número deles THEN as taxas SHALL sair com 2 casas e, se ainda limitarem, SHALL ficar vazias. Com 0 ou com 100 ou mais investidores sem taxa, nada muda.
 
 **Independent Test**: Fixture com um grupo pequeno (suprimido) e um grupo em que o escore é ruído (sinalizado como relevante).
 
@@ -165,8 +165,8 @@ A área de relacionamento precisa saber se o modelo escolhe melhor que a regra d
 - WHEN `ceil(k × N)` passa de N THEN system SHALL contatar N.
 - WHEN a validação tem desvio máximo de 0,04 e o teste de 0,08 THEN manter o modelo sem calibrador, publicar 0,08 e discutir o desvio no README.
 - WHEN `models/` não existe ao rodar `avaliar-teste` THEN system SHALL sair com código 1 pedindo `treinar`.
-- O corte de teste SHALL ter pelo menos 1.000 investidores. Abaixo disso um decil suprimido da calibração pode ser recalculado (AD-014), e abaixo de 100 `captura.csv` e `metricas_teste.csv` ainda sairiam. A amostra de 10% tem cerca de 250.000, e o código não confere esse mínimo.
-- WHEN `teste_registro.json` foi apagado THEN a execução seguinte SHALL contar como `primeira`, mesmo com saídas de um teste anterior na pasta. O registro é versionado no git, então apagá-lo aparece no histórico.
+- O corte de teste SHALL ter pelo menos 1.000 investidores. Abaixo disso um decil suprimido da calibração pode ser recalculado (AD-014), e abaixo de 100 `captura.csv`, `metricas_teste.csv` e a taxa base de `estabilidade.csv` ainda sairiam. A amostra de 10% tem cerca de 250.000, e o código não confere esse mínimo.
+- WHEN `teste_registro.json` foi apagado THEN a execução seguinte SHALL contar como `primeira`, mesmo com saídas de um teste anterior na pasta. O git só mostra que ele foi apagado se já estava versionado, por isso o registro entra num commit logo após a avaliação real.
 
 ---
 

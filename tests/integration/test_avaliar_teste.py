@@ -5,12 +5,13 @@ provam que a entrada existe antes da primeira leitura do teste e que as recusas 
 """
 
 import json
+import math
 import re
 import shutil
 import subprocess
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import partial, wraps
 from hashlib import sha256
 from pathlib import Path
@@ -19,13 +20,16 @@ import joblib
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
-from sqlalchemy import Engine, event, text
+from sqlalchemy import Connection, Engine, event, text
 
 from projeto_a import avaliacao_teste, config, modelos, treino, variaveis
 from projeto_a.__main__ import main
-from projeto_a.avaliacao import paired_bootstrap
+from projeto_a.amostra import bucket
+from projeto_a.avaliacao import calibration_table, paired_bootstrap
 from projeto_a.avaliacao_teste import concluir_registro, rodar_avaliacao
 from projeto_a.config import RAIZ
 from projeto_a.modelos import CANDIDATOS
@@ -38,6 +42,12 @@ pytestmark = pytest.mark.integration
 REGISTRO = "reports/teste_registro.json"
 METRICAS = "reports/metricas_teste.csv"
 DIFERENCAS = "reports/diferencas_teste.csv"
+CAPTURA = "reports/captura.csv"
+CALIBRACAO = "reports/calibracao.csv"
+ESTABILIDADE = "reports/estabilidade.csv"
+POPULACAO = "reports/populacao_cortes.csv"
+# Na ordem de publicação. As duas últimas já existem e só ganham a linha do teste.
+RELATORIOS = (METRICAS, DIFERENCAS, CAPTURA, CALIBRACAO, ESTABILIDADE, POPULACAO)
 AVALIAR, NOVA = ["avaliar-teste"], ["avaliar-teste", "--nova-avaliacao"]
 
 
@@ -117,13 +127,16 @@ def editar_registro(pasta: Path, editar: Callable[[dict], None]) -> bytes:
 
 def numeros_do_teste(avaliado: Path) -> set[str]:
     """Textos dos valores e dos IC calculados com o teste, sem zeros à direita."""
-    return {
+    colunas = ("valor", "diferenca", "ic_inf", "ic_sup", "captura", "precisao", "lift")
+    numeros = {
         linha[coluna].rstrip("0")
-        for arquivo in (METRICAS, DIFERENCAS)
+        for arquivo in (METRICAS, DIFERENCAS, CAPTURA, CALIBRACAO)
         for linha in ler_csv(avaliado / arquivo)
-        for coluna in ("valor", "diferenca", "ic_inf", "ic_sup")
+        for coluna in (*colunas, "taxa_observada")
         if coluna in linha
     }
+    # Valores redondos aparecem por acaso em qualquer texto.
+    return {numero for numero in numeros if len(numero) >= 6}
 
 
 def treinar_com_outra_logistica(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -149,10 +162,12 @@ def test_primeira_avaliacao_registra_antes_de_ler_o_teste(
     antes = datetime.now(UTC) - timedelta(seconds=1)
     assert main(AVALIAR) == 0
 
-    # Uma só leitura, do papel `teste`, com a entrada incompleta já em disco.
-    assert len(leituras) == 1
-    assert "base_modelo" in leituras[0].comando
+    # A base é lida uma só vez, no papel `teste`, com a entrada incompleta já em disco. Depois
+    # dela só vem a contagem dos compradores sem cadastro.
+    assert ["base_modelo" in leitura.comando for leitura in leituras] == [True, False]
+    assert "sem_cadastro" in leituras[1].comando
     assert leituras[0].parametros == {"papeis": ["teste"]}
+    assert leituras[0].registro == leituras[1].registro
     (no_momento,) = json.loads(leituras[0].registro)
     gravado = manifesto(saida)
     assert no_momento["contexto"] == gravado["contexto"]
@@ -190,7 +205,7 @@ def test_primeira_avaliacao_registra_antes_de_ler_o_teste(
     vazios = {"metricas_referencia": None, "sha256_metricas": None}
     assert entrada | vazios == no_momento
     assert capsys.readouterr().out.splitlines() == [
-        str(saida / arquivo) for arquivo in (METRICAS, DIFERENCAS, REGISTRO)
+        str(saida / arquivo) for arquivo in (*RELATORIOS, REGISTRO)
     ]
 
 
@@ -202,7 +217,7 @@ def test_metricas_e_diferencas_nas_tres_vitorias(
     segundo = "hgb_31_0.05" if vencedor == "recencia" else vencedor
 
     def forcar(*args: object) -> dict[str, float]:
-        nome = next(nomes)
+        nome = next(nomes, "")  # depois dos candidatos vêm as janelas da estabilidade
         return medir(*args) | {
             "pr_auc": {vencedor: 0.9, segundo: 0.9 - (vencedor != segundo) / 10}.get(nome, 0.5)
         }
@@ -212,7 +227,6 @@ def test_metricas_e_diferencas_nas_tres_vitorias(
         # Com `wraps`, o nome e os padrões da função, que entram no contexto, continuam os mesmos.
         sempre = wraps(treino.needs_recalibration)(lambda tabela: True)
         forcado.setattr(treino, "needs_recalibration", sempre)
-        forcado.setattr(treino, "estabilidade", lambda base, escolhido: pd.DataFrame({"corte": []}))
         assert main(["treinar"]) == 0
     contexto = manifesto(saida)["contexto"]
     assert (contexto["escolhido"], contexto["concorrente"]) == (vencedor, segundo)
@@ -255,6 +269,264 @@ def test_metricas_e_diferencas_nas_tres_vitorias(
         assert linha["ic_exclui_zero"] == str(fora)
     assert ler_registro(saida)[0]["modelo"] == vencedor
 
+    # O escolhido, recalibrado, também é o da estabilidade; a recência vencedora não se repete.
+    conferir_estabilidade(saida, list(dict.fromkeys(["recencia", vencedor])), calibrado=vencedor)
+    prevista = np.mean(
+        (salvo["calibrado"] if vencedor == "recencia" else salvo["modelos"]["recencia"])
+        .predict_proba(X)[:, 1]
+    )  # fmt: skip
+    geral = next(linha for linha in ler_csv(saida / CALIBRACAO) if linha["bin"] == "todos")
+    assert (geral["modelo"], geral["prob_media"]) == ("recencia", f"{prevista:.6f}")
+
+
+# Captura, calibração, estabilidade e população
+
+
+@pytest.fixture
+def pontuado(engine: Engine, avaliado: Path) -> tuple[pd.DataFrame, dict[str, dict]]:
+    """Linhas do teste e, por modelo, `escore` e `prob` calculados de novo aqui."""
+    with engine.connect() as conn:
+        teste = variaveis.ler_base(conn, ["teste"])
+    salvo = joblib.load(avaliado / "models/modelos.joblib")
+    X = teste[list(FEATURES)]
+    por_modelo = {}
+    for nome, modelo in salvo["modelos"].items():
+        prob = modelo.predict_proba(X)[:, 1]
+        escore = X["dias_desde_ultima_compra"].to_numpy() if nome == "recencia" else prob
+        if salvo["calibrado"] and nome == manifesto(avaliado)["contexto"]["escolhido"]:
+            prob = salvo["calibrado"].predict_proba(X)[:, 1]
+        por_modelo[nome] = {"escore": escore, "prob": prob}
+    return teste, por_modelo
+
+
+def test_captura_dos_tres_modelos(
+    avaliado: Path, pontuado: tuple[pd.DataFrame, dict[str, dict]]
+) -> None:
+    teste, por_modelo = pontuado
+    n, positivos = len(teste), int(teste["alvo"].sum())
+    linhas = ler_csv(avaliado / CAPTURA)
+    assert list(linhas[0]) == [
+        "modelo", "k", "n_contatados", "positivos_capturados", "captura", "precisao",
+        "lift", "teto",
+    ]  # fmt: skip
+    assert [(linha["modelo"], float(linha["k"])) for linha in linhas] == [
+        (modelo, k) for modelo in por_modelo for k in (0.05, 0.10, 0.20, 0.30)
+    ]
+    for linha in linhas:
+        # Maior escore primeiro; no empate, o menor bucket do código.
+        fila = sorted(
+            zip(
+                -por_modelo[linha["modelo"]]["escore"],
+                teste["codigo_investidor"].map(bucket),
+                teste["alvo"],
+                strict=True,
+            ),
+            key=lambda pessoa: pessoa[:2],
+        )
+        contatados = math.ceil(float(linha["k"]) * n)
+        capturados = sum(alvo for _, _, alvo in fila[:contatados])
+        assert int(linha["n_contatados"]) == contatados
+        assert int(linha["positivos_capturados"]) == capturados
+        taxas = {
+            "captura": capturados / positivos,
+            "precisao": capturados / contatados,
+            "lift": capturados / contatados / (positivos / n),
+            "teto": min(1, contatados / positivos),
+        }
+        assert {c: linha[c] for c in taxas} == {c: f"{v:.6f}" for c, v in taxas.items()}
+
+
+def test_empate_na_captura_segue_o_bucket_do_codigo(
+    engine: Engine, saida: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = variaveis.ler_base
+    monkeypatch.setattr(
+        variaveis,
+        "ler_base",
+        lambda conn, papeis: original(conn, papeis).assign(dias_desde_ultima_compra=100.0),
+    )
+    assert main(AVALIAR) == 0
+    with engine.connect() as conn:
+        teste = original(conn, ["teste"])
+    fila = teste["alvo"].iloc[np.argsort(teste["codigo_investidor"].map(bucket), kind="stable")]
+    da_recencia = [linha for linha in ler_csv(saida / CAPTURA) if linha["modelo"] == "recencia"]
+    assert [int(linha["positivos_capturados"]) for linha in da_recencia] == [
+        fila.head(int(linha["n_contatados"])).sum() for linha in da_recencia
+    ]
+
+
+def test_calibracao_tem_dez_faixas_e_o_brier_geral(
+    avaliado: Path, pontuado: tuple[pd.DataFrame, dict[str, dict]]
+) -> None:
+    teste, por_modelo = pontuado
+    linhas = ler_csv(avaliado / CALIBRACAO)
+    assert list(linhas[0]) == [
+        "modelo", "bin", "suprimido", "n", "prob_media", "taxa_observada", "diferenca", "brier",
+    ]  # fmt: skip
+    faixas = [*map(str, range(1, 11)), "todos"]
+    assert [(linha["modelo"], linha["bin"]) for linha in linhas] == [
+        (modelo, faixa) for modelo in por_modelo for faixa in faixas
+    ]
+    brier = {
+        linha["modelo"]: linha["valor"]
+        for linha in ler_csv(avaliado / METRICAS)
+        if linha["metrica"] == "brier"
+    }
+    for i, linha in enumerate(linhas):
+        prob = por_modelo[linha["modelo"]]["prob"]
+        ordem = np.argsort(prob, kind="stable")
+        parte = ordem if linha["bin"] == "todos" else np.array_split(ordem, 10)[i % 11]
+        prevista, observada = prob[parte].mean(), teste["alvo"].to_numpy()[parte].mean()
+        assert (linha["suprimido"], linha["n"]) == ("False", str(len(parte)))
+        assert linha["prob_media"] == f"{prevista:.6f}"
+        assert linha["taxa_observada"] == f"{observada:.6f}"
+        assert float(linha["diferenca"]) == pytest.approx(prevista - observada, abs=1e-6)
+        assert linha["brier"] == (brier[linha["modelo"]] if linha["bin"] == "todos" else "")
+
+
+def usar_recorte(monkeypatch: pytest.MonkeyPatch, quantidade: int) -> None:
+    """Faz o corte de teste ter só `quantidade` investidores."""
+    original = variaveis.ler_base
+
+    def recortar(conn: Connection, papeis: list[str]) -> pd.DataFrame:
+        base = original(conn, papeis)
+        return base.head(quantidade) if papeis == ["teste"] else base
+
+    monkeypatch.setattr(variaveis, "ler_base", recortar)
+
+
+def test_decil_com_99_investidores_sai_sem_taxas(
+    saida: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    usar_recorte(monkeypatch, 999)
+    calculadas = []
+
+    def espiar(*args: object, **kwargs: object) -> pd.DataFrame:
+        calculadas.append(calibration_table(*args, **kwargs))
+        return calculadas[-1]
+
+    monkeypatch.setattr(avaliacao_teste, "calibration_table", espiar)
+    assert main(AVALIAR) == 0
+    linhas = ler_csv(saida / CALIBRACAO)
+    taxas = ("prob_media", "taxa_observada", "diferenca")
+    for linha in linhas:
+        pequeno = linha["bin"] == "10"
+        esperado = {"10": "99", "todos": "999"}.get(linha["bin"], "100")
+        assert (linha["n"], linha["suprimido"]) == (esperado, str(pequeno))
+        assert [linha[c] == "" for c in taxas] == [pequeno] * 3
+    # A tabela calculada continua inteira: só a exportação omite.
+    assert len(calculadas) == 6
+    assert all(tabela.notna().all(axis=None) for tabela in calculadas)
+
+
+def test_estabilidade_ganha_o_teste_sem_mudar_as_outras_linhas(
+    pronto: Path, avaliado: Path
+) -> None:
+    contexto = manifesto(avaliado)["contexto"]
+    escolhido = contexto["escolhido"]
+    assert escolhido != "recencia"
+    recalibrado = contexto["modelos"][escolhido]["calibrador"] is not None
+    antes = (pronto / ESTABILIDADE).read_text("utf-8")
+    depois = (avaliado / ESTABILIDADE).read_text("utf-8")
+    assert depois.startswith(antes)
+    conferir_estabilidade(avaliado, ["recencia", escolhido], escolhido if recalibrado else None)
+
+
+def conferir_estabilidade(pasta: Path, modelos: list[str], calibrado: str | None) -> None:
+    """Uma linha do teste por modelo, com os números dos outros relatórios."""
+    linhas = [linha for linha in ler_csv(pasta / ESTABILIDADE) if linha["papel"] == "teste"]
+    assert [linha["modelo"] for linha in linhas] == modelos
+    metricas = {(li["modelo"], li["metrica"]): li["valor"] for li in ler_csv(pasta / METRICAS)}
+    captura = {(li["modelo"], float(li["k"])): li for li in ler_csv(pasta / CAPTURA)}
+    populacao = ler_csv(pasta / POPULACAO)[-1]
+    for linha in linhas:
+        modelo = linha["modelo"]
+        assert linha["corte"] == "2026-05-31"
+        assert linha["cortes_de_treino"] == "2024-05-31;2024-11-30;2025-05-31"
+        assert linha["n"] == populacao["n_populacao"]
+        assert f"{float(linha['taxa_base']):.4f}" == f"{float(populacao['taxa_abandono']):.4f}"
+        for metrica in ("pr_auc", "roc_auc", "brier"):
+            assert linha[metrica] == metricas[modelo, metrica]
+        assert linha["captura_10"] == captura[modelo, 0.10]["captura"]
+        assert linha["calibrado"] == str(modelo == calibrado)
+    chaves = [(linha["corte"], linha["modelo"]) for linha in ler_csv(pasta / ESTABILIDADE)]
+    assert len(chaves) == len(set(chaves))
+
+
+def test_desvio_no_teste_e_publicado_sem_novo_ajuste(
+    saida: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Na validação nenhuma faixa passa de 0,05: o modelo fica sem calibrador.
+    prob = np.repeat(np.linspace(0.1, 0.55, 10), 1000)
+    validacao = np.concatenate([np.arange(1000) < round(1000 * p + 40) for p in prob[::1000]])
+    assert not treino.needs_recalibration(calibration_table(validacao.astype(int), prob))
+    # No teste o desvio é de 0,08, acima do limite, e sai como está.
+    no_teste = np.concatenate([np.arange(1000) < round(1000 * p + 80) for p in prob[::1000]])
+    publicada = avaliacao_teste.medir_calibracao(no_teste.astype(int), {"m": prob})
+    assert publicada["diferenca"].round(6).tolist() == [-0.08] * 11
+
+    # O comando não ajusta nada, mesmo com os alvos do teste longe do previsto.
+    original = variaveis.ler_base
+
+    def trocar_alvos(conn: Connection, papeis: list[str]) -> pd.DataFrame:
+        base = original(conn, papeis)
+        return base.assign(alvo=(np.arange(len(base)) % 10 != 0).astype(int))
+
+    def proibido(*args: object, **kwargs: object) -> None:
+        raise AssertionError("o teste não pode ajustar nem decidir nada")
+
+    monkeypatch.setattr(variaveis, "ler_base", trocar_alvos)
+    for classe in (CalibratedClassifierCV, LogisticRegression, HistGradientBoostingClassifier):
+        monkeypatch.setattr(classe, "fit", proibido)
+    monkeypatch.setattr(treino, "ajustar", proibido)
+    decidir = wraps(treino.needs_recalibration)(proibido)  # o contexto guarda a assinatura
+    monkeypatch.setattr(treino, "needs_recalibration", decidir)
+    assert main(AVALIAR) == 0
+    desvios = [abs(float(linha["diferenca"])) for linha in ler_csv(saida / CALIBRACAO)]
+    assert max(desvios) > 0.05
+
+
+@pytest.mark.parametrize(("n", "n_sem_cadastro"), [(99, 100), (100, 99)])
+def test_populacao_do_teste_so_e_avaliada_no_sucesso(
+    saida: Path, monkeypatch: pytest.MonkeyPatch, n: int, n_sem_cadastro: int
+) -> None:
+    antes = ler_csv(saida / POPULACAO)
+    assert (antes[-1]["papel"], antes[-1]["estado_alvo"]) == ("teste", "pendente")
+    corte = date(2026, 5, 31)
+    usar_recorte(monkeypatch, n)
+    monkeypatch.setattr(
+        variaveis,
+        "_compradores_fora",
+        lambda conn, papeis: {
+            (corte, "sem_cadastro"): (n_sem_cadastro, 40),
+            (corte, "pj"): (3, None),
+        },
+    )
+    assert main(AVALIAR) == 0
+    *outras, teste = ler_csv(saida / POPULACAO)
+    assert outras == antes[:-1]
+    assert teste["estado_alvo"] == "avaliado"
+    assert (teste["n_populacao"], teste["n_sem_cadastro"]) == (str(n), str(n_sem_cadastro))
+    assert (teste["suprimido_pf"], teste["suprimido_sem_cadastro"]) == (
+        str(n < 100),
+        str(n_sem_cadastro < 100),
+    )
+    assert [teste[c] == "" for c in ("abandonos", "taxa_abandono")] == [n < 100] * 2
+    assert teste["taxa_abandono_sem_cadastro"] == ("0.4" if n_sem_cadastro == 100 else "")
+
+
+def test_populacao_do_teste_bate_com_a_base(
+    pronto: Path, avaliado: Path, pontuado: tuple[pd.DataFrame, dict[str, dict]]
+) -> None:
+    alvo = pontuado[0]["alvo"]
+    *outras, teste = ler_csv(avaliado / POPULACAO)
+    *antes, pendente = ler_csv(pronto / POPULACAO)
+    assert outras == antes
+    assert (pendente["estado_alvo"], pendente["abandonos"]) == ("pendente", "")
+    assert teste["estado_alvo"] == "avaliado"
+    assert (teste["n_populacao"], teste["abandonos"]) == (str(len(alvo)), str(alvo.sum()))
+    assert float(teste["taxa_abandono"]) == round(alvo.mean(), 4)
+
 
 # Repetição e nova avaliação
 
@@ -263,17 +535,19 @@ def test_repetir_da_os_mesmos_arquivos_e_nao_toca_o_registro(
     saida_avaliada: Path, leituras: list[Leitura]
 ) -> None:
     antes, gravado_em = foto(saida_avaliada), (saida_avaliada / REGISTRO).stat().st_mtime_ns
-    for arquivo in (METRICAS, DIFERENCAS):
+    for arquivo in RELATORIOS[:4]:
         (saida_avaliada / arquivo).unlink()
     assert main(AVALIAR) == 0
+    # Inclui `estabilidade.csv`, que já tinha as linhas do teste.
     assert foto(saida_avaliada) == antes
     assert (saida_avaliada / REGISTRO).stat().st_mtime_ns == gravado_em
-    assert len(leituras) == 1
+    assert len([leitura for leitura in leituras if "base_modelo" in leitura.comando]) == 1
 
 
 @pytest.mark.parametrize("conjunto", ["validacao_referencia", "metricas_referencia"])
 @pytest.mark.parametrize("desvio", [0.0001, -0.0001, 0.0002, -0.0002])
 def test_variacao_numerica_so_diverge_acima_da_tolerancia(
+    pronto: Path,
     saida_avaliada: Path,
     leituras: list[Leitura],
     capsys: pytest.CaptureFixture[str],
@@ -287,8 +561,10 @@ def test_variacao_numerica_so_diverge_acima_da_tolerancia(
 
     registro = editar_registro(saida_avaliada, deslocar)
     originais = foto(saida_avaliada)
-    for arquivo in (METRICAS, DIFERENCAS):
+    for arquivo in RELATORIOS[:4]:
         (saida_avaliada / arquivo).write_bytes(b"anterior")
+    for arquivo in (ESTABILIDADE, POPULACAO):  # sem a linha do teste e com ela pendente
+        shutil.copy(pronto / arquivo, saida_avaliada / arquivo)
     anteriores = foto(saida_avaliada)
 
     dentro = abs(desvio) <= 0.0001
@@ -408,6 +684,7 @@ def _alterar_metadados(engine: Engine) -> None:
         ("diferencas", False),
         ("metadados", False),
         ("gravar_tabela", False),
+        ("completar_populacao_teste", False),
         ("concluir_registro", True),
     ],
 )
@@ -450,6 +727,8 @@ def test_falha_depois_do_registro_pode_ser_retomada(
                 gravar(tabela, caminho) if len(chamadas) == 1 else falhar()
 
             falha.setattr(avaliacao_teste, "gravar_tabela", segunda)
+        elif etapa == "completar_populacao_teste":
+            falha.setattr(variaveis, etapa, falhar)
         else:
             falha.setattr(avaliacao_teste, etapa, falhar)
         assert main(AVALIAR) == 1
@@ -460,9 +739,9 @@ def test_falha_depois_do_registro_pode_ser_retomada(
     escrito = capsys.readouterr()
     visivel = escrito.out + escrito.err + caplog.text + (saida / REGISTRO).read_text("utf-8")
     assert [numero for numero in numeros_do_teste(avaliado) if numero in visivel] == []
-    publicados = {METRICAS, DIFERENCAS} if publicou else set()
-    assert set(foto(saida)) == {*antes, REGISTRO, *publicados}
-    assert {nome: foto(saida)[nome] for nome in antes} == antes
+    assert set(foto(saida)) == {*antes, REGISTRO, *(RELATORIOS if publicou else ())}
+    intactos = set(antes) - set(RELATORIOS if publicou else ())
+    assert {nome: foto(saida)[nome] for nome in intactos} == {n: antes[n] for n in intactos}
 
     if etapa == "metadados":
         with engine.begin() as conn:
@@ -478,7 +757,8 @@ def test_falha_depois_do_registro_pode_ser_retomada(
     assert completa["metricas_referencia"]
     vazios = {"metricas_referencia": None, "sha256_metricas": None}
     assert completa | vazios == incompleta
-    assert (saida / METRICAS).read_bytes() == (avaliado / METRICAS).read_bytes()
+    for arquivo in RELATORIOS:
+        assert (saida / arquivo).read_bytes() == (avaliado / arquivo).read_bytes()
 
 
 def test_codigo_alterado_durante_a_avaliacao_impede_publicar(
@@ -545,7 +825,7 @@ def test_modo_adiado_deixa_a_entrada_para_quem_publica(
                 adiar_conclusao=True,
             )
 
-    assert rodar() == [saida / METRICAS, saida / DIFERENCAS, persistente]
+    assert rodar() == [*(saida / arquivo for arquivo in RELATORIOS), persistente]
     assert not (saida / REGISTRO).exists()
     (incompleta,) = json.loads(persistente.read_text(encoding="utf-8"))
     assert incompleta["sha256_metricas"] is None
@@ -690,6 +970,41 @@ def test_base_diferente_da_dos_modelos_pede_treinar(
     assert main(comando) == 1
     assert "python -m projeto_a treinar" in capsys.readouterr().err
     assert foto(saida_avaliada) == antes
+    assert leituras == []
+
+
+@pytest.mark.parametrize("comando", [AVALIAR, NOVA], ids=["avaliar", "nova"])
+@pytest.mark.parametrize(
+    ("arquivo", "etapa", "problema"),
+    [
+        *((POPULACAO, "variaveis", p) for p in ("ausente", "ilegível", "sem um corte", "repetida")),
+        # A estabilidade tem mais de uma linha por corte.
+        *((ESTABILIDADE, "treinar", p) for p in ("ausente", "ilegível", "sem um corte")),
+    ],
+)
+def test_relatorio_que_o_teste_completa_e_conferido_antes_do_registro(
+    saida: Path,
+    leituras: list[Leitura],
+    capsys: pytest.CaptureFixture[str],
+    arquivo: str,
+    etapa: str,
+    problema: str,
+    comando: list[str],
+) -> None:
+    caminho = saida / arquivo
+    linhas = caminho.read_bytes().splitlines(keepends=True)
+    if problema == "ausente":
+        caminho.unlink()
+    elif problema == "ilegível":
+        caminho.write_bytes(b"\xff")
+    elif problema == "sem um corte":
+        caminho.write_bytes(b"".join([linhas[0], *linhas[2:]]))
+    else:
+        caminho.write_bytes(b"".join([*linhas, linhas[-1]]))
+    antes = foto(saida)
+    assert main(comando) == 1
+    assert f"python -m projeto_a {etapa}" in capsys.readouterr().err
+    assert foto(saida) == antes
     assert leituras == []
 
 

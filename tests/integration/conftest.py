@@ -127,7 +127,6 @@ def pronto(engine: Engine, tmp_path_factory: pytest.TempPathFactory) -> Path:
         apontar(sessao, pasta)
         assert main(["carregar"]) == 0
         assert main(["variaveis"]) == 0
-        (pasta / "reports/populacao_cortes.csv").unlink()
         (pasta / "reports/qualidade_carga.csv").unlink()
         assert main(["treinar"]) == 0
     return pasta

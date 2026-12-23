@@ -1,10 +1,10 @@
 # 03 — Modelos e avaliação — Validation
 
-**Veredito (rodada 2, T1 a T11)**: ✅ PASS com lacunas Minor. As quatro lacunas Major da rodada 1 estão fechadas, e os 18 mutantes que sobreviviam morrem, cada um no teste escrito para ele. Restam uma parte de critério sem prova (Auditoria AC2, só com recência escolhida e sem calibrador), quatro lacunas Minor de teste e três frases de documento. Nenhuma delas é erro de cálculo. A lacuna 10 espera decisão do usuário e não conta como falha. A T12 continua pendente.
+**Veredito (rodada 3, T1 a T11)**: ✅ PASS. Os 24 critérios estão provados. A lacuna 10 foi fechada por decisão do usuário, e o ataque pela probabilidade média não estreita mais nenhuma dimensão publicada. As lacunas R2-1 a R2-8 estão fechadas. Restam dois casos Minor sem teste na conta nova (R3-1 e R3-2), com o código certo nos dois. A T12 continua pendente.
 
 **Date**: 2026-12-23
 **Spec**: `.specs/features/03-modelos-avaliacao/spec.md`
-**Diff range**: rodada 1 `76a7558..9380239`; rodada 2 `9380239..5b183af` (branch `feat/03-modelos-avaliacao`)
+**Diff range**: rodada 1 `76a7558..9380239`; rodada 2 `9380239..5b183af`; rodada 3 `5b183af..15bf379` (branch `feat/03-modelos-avaliacao`)
 **Verifier**: sub-agente independente (autor ≠ verificador)
 **Método**: mutações em cópias descartáveis, sondas e oráculo com dados inventados. O banco só foi usado pelo pytest, em schema temporário. Nenhum comando `python -m projeto_a` foi rodado contra o banco real e nenhuma tabela real foi lida.
 
@@ -12,7 +12,50 @@ Nas tabelas de critérios, as evidências marcadas com "R2" usam as linhas de `5
 
 ---
 
+## Rodada 3 (`15bf379`)
+
+**ACs**: 24 de 24; HIP-03 aprovado. **Gate**: 684 passed, 1 skipped, 0 failed, na primeira execução; ruff limpo; CI verde em `15bf379`. O skip é o mesmo das rodadas anteriores. **Sensor**: os 7 sobreviventes da rodada 2 morrem; 8 mutantes novos, 6 mortos (p1 a p4, p6, p7) e 2 vivos (p5, p8).
+
+### Ataque pela probabilidade média
+
+Atacante próprio, que só usa o que sai em `auditoria.csv` e a linha `todos` de `calibracao.csv`, com 6 casas. Dados inventados, resto de 1 a 99, e quatro cenários: probabilidades comuns, perto de 0, perto de 1 e um grupo com n e sem taxa.
+
+| Investidores | Dimensões | Publicadas | Estreitadas, regra nova | Estreitadas, regra antiga (pior largura) |
+| ------------ | --------- | ---------- | ----------------------- | ---------------------------------------- |
+| 250 mil | 4200 | 4200 | 0 | 158 (40%) |
+| 80 mil | 4200 | 4173 | 0 | 153 (34%) |
+| 30 mil | 4200 | 3729 | 0 | 539 (14%) |
+
+- **Sozinho, o ataque não estreita nenhuma dimensão publicada.** O mesmo atacante acha o vazamento na regra antiga, então o resultado não vem de um atacante fraco.
+- **A escolha de 3 ou 2 casas não traz o vazamento de volta** nesse ataque: a conta é refeita com a precisão publicada. O leitor do código ainda sabe que 3 casas falharam, e o efeito disso não foi medido.
+- **`diferenca` não acrescenta nada**: é sempre a subtração das duas colunas publicadas.
+- **Custo**: com 250 mil investidores e probabilidades comuns, as dimensões com 2 casas passam de 22% para 31% com resto de 80 a 99, e de 4,9% para 5,4% com resto de 20 a 79; de 1 a 19, nenhuma. Com 30 mil e probabilidades perto de 0 ou 1, quase metade das dimensões com resto de 80 a 99 sai vazia.
+
+### Lacunas novas, Minor, só de teste
+
+Dois testes do Verifier, fora do repositório, passam no código atual e matam os dois mutantes.
+
+| # | Lacuna | Cenário | Correção mínima |
+| - | ------ | ------- | --------------- |
+| R3-1 | **Máximo da soma com um grupo que tem n e não tem taxa** (`avaliacao.py:215`). p5 soma o n desse grupo também ao máximo e passa. Os casos novos de `AUD:255` não têm esse grupo | O máximo fica largo demais, e a dimensão sai com 3 casas quando devia ter 2 | Em `AUD:255`, caso de 0,59951 com um grupo de 200 investidores, 10 positivos e probabilidade 0: duas casas |
+| R3-2 | **Pessoas sem valor na dimensão no total** (`avaliacao.py:304`). p8 deixa a probabilidade delas fora do total e passa: nos casos novos o resto é sempre um grupo com nome | O resto vem de valores ausentes, a conta usa um total menor que o publicado, e a dimensão sai com 3 casas | Repetir o caso de 0,60049 com `None` no lugar de "pequeno" |
+
+### Documentos
+
+- **AD-014, spec e design** descrevem o código. As frases sobre `estabilidade.csv`, o registro no git e o `TargetEncoder` estão certas, e a linha de HIP-03 também. O `.gitignore` está em ordem.
+- **5,4% para 7,1%**: plausível, mas não reproduzido. A proporção depende do tamanho do resto e das fatias dos grupos, que AD-014 não informa. Com resto alto, a minha simulação dá mais.
+- **`test_dimensao_sem_resto_pequeno_nao_muda`** trocou 25.000 por 25.001 positivos. Não enfraquece: com 25.000, a conta nova deixa a dimensão vazia, com razão.
+- **Falta atualizar**: a rastreabilidade da spec 03, ainda em `In Tasks`.
+
+**Não verificado na rodada 3**: o cruzamento da probabilidade com `relevante`, que usa os valores exatos, com o recall, com o PR-AUC ou com `captura.csv`; dados, tempo e memória reais.
+
+---
+
 ## Rodada 2 (`5b183af`)
+
+> Registro da rodada 2.
+
+**Veredito da rodada 2**: ✅ PASS com lacunas Minor. As quatro lacunas Major da rodada 1 estão fechadas, e os 18 mutantes que sobreviviam morrem, cada um no teste escrito para ele. Restam uma parte de critério sem prova (Auditoria AC2, só com recência escolhida e sem calibrador), quatro lacunas Minor de teste e três frases de documento. Nenhuma delas é erro de cálculo. A lacuna 10 espera decisão do usuário e não conta como falha. A T12 continua pendente.
 
 **ACs**: 23 de 24 provados por inteiro, 1 em parte (Auditoria AC2); HIP-03 aprovado. **Edge cases**: 5 de 5. **Gate**: 673 passed, 1 skipped, 0 failed, ruff limpo; CI verde em `5b183af`. **Sensor**: 18 de 18 sobreviventes da rodada 1 mortos; 14 mutantes novos, 7 mortos e 7 vivos. **Asserções**: nenhuma foi enfraquecida.
 
@@ -91,7 +134,7 @@ Os sete mutantes vivos não são equivalentes: seis testes do Verifier, fora do 
 
 ## Rodada 1 (`9380239`)
 
-> Registro da rodada 1. As situações das tabelas de critérios e de rastreabilidade foram atualizadas na rodada 2; o resto é o texto da época.
+> Registro da rodada 1. As situações das tabelas de critérios e de rastreabilidade foram atualizadas nas rodadas 2 e 3; o resto é o texto da época.
 
 **Veredito da rodada 1**: ❌ FAIL, por testes que não provam o que a spec pede. **Nenhum erro de comportamento que descumpra um critério no tamanho real foi encontrado**; há desvios Minor de fronteira ou de documento (lacunas 10 a 16). O código atual passa nos 13 testes do Verifier que matam os mutantes sobreviventes. Mas 18 defeitos plantados passam pela suíte, e os das lacunas 1 a 4 mudariam a escolha do modelo, o uso do teste, o IC principal ou o sigilo da taxa do teste. A T12 não foi feita e está listada como pendente.
 
@@ -159,7 +202,7 @@ Abreviações: `AVL` = `tests/integration/test_avaliar_teste.py`; `TRE` = `tests
 
 ## Spec-Anchored Acceptance Criteria
 
-✅ aprovado · ⚠️ o teste não prova uma parte do critério, embora o código a cumpra. Situação da rodada 2; as lacunas da rodada 1 ficam citadas.
+✅ aprovado · ⚠️ o teste não prova uma parte do critério, embora o código a cumpra. Situação da rodada 3; as lacunas da rodada 1 ficam citadas.
 
 ### Treinar
 
@@ -200,10 +243,10 @@ Abreviações: `AVL` = `tests/integration/test_avaliar_teste.py`; `TRE` = `tests
 | Estabilidade 1 (EST-01) | Todos os cortes até a validação, só com treinos anteriores | `UTR:294-336` — chaves `== esperado`, Brier vazio só na primeira, `args["X"].index.equals(anteriores.index)`; `UTR:357-366` — só o corte invertido cai | ✅ |
 | Estabilidade 2 (EST-02) | Linhas do teste por `(corte, modelo)`, sem repetir | `AVL:458-489` — `linha[metrica] == metricas[modelo, metrica]` e `len(chaves) == len(set(chaves))`; `AVL:727-737` | ✅ |
 | Importância 1 (AUD-01) | 21 variáveis em ordem decrescente | `AVL:661-673` — `len(linhas) == 21` e `quedas == sorted(quedas, reverse=True)`; `AVL:676-696` — `importances.shape == (21, 5)` | ✅ (sorteio em R2-2) |
-| Auditoria 2 (AUD-02) | Colunas por gênero, idade e região, com o top 20% global | `AVL:570-617` — cada taxa `== approx(taxas, abs=1e-6)`, recalculada por grupo; `AUD:55-115`. R2: `AVL:657-684` — PR-AUC por gênero com os dias | ⚠️ Lacuna 5 parcial: falta o top 20% com a recência (R2-1) |
+| Auditoria 2 (AUD-02) | Colunas por gênero, idade e região, com o top 20% global | `AVL:570-617` — cada taxa `== approx(taxas, abs=1e-6)`, recalculada por grupo; `AUD:55-115`. R2: `AVL:657-684` — PR-AUC por gênero com os dias R3: `AVL:689-706` — recall e seleção seguem o ranking, com probabilidade constante | ✅ Lacuna 5 fechada |
 | Auditoria 3 (AUD-02) | n < 100 → só o nome; < 20 positivos → só contagens | `AUD:28-35` — linha do grupo de 99 toda vazia; `AUD:38-52` — 15 e 19 positivos sem métricas, 20 com; `AVL:619-630` | ✅ |
 | Auditoria 4 (AUD-03) | Junção só depois da pontuação; nada disso no modelo | `AVL:633-658` — `colunas == list(FEATURES)` em toda chamada, com pelo menos três antes da consulta; `AVL:1218-1229` | ✅ |
-| Auditoria 5 (AUD-02, AD-014) | Resto de 1 a 99: sem positivos, 3 casas, depois 2, depois vazio; `diferenca` dos arredondados; `relevante` do exato | `AUD:188-282` — o ataque por subtração refeito não estreita positivos nem selecionados; `AUD:271` — limites de 1 e 99; `AUD:301-314` — `taxa_base == round(..., 2)` e a dimensão sem resto não muda. R2: `AUD:300` — `diferenca == [0.05, 0.05, 0.051]` | ✅ Lacuna 6 fechada |
+| Auditoria 5 (AUD-02, AD-014) | Resto de 1 a 99: sem positivos, 3 casas, depois 2, depois vazio; `diferenca` dos arredondados; `relevante` do exato | `AUD:188-282` — o ataque por subtração refeito não estreita positivos nem selecionados; `AUD:271` — limites de 1 e 99; `AUD:301-314` — `taxa_base == round(..., 2)` e a dimensão sem resto não muda. R2: `AUD:300` — `diferenca == [0.05, 0.05, 0.051]` R3: `AUD:255-286` — a soma das probabilidades do resto não tem limite | ✅ Lacunas 6 e 10 fechadas (R3-1 e R3-2) |
 
 ### HIP-03, feature 02 (mudança do AD-014)
 
@@ -333,15 +376,15 @@ No ensaio, rodar `treinar` duas vezes e comparar `validacao.csv`: a repetição 
 
 O Verifier não alterou `spec.md`.
 
-| Requirement | Rodada 1 | Rodada 2 |
-| ----------- | -------- | -------- |
+| Requirement | Rodada 1 | Rodadas 2 e 3 |
+| ----------- | -------- | ------------- |
 | MOD-01, MOD-03 | ❌ Needs Fix (teste) | ✅ Verified |
 | MOD-02, MOD-04, MOD-05, MOD-06 | ✅ Verified | ✅ Verified |
 | AVA-01, AVA-02, AVA-03 | ❌ Needs Fix (teste) | ✅ Verified |
 | AVA-04 a AVA-08 | ✅ Verified | ✅ Verified |
 | EST-01, EST-02 | ✅ Verified | ✅ Verified |
 | AUD-01, AUD-03 | ✅ Verified | ✅ Verified |
-| AUD-02 | ❌ Needs Fix (teste) | ⚠️ Verified, com a lacuna Minor R2-1 |
+| AUD-02 | ❌ Needs Fix (teste) | ✅ Verified na rodada 3 |
 | HIP-03 (feature 02) | ✅ Verified | ✅ Verified |
 
 ---

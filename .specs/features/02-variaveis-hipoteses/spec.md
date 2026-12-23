@@ -169,7 +169,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 
 1. WHEN o canal predominante é calculado THEN SHALL ser `homebroker` se há mais operações `H` que `S` no histórico de 12 meses, `site` se há mais `S`, e `misto` se empatam.
 2. WHEN `two_proportion_test(30, 100, 20, 100)` é chamado THEN system SHALL devolver diferença 10,00 p.p., z 1,6330, p 0,1025, IC de 95% [−1,92; 21,92] p.p. e h 0,2320 (4 casas de tolerância).
-3. WHEN `hipoteses` roda THEN `reports/hipotese_canal.csv` SHALL ter uma linha por corte de treino com n e taxa de cada grupo, contagem de `misto`, diferença, IC, z, p, h e `principal` verdadeiro somente no último treino de `CORTES`. Se `homebroker` ou `site` tiver menos de 100 investidores, ocultar a taxa desse grupo e todas as estatísticas comparativas, com indicação de supressão. O grupo elegível mantém sua taxa.
+3. WHEN `hipoteses` roda THEN `reports/hipotese_canal.csv` SHALL ter uma linha por corte de treino com n e taxa de cada grupo, contagem de `misto`, diferença, IC, z, p, h e `principal` verdadeiro somente no último treino de `CORTES`. Se `homebroker` ou `site` tiver menos de 100 investidores, ocultar a taxa desse grupo e todas as estatísticas comparativas, com indicação de supressão. Contar no corte os investidores sem taxa publicada: `misto` e canais suprimidos. Se forem de 1 a 99, ocultar também a taxa do outro canal e marcar os dois como suprimidos, porque o total de abandonos do corte permitiria recalcular a deles (AD-014). Se forem 0 ou 100 ou mais, o canal elegível mantém sua taxa. As contagens sempre aparecem.
 
 **Independent Test**: Caso conhecido do AC2 e um fixture com taxas por canal escritas à mão.
 
@@ -253,7 +253,7 @@ A análise exploratória (teste por canal e Kaplan-Meier) também precisa de def
 | VAZ-04 | P1: Vazamento (AC4) | RNF03, critério de aceite | Execute | Verified |
 | HIP-01 | P1: Canal (AC1) | RF06 | Execute | Verified |
 | HIP-02 | P1: Canal (AC2) | RF06 | Execute | Verified |
-| HIP-03 | P1: Canal (AC3) | RF06 | Execute | Verified; decisão em aberto sobre a taxa suprimida (AD-008, ver Handoff) |
+| HIP-03 | P1: Canal (AC3) | RF06 | Execute | Verified em 2026-12-23; a regra do resto (AD-014) entrou depois e espera o Verifier da feature 03 |
 | HIP-04 | P2: Kaplan-Meier (AC1, AC2) | RF07 | Execute | Verified |
 | HIP-05 | P2: Kaplan-Meier (AC3) | RF07 | Execute | Verified |
 | HIP-06 | P2: Kaplan-Meier (AC4) | RF07 | Execute | Verified |

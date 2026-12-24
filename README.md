@@ -210,7 +210,7 @@ Cada entrada do registro cita um commit. A primeira cita `456c001`, que fixou a 
 
 `make atualizar`, ou `uv run python -m projeto_a atualizar`, dá a cada investidor da amostra a probabilidade de parar e um decil de risco (10 é o maior), com o modelo já avaliado e os dados até o último dia do mês anterior. Nada é treinado nem avaliado de novo, e o experimento e os relatórios não mudam. O comando precisa de um `make all` concluído neste computador e usa o mesmo banco, num schema próprio chamado `mensal`.
 
-Ele baixa para `data/mensal/` só os arquivos que mudaram, refaz as variáveis e troca a tabela `mensal.risco_atual` de uma vez. Se algo falha, a tabela anterior continua valendo, e basta rodar de novo. Se nada mudou desde a última vez, ele termina sem gravar.
+Ele baixa para `data/mensal/` só os arquivos que mudaram (na primeira vez, todos, a não ser que você copie para lá os ZIPs e o `manifest.json` de `data/raw/`), refaz as variáveis e troca a tabela `mensal.risco_atual` de uma vez. Se algo falha, a tabela anterior continua valendo, e basta rodar de novo. Se nada mudou desde a última vez, ele termina sem gravar.
 
 **Agendar no sistema.** Em dezembro de 2026, o portal trocou os arquivos no dia 5. O dia 10 dá uma folga.
 

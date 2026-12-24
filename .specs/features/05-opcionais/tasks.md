@@ -407,11 +407,11 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] Pelo menos 10 GB livres em `C:` e 3 GB em `D:` antes de começar
-- [ ] A primeira execução aplica o corte do mês anterior. A segunda não grava nada. Tempos anotados
-- [ ] Antes e depois: mesma contagem nas tabelas históricas, mesmos hashes em `models/`, `reports/` e no registro
-- [ ] Anotados só agregados: número de investidores, probabilidade média e corte. Nenhum código de investidor no Handoff
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] Pelo menos 10 GB livres em `C:` e 3 GB em `D:` antes de começar
+- [x] A primeira execução aplica o corte do mês anterior. A segunda não grava nada. Tempos anotados
+- [x] Antes e depois: mesma contagem nas tabelas históricas, mesmos hashes em `models/`, `reports/` e no registro
+- [x] Anotados só agregados: número de investidores, probabilidade média e corte. Nenhum código de investidor no Handoff
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
 
 **Tests**: none
 **Gate**: build

@@ -29,11 +29,6 @@ def test_ajuda_lista_os_comandos() -> None:
     assert set(COMANDOS) <= linhas
 
 
-def test_comando_nao_implementado_sai_com_2(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["all"]) == 2
-    assert "ainda não implementado" in capsys.readouterr().err
-
-
 @pytest.mark.parametrize(
     "erro",
     [

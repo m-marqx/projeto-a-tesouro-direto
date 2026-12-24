@@ -6,7 +6,7 @@ import logging
 import sys
 import time
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import psycopg
@@ -32,6 +32,7 @@ from projeto_a.download import (
 )
 from projeto_a.figuras import gerar_todas
 from projeto_a.hipoteses import rodar
+from projeto_a.mensal import atualizar
 from projeto_a.publicacao import PublicacaoError, limpar, preparar, publicar, recuperar
 from projeto_a.qualidade import ChecagemFalhou
 from projeto_a.sensibilidade import rodar_sensibilidade
@@ -55,6 +56,7 @@ COMANDOS = {
     "figuras": "gera as figuras",
     "all": "roda o pipeline inteiro",
     "sensibilidade": "refaz a validação com alvos de 3, 6 e 12 meses",
+    "atualizar": "publica no banco o risco do último mês fechado",
 }
 ETAPAS = (
     "baixar",
@@ -110,6 +112,9 @@ def rodar_etapa(
             config.REPORTS_DIR = original
     if etapa == "figuras":
         return gerar_todas(reports_dir)
+    if etapa == "atualizar":
+        atualizar(date.today())
+        return []
     with criar_engine().connect() as conn:
         if etapa == "variaveis":
             relatorio = reports_dir / "populacao_cortes.csv"

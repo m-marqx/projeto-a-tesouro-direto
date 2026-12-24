@@ -598,7 +598,8 @@ def test_rotina_mensal_explica_o_comando_os_agendamentos_e_a_lacuna() -> None:
     for trecho in (
         "dá a cada pessoa física da amostra que comprou nos últimos 12 meses a probabilidade",
         "um decil de risco (10 é o maior)",
-        "\n0 3 10 * * cd /caminho/projeto-a && uv run python -m projeto_a atualizar\n",
+        "\n0 3 10 * * cd /caminho/previsao-abandono-tesouro-direto"
+        " && uv run python -m projeto_a atualizar\n",
         "9h do dia 10 em GMT, o padrão de `cron.timezone`, ou 6h em Brasília",
         "Até o corte de junho de 2027, esse mês está no histórico",
         "Qualquer outro mês vazio interrompe a execução.",

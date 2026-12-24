@@ -1,4 +1,4 @@
-# Projeto A — risco de abandono de investidores do Tesouro Direto
+# Previsão de abandono de investidores do Tesouro Direto
 
 ## Resumo executivo
 
@@ -218,7 +218,7 @@ Ele baixa para `data/mensal/` só os arquivos que mudaram (na primeira vez, todo
 - **Linux e macOS:** no `crontab -e`, com o caminho da sua cópia e com o `uv` no `PATH` do cron:
 
 ```
-0 3 10 * * cd /caminho/projeto-a && uv run python -m projeto_a atualizar
+0 3 10 * * cd /caminho/previsao-abandono-tesouro-direto && uv run python -m projeto_a atualizar
 ```
 
 **Recálculo no banco (opcional).** [`sql/900_agenda.sql`](sql/900_agenda.sql) agenda no próprio PostgreSQL, com a extensão [pg_cron](https://github.com/citusdata/pg_cron), só o recálculo das variáveis. Ele não baixa arquivos, não aplica o modelo e não toca em `risco_atual`: só `atualizar` confirma um lote novo. São três configurações, com o PostgreSQL reiniciado depois das duas primeiras:

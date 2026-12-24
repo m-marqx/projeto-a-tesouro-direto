@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 23,
+  "next_id": 25,
   "lessons": [
     {
       "id": "L-001",
@@ -398,10 +398,47 @@
       "recurrence": 1,
       "harmful": 0,
       "evidence": [
-        "validation.md, G2 (docs)"
+        "validation.md, G2 (docs)",
+        "validation.md, L2 (segunda avaliação) (docs)"
       ],
       "created": "2026-12-24T01:59:35Z",
-      "last_seen": "2026-12-24T01:59:35Z"
+      "last_seen": "2026-12-24T03:44:37Z"
+    },
+    {
+      "id": "L-023",
+      "key": "surviving_mutant::um teste parametrizado por uma express o regular precisa falhar e n o ser pulado quando ela n o acha nada",
+      "text": "Um teste parametrizado por uma expressão regular precisa falhar, e não ser pulado, quando ela não acha nada.",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "04-readme-publicacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, L2 (segunda avaliação) (testes)"
+      ],
+      "created": "2026-12-24T03:44:37Z",
+      "last_seen": "2026-12-24T03:44:37Z"
+    },
+    {
+      "id": "L-024",
+      "key": "surviving_mutant::teste um limite na chamada que o escolhe e n o s na fun o que o recebe",
+      "text": "Teste um limite na chamada que o escolhe, e não só na função que o recebe.",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "04-readme-publicacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, L4 (segunda avaliação) (testes)"
+      ],
+      "created": "2026-12-24T03:44:38Z",
+      "last_seen": "2026-12-24T03:44:38Z"
     }
   ]
 }

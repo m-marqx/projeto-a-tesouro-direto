@@ -6,7 +6,7 @@
 
 ## Problem Statement
 
-As três extensões só entram após a publicação. A sensibilidade descreve como os resultados variam com o horizonte, mantendo congeladas as decisões da feature 03. A carga mensal e a API mostram o uso operacional. Nenhuma extensão altera a base histórica, os artefatos dos modelos ou o registro do teste.
+As três extensões só entrariam após a publicação. Em 2026-12-24, o usuário mandou executar a feature 05 antes dela: a T7 da feature 04, que torna o repositório público, continua aberta. A sensibilidade descreve como os resultados variam com o horizonte, mantendo congeladas as decisões da feature 03. A carga mensal e a API mostram o uso operacional. Nenhuma extensão altera a base histórica, os artefatos dos modelos ou o registro do teste.
 
 ## Goals
 
@@ -18,7 +18,7 @@ As três extensões só entram após a publicação. A sensibilidade descreve co
 
 | Feature | Reason |
 | ------- | ------ |
-| Escolher o horizonte ou o modelo com a sensibilidade, pontuar o corte de teste ou apresentar a janela de 12 meses como validação independente do teste | Há sobreposição de períodos. A análise é retrospectiva e posterior à publicação |
+| Escolher o horizonte ou o modelo com a sensibilidade, pontuar o corte de teste ou apresentar a janela de 12 meses como validação independente do teste | Há sobreposição de períodos. A análise é retrospectiva e posterior à avaliação do teste |
 | Retreinar o modelo em produção | Não objetivo do PRD |
 | Autenticação, implantação em nuvem e monitoramento da API | Demonstração local; não objetivo do PRD |
 
@@ -28,7 +28,7 @@ As três extensões só entram após a publicação. A sensibilidade descreve co
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
-| Onde medir a sensibilidade | No corte de validação, após a publicação, com os seis candidatos e hiperparâmetros da feature 03 fixos | O alvo de 12 meses inclui o período do alvo de teste. A análise não reabre seleção, calibração ou avaliação | n |
+| Onde medir a sensibilidade | No corte de validação, depois da avaliação do teste, com os seis candidatos e hiperparâmetros da feature 03 fixos | O alvo de 12 meses inclui o período do alvo de teste. A análise não reabre seleção, calibração ou avaliação. O plano era esperar a publicação; em 2026-12-24 o usuário mandou fazer antes | n |
 | Cortes de treino por janela | Os de `CORTES` cujo alvo termina até o corte de validação: no padrão, 3 e 6 meses usam os 3 cortes; 12 meses usam 2023-12-31 e 2024-06-30. As datas acompanham AD-004 | Alvo de treino que passa do corte de validação vaza o período avaliado | n |
 | Variáveis na sensibilidade | As mesmas 21 da feature 02, copiadas da base de 6 meses, incluindo `valor_a_vencer_6m` com horizonte de 6 meses e o mesmo m histórico. População e corte de validação são idênticos entre janelas | Só os alvos e os cortes de treino elegíveis mudam; permite comparar a taxa base na mesma população | y |
 | pg_cron | Exige PostgreSQL em Linux com a extensão instalada. O contêiner `projeto-a-db` (AD-012) é Linux, mas a imagem `postgres:17` não traz o pg_cron. Premissa: a carga mensal fica como comando Python agendado pelo sistema, e o pg_cron só recalcula as variáveis. O agendamento é conferido num contêiner descartável, sem mexer no `projeto-a-db` | O download e a pontuação são Python; o pg_cron só executa SQL. Extensão ausente conferida em 2026-12-23 | n |

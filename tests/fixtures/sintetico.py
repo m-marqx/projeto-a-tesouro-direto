@@ -118,6 +118,23 @@ def cadastro_padrao() -> Lote:
     return lote
 
 
+def ate_janeiro_de_2027(operacoes: Lote, cadastro: Lote) -> tuple[Lote, Lote]:
+    """O mesmo lote depois da virada do ano, com um arquivo de 2027 em cada base.
+
+    Os primeiros 120 investidores do cadastro compram em 15/12/2026 e em 29/01/2027, o último dia
+    útil do mês.
+    """
+    codigos = [linha[0] for linhas in cadastro.values() for linha in linhas][:120]
+    return (
+        operacoes
+        | {
+            "2026": [*operacoes["2026"], *(operacao(codigo, "15/12/2026") for codigo in codigos)],
+            "2027": [operacao(codigo, "29/01/2027") for codigo in codigos],
+        },
+        cadastro | {"de 2027": [investidor("9", "10/01/2027")]},
+    )
+
+
 def gravar_lote(
     raw_dir: Path,
     operacoes: Lote | None = None,

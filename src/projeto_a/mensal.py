@@ -4,17 +4,29 @@ A carga, as variáveis e o modelo são os do experimento, importados sem mudanç
 `search_path` separa as tabelas: os nomes são os mesmos nos dois schemas.
 """
 
+import logging
+from collections.abc import Sequence
 from dataclasses import asdict
-from datetime import date
+from datetime import date, timedelta
+from pathlib import Path
 
 from sqlalchemy import Connection, Engine, make_url, text
 
-from projeto_a.config import CODIGO_COMPRA, get_database_url
-from projeto_a.cortes import Corte, fim_do_mes
-from projeto_a.db import SQL_DIR, criar_engine, executar_sql
+from projeto_a import carga
+from projeto_a.config import CODIGO_COMPRA, DATASET_CADASTRO, get_database_url
+from projeto_a.cortes import CoberturaInsuficiente, Corte, fim_do_mes
+from projeto_a.db import SQL_DIR, CargaError, criar_engine, executar_sql
+from projeto_a.download import ItemManifest, nome_arquivo
 from projeto_a.variaveis import TABELAS
 
+log = logging.getLogger(__name__)
+
 SCHEMA = "mensal"
+
+# Não há operação em fim de semana nem em feriado bancário: o último dia do mês pode faltar.
+MAX_DIAS_SEM_OPERACAO = 4
+# A fonte não tem nenhuma operação em julho de 2026 (AD-004).
+LACUNAS_CONHECIDAS = frozenset({date(2026, 7, 1)})
 
 # SQL → tabela, como em `variaveis.TABELAS`: outra população e nada da auditoria.
 TABELAS_MENSAIS = {"300_populacao_mensal.sql": "populacao"} | {
@@ -44,6 +56,64 @@ def corte_mensal(hoje: date, m: int) -> Corte:
         meses_historico_vencimentos=m,
         fim_alvo=fim_do_mes(data, 6),
     )
+
+
+def validar_lote_mensal(raw_dir: Path, anos: tuple[int, ...]) -> list[ItemManifest]:
+    """`carga.validar_lote` com outros anos de operações."""
+    # `validar_lote` lê a constante do módulo, e mudar carga.py mudaria a versão (AD-015).
+    original = carga.ANOS_OPERACOES
+    carga.ANOS_OPERACOES = anos
+    try:
+        return carga.validar_lote(raw_dir)
+    finally:
+        carga.ANOS_OPERACOES = original
+
+
+def carregar_lote(
+    engine: Engine, raw_dir: Path, manifesto: Sequence[ItemManifest], pct: int
+) -> None:
+    """Deixa as tabelas do schema mensal só com as linhas do lote, arquivo por arquivo."""
+    with engine.begin() as conn:
+        executar_sql(conn, "001_schema.sql")
+    for item in manifesto:
+        arquivo = raw_dir / nome_arquivo(item.url)
+        do_cadastro = item.dataset == DATASET_CADASTRO
+        carregar = carga.carregar_investidores if do_cadastro else carga.carregar_operacoes
+        carregadas = carregar(engine, arquivo, pct)[0].valor
+        log.info("%s: %d linhas carregadas", arquivo.name, carregadas)
+        if not do_cadastro and not carregadas:
+            raise CargaError(f"{arquivo.name}: nenhuma operação válida da amostra no ano")
+    with engine.begin() as conn:
+        carga.reconciliar_origens(conn, manifesto)
+        carga.limpar_cadastro(conn)
+        conn.execute(text("ANALYZE operacoes, investidores_bruto, investidores, entidades"))
+
+
+def conferir_cobertura(conn: Connection, corte: Corte) -> None:
+    """Exige operações até perto do corte e em todo mês do histórico, salvo lacuna conhecida."""
+    inicio = corte.inicio_vencimentos + timedelta(days=1)
+    fim, vazios = executar_sql(
+        conn, "032_cobertura_temporal.sql", {"inicio": inicio, "fim": corte.data}
+    ).one()
+    if fim is None or fim < corte.data - timedelta(days=MAX_DIAS_SEM_OPERACAO):
+        raise CoberturaInsuficiente(
+            f"As operações vão até {fim or 'nenhuma data'}, antes do corte mensal de {corte.data}: "
+            "rode `atualizar` de novo depois que o portal publicar o mês."
+        )
+
+    def listar(meses: list[date]) -> str:
+        return ", ".join(f"{mes:%Y-%m}" for mes in meses)
+
+    if faltam := [mes for mes in vazios if mes not in LACUNAS_CONHECIDAS]:
+        raise CoberturaInsuficiente(
+            f"Nenhuma operação em {listar(faltam)}, dentro do histórico do corte mensal de "
+            f"{corte.data}: confira a fonte."
+        )
+    if vazios:
+        log.warning(
+            "Nenhuma operação em %s, lacuna conhecida da fonte: o risco tende a sair maior",
+            listar(vazios),
+        )
 
 
 def gravar_corte(conn: Connection, corte: Corte) -> None:

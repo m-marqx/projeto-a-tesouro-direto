@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/05-opcionais/design.md`
-**Status**: T1 a T14 feitas em 2026-12-24, as duas últimas depois de o usuário decidir a favor da API no mesmo dia. Falta só ver o CI verde, que depende do envio da branch (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
+**Status**: T1 a T14 feitas em 2026-12-24, as duas últimas depois de o usuário decidir a favor da API no mesmo dia. CI verde em `1ffe1ee` (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
 
 ---
 
@@ -438,7 +438,7 @@ A fase 4 dependia da decisão do usuário sobre a API. A decisão de 2026-12-24 
 - [x] Banco fora e `risco_atual` inexistente: 503. A resposta não contém usuário, senha, host nem porta da URL
 - [x] Os testes usam um schema temporário e nunca o `mensal` real
 - [x] O `uv.lock` da raiz tem o mesmo hash de antes
-- [ ] O CI roda `uv sync --locked --project api` e `uv run --project api pytest api -q`, e fica verde. **Feito em parte (2026-12-24)**: os dois passos estão em `ci.yml`, e os mesmos comandos passam nesta máquina. O "fica verde" só pode ser conferido depois do envio da branch, que o usuário ainda não autorizou
+- [x] O CI roda `uv sync --locked --project api` e `uv run --project api pytest api -q`, e fica verde. Conferido em 2026-12-24, em `1ffe1ee`: https://github.com/m-marqx/projeto-a-tesouro-direto/actions/runs/51631156131
 - [x] Gate check passes: `uv run --project api --env-file .env pytest api -q`, o gate build e o comando de identidade
 - [x] Test count: pelo menos 9 pass em `api/`
 

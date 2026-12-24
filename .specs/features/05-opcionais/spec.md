@@ -1,6 +1,6 @@
 # 05 — Opcionais: sensibilidade da janela, carga mensal e API — Specification
 
-**Status**: Sensibilidade, carga mensal e API (OPC-01 a OPC-11, T1 a T14) implementadas em 2026-12-24. A API foi feita depois de o usuário decidir a favor dela no mesmo dia. O CI ainda não rodou nesta branch. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
+**Status**: Sensibilidade, carga mensal e API (OPC-01 a OPC-11, T1 a T14) implementadas em 2026-12-24. A API foi feita depois de o usuário decidir a favor dela no mesmo dia. O CI ficou verde em `1ffe1ee`. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
 **PRD**: Projeto A (RF13, RF15, RF16, todos Opcionais; questão "o projeto entrega uma API ou só o relatório?", decidida em 2026-12-24: os dois)
 **Scope**: Large se tudo for feito; cada história é independente e pode ser feita sozinha
 

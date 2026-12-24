@@ -602,3 +602,9 @@ Subi a API com o comando copiado do README, com o banco real só para leitura:
 **Não conferido**: o CI no GitHub, a API com o contêiner do banco parado de verdade (o 503 foi conferido com um endereço sem servidor e com a tabela ausente), várias consultas ao mesmo tempo, uma consulta durante a publicação de um lote e o uso em Linux. O gate de cada tarefa no próprio commit é a palavra do autor: rodei o gate só em `e0b87a8`, `e106988` e `741f8c0`. A causa exata do erro 10048 também não foi provada. A execução com o banco real é da rodada 1; os dois commits de correção não mudaram a API nem o README.
 
 **Próximo passo**: enviar a branch, com a autorização do usuário, e conferir o CI.
+
+---
+
+## Nota posterior (2026-12-24, fora do relatório do Verificador)
+
+Depois deste relatório, a branch foi enviada e o pull request 7 foi aberto. O CI rodou no Linux em `1ffe1ee` e ficou verde: 934 passed e 1 skipped na raiz e 18 passed na API (https://github.com/m-marqx/projeto-a-tesouro-direto/actions/runs/51631156131). Isso resolve a pendência "CI verde" da T13 e o "CI ainda não rodou" do relatório da T1 à T12. Quem conferiu foi a sessão que coordenou o trabalho, e não o Verificador. O veredito e os achados acima ficam como ele os escreveu.

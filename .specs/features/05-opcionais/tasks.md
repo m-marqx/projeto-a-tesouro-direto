@@ -213,11 +213,11 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] Sem o parâmetro, a seleção é a de hoje: 2027 fica fora
-- [ ] Com `anos` de 2023 a 2027, as operações de 2027 entram, e o cadastro continua completo
-- [ ] Com `anos` até 2026 e o arquivo de 2027 no portal, ele não é baixado
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 3 novos pass
+- [x] Sem o parâmetro, a seleção é a de hoje: 2027 fica fora
+- [x] Com `anos` de 2023 a 2027, as operações de 2027 entram, e o cadastro continua completo
+- [x] Com `anos` até 2026 e o arquivo de 2027 no portal, ele não é baixado
+- [x] Gate check passes: `uv run pytest -m "not integration" -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 3 novos pass
 
 **Tests**: unit
 **Gate**: quick

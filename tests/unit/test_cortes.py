@@ -7,11 +7,11 @@ from projeto_a.cortes import CORTES, CoberturaInsuficiente, fim_do_mes, montar_c
 
 def test_cortes_seguem_a_tabela_de_ad_004() -> None:
     assert [(c.data, c.papel, c.inicio_12m, c.fim_alvo) for c in CORTES] == [
-        (date(2024, 5, 31), "treino", date(2023, 5, 31), date(2024, 11, 30)),
-        (date(2024, 11, 30), "treino", date(2023, 11, 30), date(2025, 5, 31)),
-        (date(2025, 5, 31), "treino", date(2024, 5, 31), date(2025, 11, 30)),
-        (date(2025, 11, 30), "validacao", date(2024, 11, 30), date(2026, 5, 31)),
-        (date(2026, 5, 31), "teste", date(2025, 5, 31), date(2026, 11, 30)),
+        (date(2023, 12, 31), "treino", date(2022, 12, 31), date(2024, 6, 30)),
+        (date(2024, 6, 30), "treino", date(2023, 6, 30), date(2024, 12, 31)),
+        (date(2024, 12, 31), "treino", date(2023, 12, 31), date(2025, 6, 30)),
+        (date(2025, 6, 30), "validacao", date(2024, 6, 30), date(2025, 12, 31)),
+        (date(2025, 12, 31), "teste", date(2024, 12, 31), date(2026, 6, 30)),
     ]
 
 
@@ -20,11 +20,11 @@ def test_janelas_de_3_e_6_meses_e_de_vencimentos_do_calendario_padrao() -> None:
         (c.inicio_3m, c.inicio_6m, c.inicio_vencimentos, c.meses_historico_vencimentos)
         for c in CORTES
     ] == [
-        (date(2024, 2, 29), date(2023, 11, 30), date(2022, 12, 31), 17),
-        (date(2024, 8, 31), date(2024, 5, 31), date(2023, 6, 30), 17),
-        (date(2025, 2, 28), date(2024, 11, 30), date(2023, 12, 31), 17),
-        (date(2025, 8, 31), date(2025, 5, 31), date(2024, 6, 30), 17),
-        (date(2026, 2, 28), date(2025, 11, 30), date(2024, 12, 31), 17),
+        (date(2023, 9, 30), date(2023, 6, 30), date(2022, 12, 31), 12),
+        (date(2024, 3, 31), date(2023, 12, 31), date(2023, 6, 30), 12),
+        (date(2024, 9, 30), date(2024, 6, 30), date(2023, 12, 31), 12),
+        (date(2025, 3, 31), date(2024, 12, 31), date(2024, 6, 30), 12),
+        (date(2025, 9, 30), date(2025, 6, 30), date(2024, 12, 31), 12),
     ]
 
 

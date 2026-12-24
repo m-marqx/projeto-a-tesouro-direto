@@ -62,7 +62,7 @@ def resultado(base: pd.DataFrame) -> ResultadoTreino:
 def test_validacao_tem_seis_linhas_e_um_escolhido(resultado: ResultadoTreino) -> None:
     tabela = resultado.validacao
     assert tabela["modelo"].tolist() == list(CANDIDATOS)
-    assert set(tabela["cortes_de_treino"]) == {"2024-05-31;2024-11-30;2025-05-31"}
+    assert set(tabela["cortes_de_treino"]) == {"2023-12-31;2024-06-30;2024-12-31"}
     assert set(tabela["n"]) == {N}
     assert tabela.loc[tabela["escolhido"], "modelo"].tolist() == [resultado.escolhido]
     assert tabela.loc[tabela["concorrente"], "modelo"].tolist() == [resultado.concorrente]

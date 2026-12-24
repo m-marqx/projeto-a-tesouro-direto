@@ -262,7 +262,7 @@ def test_repetir_o_mesmo_lote_da_os_mesmos_arquivos(ambiente: Ambiente) -> None:
 def test_lote_b_recusado_autorizado_com_falha_e_retomado(ambiente: Ambiente) -> None:
     """B só difere de A nas operações do alvo do teste."""
     operacoes, cadastro = cenario_volumoso()
-    fim = datetime(2026, 5, 31)
+    fim = datetime(2025, 12, 31)
     do_teste = [i for i, op in enumerate(operacoes["2026"])
                 if datetime.strptime(op[1], "%d/%m/%Y") > fim]  # fmt: skip
     # A última operação garante a cobertura até 30/11/2026 e fica.

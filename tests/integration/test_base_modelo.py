@@ -39,17 +39,17 @@ def cenario() -> tuple[list[Linha], list[Linha]]:
     dias = [f"{c.data:%d/%m/%Y}" for c in CORTES]
     operacoes = [operacao(codigo, dia) for codigo in ("a", "b") for dia in dias]
     operacoes += [
-        operacao("sem_perfil", "15/11/2023", "Tesouro Selic", valor_operacao="10,50"),
-        operacao("a", dias[0], "Tesouro IPCA+", "15/08/2024", valor_operacao="50,25", canal="H"),
+        operacao("sem_perfil", "15/06/2023", "Tesouro Selic", valor_operacao="10,50"),
+        operacao("a", dias[0], "Tesouro IPCA+", "15/03/2024", valor_operacao="50,25", canal="H"),
         operacao("a", dias[0], tipo="V", valor_operacao="5,00"),
         # Uma só na janela de 6 meses e outra só na de 12: cada janela tem o seu valor.
-        operacao("a", "10/01/2024", "Tesouro Selic", valor_operacao="200,00"),
-        operacao("a", "10/08/2023", "Tesouro Selic", valor_operacao="300,00"),
+        operacao("a", "10/08/2023", "Tesouro Selic", valor_operacao="200,00"),
+        operacao("a", "10/03/2023", "Tesouro Selic", valor_operacao="300,00"),
     ]
     cadastro = [
         investidor("b"),
         investidor("a", "10/02/2020", uf="RJ", profissao="ATOR"),
-        investidor("sem_perfil", "10/02/2025"),
+        investidor("sem_perfil", "10/09/2024"),
     ]
     return operacoes, cadastro
 
@@ -110,7 +110,7 @@ def test_ler_base_filtra_papeis_e_converte_os_tipos(
     base = ler_base(conn, ["treino", "validacao"])
     assert list(base.columns) == ["corte", "papel", "codigo_investidor", "alvo", *FEATURES]
     assert list(zip(base["corte"], base["codigo_investidor"], strict=True)) == [
-        chave for chave in CHAVES if chave[0] != date(2026, 5, 31)
+        chave for chave in CHAVES if chave[0] != date(2025, 12, 31)
     ]
     assert set(ler_base(conn, ["teste"])["papel"]) == {"teste"}
     numericas = [c for c in FEATURES if c not in CATEGORICAS]
@@ -134,7 +134,7 @@ def test_ler_base_filtra_papeis_e_converte_os_tipos(
         "valor_saidas_12m": 5,
         "prop_homebroker_12m": pytest.approx(1 / 5),
         "valor_a_vencer_6m": 50.25,
-        "dias_desde_adesao": 1572,
+        "dias_desde_adesao": 1420,
         "n_instituicoes": 1,
         "uf": "RJ",
         "profissao": "ATOR",
@@ -146,7 +146,7 @@ def test_ler_base_filtra_papeis_e_converte_os_tipos(
 
 def test_ler_base_ordena_os_codigos_por_byte(conn: Connection, preparar_carga: Preparar) -> None:
     codigos = ["b", "10", "a", "B", "9", "1", "c", "A"]
-    preparar_carga([operacao(c, "31/05/2024") for c in codigos], [investidor(c) for c in codigos])
+    preparar_carga([operacao(c, "31/12/2023") for c in codigos], [investidor(c) for c in codigos])
     construir(conn)
     # Ordem física contrária à esperada: sem ORDER BY a leitura sairia assim.
     conn.execute(text("CREATE TEMP TABLE copia AS TABLE base_modelo"))
@@ -209,7 +209,7 @@ def test_sem_carga_sai_com_1_e_a_instrucao(
     falha()  # tabelas da carga vazias, sem metadados
     preparar_carga()
     falha()  # metadados sem nenhuma operação
-    preparar_carga([operacao("a", "31/05/2024")])
+    preparar_carga([operacao("a", "31/12/2023")])
     falha()  # operações sem nenhuma entidade
     with engine.begin() as conn:
         conn.execute(text("DROP TABLE metadados_pipeline"))
@@ -226,21 +226,21 @@ def test_metadados_da_base_registram_a_proveniencia(
     assert base.pop("carga") == registrados["carga"]
     cortes_gravados = base.pop("cortes")
     assert base == {
-        "meses_historico_vencimentos": 17,
+        "meses_historico_vencimentos": 12,
         "codigo_compra": "C",
         "features": list(FEATURES),
         "versao_base": versao_etapa("base"),
     }
     assert [c["data"] for c in cortes_gravados] == [str(c.data) for c in CORTES]
     assert cortes_gravados[4] == {
-        "data": "2026-05-31",
+        "data": "2025-12-31",
         "papel": "teste",
-        "inicio_3m": "2026-02-28",
-        "inicio_6m": "2025-11-30",
-        "inicio_12m": "2025-05-31",
+        "inicio_3m": "2025-09-30",
+        "inicio_6m": "2025-06-30",
+        "inicio_12m": "2024-12-31",
         "inicio_vencimentos": "2024-12-31",
-        "meses_historico_vencimentos": 17,
-        "fim_alvo": "2026-11-30",
+        "meses_historico_vencimentos": 12,
+        "fim_alvo": "2026-06-30",
     }
 
 
@@ -380,20 +380,19 @@ def test_calendario_trocado_sem_cobertura_nao_escreve_e_recusa_a_base_antiga(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setattr(cortes, "CORTES", montar_cortes(date(2026, 4, 30)))
-    preparar_carga([operacao("a", "30/04/2024")], [investidor("a")], fim_cobertura="2026-10-31")
+    preparar_carga([operacao("a", "31/12/2023")], [investidor("a")], fim_cobertura="2026-06-30")
     assert main(["variaveis"]) == 0
     with engine.connect() as conn:
-        assert exigir_base_atual(conn)["meses_historico_vencimentos"] == 16
-        assert set(linhas_do_corte(conn, "base_modelo", date(2024, 4, 30))) == {"a"}
+        assert exigir_base_atual(conn)["meses_historico_vencimentos"] == 12
+        assert set(linhas_do_corte(conn, "base_modelo", date(2023, 12, 31))) == {"a"}
     antes = foto(engine), metadados(engine)
 
-    # De volta a maio, a carga não cobre o alvo de teste.
-    monkeypatch.setattr(cortes, "CORTES", CORTES)
+    # Com o teste em janeiro, a carga não cobre o alvo.
+    monkeypatch.setattr(cortes, "CORTES", montar_cortes(date(2026, 1, 31)))
     assert main(["variaveis"]) == 1
     erro = capsys.readouterr().err
-    assert "2026-10-31" in erro
-    assert "2026-11-30" in erro
+    assert "2026-06-30" in erro
+    assert "2026-07-31" in erro
     assert (foto(engine), metadados(engine)) == antes
     with engine.connect() as conn, pytest.raises(CoberturaInsuficiente):
         exigir_base_atual(conn)

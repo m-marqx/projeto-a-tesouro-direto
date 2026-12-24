@@ -37,7 +37,7 @@ def executar(conn: Connection, pasta: Path) -> dict[str, Csv]:
 
 
 def canais(
-    homebroker: int, site: int, dia: str = "31/05/2025", misto: int = 0
+    homebroker: int, site: int, dia: str = "31/12/2024", misto: int = 0
 ) -> tuple[list[Linha], list[Linha]]:
     """Compradores em `dia`. Não voltam a comprar 30 do homebroker, 20 do site e 25 do misto."""
     operacoes, cadastro = [], []
@@ -47,14 +47,14 @@ def canais(
             cadastro.append(investidor(codigo))
             operacoes += [operacao(codigo, dia, canal=c) for c in canal]
             if i >= abandonos:
-                operacoes.append(operacao(codigo, "30/06/2025", canal=canal[0]))
+                operacoes.append(operacao(codigo, "31/01/2025", canal=canal[0]))
     return operacoes, cadastro
 
 
 def test_canal_predominante_conta_todas_as_operacoes_do_historico(
     conn: Connection, preparar_carga: Preparar
 ) -> None:
-    def ops(codigo: str, canais: str, dia: str = "10/01/2024") -> list[Linha]:
+    def ops(codigo: str, canais: str, dia: str = "10/08/2023") -> list[Linha]:
         # A primeira é compra; as outras alternam os demais tipos.
         tipos = "C" + "VRD" * 2
         return [
@@ -68,14 +68,14 @@ def test_canal_predominante_conta_todas_as_operacoes_do_historico(
             *ops("dois_e_dois", "HSHS"),
             *ops("um_h_dois_s", "HSS"),
             # Fora do histórico, dos dois lados: não desempata.
-            *ops("dois_e_dois", "HH", "31/05/2023"),
-            *ops("dois_e_dois", "SSS", "01/06/2024"),
+            *ops("dois_e_dois", "HH", "31/12/2022"),
+            *ops("dois_e_dois", "SSS", "01/01/2024"),
         ],
         [investidor(c) for c in ("tres_h_um_s", "dois_e_dois", "um_h_dois_s")],
     )
     construir(conn)
     linha = comparar_canais(conn)[0]
-    assert linha["corte"] == date(2024, 5, 31)
+    assert linha["corte"] == date(2023, 12, 31)
     assert (linha["n_homebroker"], linha["n_misto"], linha["n_site"]) == (1, 1, 1)
     # Só o caso 3 H e 1 S muda de grupo se apenas compras contarem (a compra dele é no site).
     preparar_carga(ops("tres_h_um_s", "SHHH"), [investidor("tres_h_um_s")])
@@ -90,12 +90,12 @@ def test_csv_de_canal_com_o_caso_conhecido_no_ultimo_treino(
     preparar_carga(*canais(100, 100))
     linhas = executar(conn, tmp_path)["hipotese_canal"]
     assert [(linha["corte"], linha["principal"]) for linha in linhas] == [
-        ("2024-05-31", "False"),
-        ("2024-11-30", "False"),
-        ("2025-05-31", "True"),
+        ("2023-12-31", "False"),
+        ("2024-06-30", "False"),
+        ("2024-12-31", "True"),
     ]
     assert linhas[2] == {
-        "corte": "2025-05-31",
+        "corte": "2024-12-31",
         "principal": "True",
         "n_homebroker": "100",
         "n_site": "100",
@@ -164,7 +164,7 @@ def test_so_o_corte_com_resto_pequeno_perde_as_taxas(
     conn: Connection, preparar_carga: Preparar, tmp_path: Path
 ) -> None:
     # Os mistos compram só no último treino; os outros, em 2024-11 e em 2025-05.
-    antes, _ = canais(120, 110, dia="30/11/2024")
+    antes, _ = canais(120, 110, dia="30/06/2024")
     depois, com_mistos = canais(120, 110, misto=40)
     preparar_carga(antes + depois, com_mistos)
     linhas = executar(conn, tmp_path)["hipotese_canal"]
@@ -176,7 +176,7 @@ def test_so_o_corte_com_resto_pequeno_perde_as_taxas(
 def test_todos_mistos_gravam_a_linha_sem_estatisticas(
     conn: Connection, preparar_carga: Preparar, tmp_path: Path
 ) -> None:
-    preparar_carga([operacao("a", "31/05/2025", canal=canal) for canal in "HS"], [investidor("a")])
+    preparar_carga([operacao("a", "31/12/2024", canal=canal) for canal in "HS"], [investidor("a")])
     linha = executar(conn, tmp_path)["hipotese_canal"][2]
     assert (linha["n_homebroker"], linha["n_site"], linha["n_misto"]) == ("0", "0", "1")
     assert [linha[c] for c in ("taxa_homebroker", "taxa_site", *ESTATISTICAS)] == [""] * 8
@@ -186,9 +186,9 @@ def test_compras_depois_da_validacao_nao_mudam_nenhum_csv(
     conn: Connection, preparar_carga: Preparar, tmp_path: Path
 ) -> None:
     operacoes, cadastro = canais(100, 100)
-    novos = [investidor(f"n{i}", "01/06/2024") for i in range(100)]
-    compras = [operacao(linha[0], "10/06/2024") for linha in novos]
-    depois = [operacao(linha[0], "01/12/2025") for linha in [*novos, *cadastro]]
+    novos = [investidor(f"n{i}", "01/01/2024") for i in range(100)]
+    compras = [operacao(linha[0], "10/01/2024") for linha in novos]
+    depois = [operacao(linha[0], "01/07/2025") for linha in [*novos, *cadastro]]
     saidas = []
     for i, extras in enumerate(([], depois)):
         preparar_carga([*operacoes, *compras, *extras], [*cadastro, *novos])
@@ -211,29 +211,29 @@ def test_quem_entra_na_coorte(conn: Connection, preparar_carga: Preparar) -> Non
         "adesao_no_inicio": [investidor("adesao_no_inicio", "01/01/2023")],
         "duas_instituicoes": [
             investidor("duas_instituicoes", "10/02/2023"),
-            investidor("duas_instituicoes", "10/02/2024"),
+            investidor("duas_instituicoes", "10/09/2023"),
         ],
     }
     fora = {
         "adesao_antiga": [
             investidor("adesao_antiga", "31/12/2022"),
-            investidor("adesao_antiga", "10/02/2024"),
+            investidor("adesao_antiga", "10/09/2023"),
         ],
         "adesao_nao_informada": [
             investidor("adesao_nao_informada", "01/01/1900"),
-            investidor("adesao_nao_informada", "10/02/2024"),
+            investidor("adesao_nao_informada", "10/09/2023"),
         ],
-        "pj": [investidor("pj", "10/02/2024"), empresa("pj")],
+        "pj": [investidor("pj", "10/09/2023"), empresa("pj")],
         "sem_cadastro": [],
     }
-    operacoes = [operacao(codigo, "10/03/2024") for codigo in (*dentro, *fora)]
+    operacoes = [operacao(codigo, "10/10/2023") for codigo in (*dentro, *fora)]
     operacoes += [
-        operacao("primeira_no_fim", "31/05/2025"),
-        operacao("primeira_depois", "01/06/2025"),
-        operacao("so_vendeu", "10/03/2024", tipo="V"),
+        operacao("primeira_no_fim", "31/12/2024"),
+        operacao("primeira_depois", "01/01/2025"),
+        operacao("so_vendeu", "10/10/2023", tipo="V"),
         # Uma compra anterior à cobertura é a primeira de fato.
         operacao("comprou_antes", "31/12/2022"),
-        operacao("comprou_antes", "10/03/2024"),
+        operacao("comprou_antes", "10/10/2023"),
         operacao("primeiro_dia", "01/01/2023"),
     ]
     outros = ("primeira_no_fim", "primeira_depois", "so_vendeu", "comprou_antes", "primeiro_dia")
@@ -249,28 +249,28 @@ def test_quem_entra_na_coorte(conn: Connection, preparar_carga: Preparar) -> Non
 
 def test_grupo_duracao_e_evento(conn: Connection, preparar_carga: Preparar) -> None:
     compras = {
-        # Duas linhas no primeiro dia e nenhuma compra depois: censura em 2025-11-30.
-        "mesmo_dia": [("10/01/2024", "Tesouro Selic")] * 2,
+        # Duas linhas no primeiro dia e nenhuma compra depois: censura em 2025-06-30.
+        "mesmo_dia": [("10/08/2023", "Tesouro Selic")] * 2,
         "voltou": [
-            ("10/01/2024", "Tesouro Selic"),
-            ("09/02/2024", "Tesouro IPCA+"),
-            ("10/03/2024", "Tesouro Selic"),
+            ("10/08/2023", "Tesouro Selic"),
+            ("09/09/2023", "Tesouro IPCA+"),
+            ("10/10/2023", "Tesouro Selic"),
         ],
-        "dia_seguinte": [("10/01/2024", "Tesouro IPCA+"), ("11/01/2024", "Tesouro IPCA+")],
-        "no_limite": [("10/01/2024", "Tesouro Prefixado"), ("30/11/2025", "Tesouro Prefixado")],
-        "apos_limite": [("10/01/2024", "Tesouro RendA+"), ("01/12/2025", "Tesouro RendA+")],
-        "duas_familias": [("10/01/2024", "Tesouro Selic"), ("10/01/2024", "Tesouro IPCA+")],
+        "dia_seguinte": [("10/08/2023", "Tesouro IPCA+"), ("11/08/2023", "Tesouro IPCA+")],
+        "no_limite": [("10/08/2023", "Tesouro Prefixado"), ("30/06/2025", "Tesouro Prefixado")],
+        "apos_limite": [("10/08/2023", "Tesouro RendA+"), ("01/07/2025", "Tesouro RendA+")],
+        "duas_familias": [("10/08/2023", "Tesouro Selic"), ("10/08/2023", "Tesouro IPCA+")],
         # Dois títulos da mesma família não são `multiplos`.
         "dois_titulos": [
-            ("10/01/2024", "Tesouro IPCA+"),
-            ("10/01/2024", "Tesouro IPCA+ com Juros Semestrais"),
+            ("10/08/2023", "Tesouro IPCA+"),
+            ("10/08/2023", "Tesouro IPCA+ com Juros Semestrais"),
         ],
     }
     operacoes = [
         operacao(codigo, dia, titulo) for codigo, ops in compras.items() for dia, titulo in ops
     ]
-    operacoes.append(operacao("mesmo_dia", "10/02/2024", tipo="V"))  # venda não é evento
-    preparar_carga(operacoes, [investidor(codigo, "05/01/2024") for codigo in compras])
+    operacoes.append(operacao("mesmo_dia", "10/09/2023", tipo="V"))  # venda não é evento
+    preparar_carga(operacoes, [investidor(codigo, "05/08/2023") for codigo in compras])
     assert coorte(conn) == {
         "mesmo_dia": ("selic", 690, 0),
         "voltou": ("selic", 30, 1),
@@ -328,10 +328,10 @@ def novos(grupos: dict[str, tuple[int, int]]) -> tuple[list[Linha], list[Linha]]
     for titulo, (total, voltam) in grupos.items():
         for i in range(total):
             codigo = f"{titulo}-{i}"
-            cadastro.append(investidor(codigo, "05/01/2024"))
-            operacoes.append(operacao(codigo, "10/01/2024", titulo))
+            cadastro.append(investidor(codigo, "05/08/2023"))
+            operacoes.append(operacao(codigo, "10/08/2023", titulo))
             if i < voltam:
-                operacoes.append(operacao(codigo, "09/02/2024", titulo))
+                operacoes.append(operacao(codigo, "09/09/2023", titulo))
     return operacoes, cadastro
 
 
@@ -432,7 +432,7 @@ def test_menos_de_dois_grupos_elegiveis_deixa_o_logrank_vazio(
     operacoes, cadastro = novos({"Tesouro Selic": (investidores, 10)})
     # Um investidor antigo, fora da coorte, para a carga nunca ficar vazia.
     preparar_carga(
-        [*operacoes, operacao("antigo", "10/01/2024")], [*cadastro, investidor("antigo")]
+        [*operacoes, operacao("antigo", "10/08/2023")], [*cadastro, investidor("antigo")]
     )
     saida = executar(conn, tmp_path)
     assert saida["km_logrank"] == [
@@ -460,7 +460,7 @@ def test_sem_base_atual_sai_com_1_sem_gravar(
     monkeypatch.setattr(config, "REPORTS_DIR", tmp_path / "reports")
     assert main(["hipoteses"]) == 1
     assert "python -m projeto_a carregar" in capsys.readouterr().err
-    preparar_carga([operacao("a", "31/05/2025")], [investidor("a")])
+    preparar_carga([operacao("a", "31/12/2024")], [investidor("a")])
     assert main(["hipoteses"]) == 1
     assert "python -m projeto_a variaveis" in capsys.readouterr().err
     assert not (tmp_path / "reports").exists()

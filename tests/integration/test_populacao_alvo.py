@@ -21,7 +21,7 @@ from tests.integration.conftest import Preparar
 
 pytestmark = pytest.mark.integration
 
-CORTE = date(2024, 5, 31)
+CORTE = date(2023, 12, 31)
 
 
 def construir(conn: Connection) -> None:
@@ -60,13 +60,13 @@ def test_seis_investidores_da_spec(
     }
     linhas = relatorio(conn, tmp_path / "saida" / "populacao_cortes.csv")
     assert [(corte, linha["papel"]) for corte, linha in linhas.items()] == [
-        ("2024-05-31", "treino"),
-        ("2024-11-30", "treino"),
-        ("2025-05-31", "treino"),
-        ("2025-11-30", "validacao"),
-        ("2026-05-31", "teste"),
+        ("2023-12-31", "treino"),
+        ("2024-06-30", "treino"),
+        ("2024-12-31", "treino"),
+        ("2025-06-30", "validacao"),
+        ("2025-12-31", "teste"),
     ]
-    assert linhas["2024-05-31"] == {
+    assert linhas["2023-12-31"] == {
         "papel": "treino",
         "estado_alvo": "disponivel",
         "n_populacao": "4",
@@ -85,19 +85,19 @@ def test_historico_tem_inicio_exclusivo_e_so_conta_compras(
 ) -> None:
     preparar_carga(
         [
-            operacao("no_inicio", "31/05/2023"),
-            operacao("um_dia_depois", "01/06/2023"),
-            operacao("depois_do_corte", "01/06/2024"),
-            operacao("compra_zero", "10/01/2024", valor_operacao="0,00"),
-            operacao("compra_negativa", "10/01/2024", valor_operacao="-5,00"),
+            operacao("no_inicio", "31/12/2022"),
+            operacao("um_dia_depois", "01/01/2023"),
+            operacao("depois_do_corte", "01/01/2024"),
+            operacao("compra_zero", "10/08/2023", valor_operacao="0,00"),
+            operacao("compra_negativa", "10/08/2023", valor_operacao="-5,00"),
             # Só a compra conta, nem na população nem no alvo.
-            *(operacao(f"so_{tipo}", "10/01/2024", tipo=tipo) for tipo in "VRD"),
-            operacao("saiu", "10/01/2024"),
-            *(operacao("saiu", "10/07/2024", tipo=tipo) for tipo in "VRD"),
+            *(operacao(f"so_{tipo}", "10/08/2023", tipo=tipo) for tipo in "VRD"),
+            operacao("saiu", "10/08/2023"),
+            *(operacao("saiu", "10/02/2024", tipo=tipo) for tipo in "VRD"),
             # Duas compras e duas instituições: uma linha só.
-            operacao("repetido", "10/01/2024"),
-            operacao("repetido", "11/01/2024"),
-            operacao("repetido", "10/07/2024", valor_operacao="-1,00"),
+            operacao("repetido", "10/08/2023"),
+            operacao("repetido", "11/08/2023"),
+            operacao("repetido", "10/02/2024", valor_operacao="-1,00"),
         ],
         [
             investidor(codigo, adesao)
@@ -123,14 +123,14 @@ def grupos(n_pf: int, n_sem_cadastro: int, corte: str) -> tuple[list[Linha], lis
     pf = [f"pf{i}" for i in range(n_pf)]
     sem_cadastro = [f"sc{i}" for i in range(n_sem_cadastro)]
     operacoes = [operacao(c, corte) for c in (*pf, *sem_cadastro, "pj1", "pj2")]
-    dia_seguinte = {"31/05/2024": "01/06/2024", "30/11/2025": "01/12/2025"}
-    volta = dia_seguinte.get(corte, "01/06/2026")
+    dia_seguinte = {"31/12/2023": "01/01/2024", "30/06/2025": "01/07/2025"}
+    volta = dia_seguinte.get(corte, "01/01/2026")
     operacoes += [operacao(c, volta) for c in (*pf[:60], *sem_cadastro[:30])]
     return operacoes, [*(investidor(c) for c in pf), empresa("pj1"), empresa("pj2")]
 
 
 @pytest.mark.parametrize(
-    ("corte", "papel"), [("31/05/2024", "treino"), ("30/11/2025", "validacao")]
+    ("corte", "papel"), [("31/12/2023", "treino"), ("30/06/2025", "validacao")]
 )
 @pytest.mark.parametrize(("n_pf", "n_sem_cadastro"), [(99, 100), (100, 99)])
 def test_metricas_so_a_partir_de_100_investidores_em_cada_grupo(
@@ -164,15 +164,15 @@ def test_alvo_do_teste_nao_aparece_no_csv_nem_no_log(
     conn: Connection, preparar_carga: Preparar, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level("INFO")
-    operacoes, cadastro = grupos(150, 120, "31/05/2026")
-    ate_o_corte = [linha for linha in operacoes if linha[1] == "31/05/2026"]
+    operacoes, cadastro = grupos(150, 120, "31/12/2025")
+    ate_o_corte = [linha for linha in operacoes if linha[1] == "31/12/2025"]
     saidas = []
     for versao, linhas in enumerate((operacoes, ate_o_corte)):
         preparar_carga(linhas, cadastro)
         caplog.clear()
         construir(conn)
         caminho = tmp_path / f"{versao}.csv"
-        assert relatorio(conn, caminho)["2026-05-31"] == {
+        assert relatorio(conn, caminho)["2025-12-31"] == {
             "papel": "teste",
             "estado_alvo": "pendente",
             "n_populacao": "150",
@@ -195,7 +195,7 @@ def test_alvo_do_teste_nao_aparece_no_csv_nem_no_log(
 def test_completar_troca_so_a_linha_de_teste_com_as_mesmas_supressoes(
     conn: Connection, preparar_carga: Preparar, tmp_path: Path, n_pf: int, n_sem_cadastro: int
 ) -> None:
-    preparar_carga(*grupos(n_pf, n_sem_cadastro, "31/05/2026"))
+    preparar_carga(*grupos(n_pf, n_sem_cadastro, "31/12/2025"))
     construir(conn)
     caminho = tmp_path / "p.csv"
     antes = relatorio(conn, caminho)
@@ -204,8 +204,8 @@ def test_completar_troca_so_a_linha_de_teste_com_as_mesmas_supressoes(
     completar_populacao_teste(conn, pontuacao, caminho)
 
     depois = ler(caminho)
-    teste = depois.pop("2026-05-31")
-    assert antes.pop("2026-05-31")["estado_alvo"] == "pendente"
+    teste = depois.pop("2025-12-31")
+    assert antes.pop("2025-12-31")["estado_alvo"] == "pendente"
     assert depois == antes
     assert teste == {
         "papel": "teste",
@@ -229,21 +229,21 @@ def test_sem_cadastro_conta_investidores_com_as_fronteiras_da_populacao(
     preparar_carga(
         [
             # Duas compras por código: o mínimo de 100 conta investidores, não operações.
-            *(operacao(c, dia) for c in codigos for dia in ("01/06/2023", "31/05/2024")),
+            *(operacao(c, dia) for c in codigos for dia in ("01/01/2023", "31/12/2023")),
             # Voltam a comprar no último dia do alvo: 20. Os outros só vendem ou compram depois.
-            *(operacao(c, "30/11/2024") for c in codigos[:20]),
-            *(operacao(c, "10/07/2024", tipo="V") for c in codigos[20:40]),
-            *(operacao(c, "01/12/2024") for c in codigos[40:60]),
+            *(operacao(c, "30/06/2024") for c in codigos[:20]),
+            *(operacao(c, "10/02/2024", tipo="V") for c in codigos[20:40]),
+            *(operacao(c, "01/07/2024") for c in codigos[40:60]),
             # Fora do histórico do corte: compra no início exclusivo, venda e compra posterior.
-            *(operacao(f"inicio{i}", "31/05/2023") for i in range(5)),
-            *(operacao(f"venda{i}", "31/05/2024", tipo="V") for i in range(5)),
-            *(operacao(f"depois{i}", "01/06/2024") for i in range(5)),
-            operacao("pf", "31/05/2024"),
+            *(operacao(f"inicio{i}", "31/12/2022") for i in range(5)),
+            *(operacao(f"venda{i}", "31/12/2023", tipo="V") for i in range(5)),
+            *(operacao(f"depois{i}", "01/01/2024") for i in range(5)),
+            operacao("pf", "31/12/2023"),
         ],
         [investidor("pf")],
     )
     construir(conn)
-    linha = relatorio(conn, tmp_path / "p.csv")["2024-05-31"]
+    linha = relatorio(conn, tmp_path / "p.csv")["2023-12-31"]
     assert linha["n_sem_cadastro"] == str(n)
     assert linha["taxa_abandono_sem_cadastro"] == ("0.8" if n == 100 else "")
 

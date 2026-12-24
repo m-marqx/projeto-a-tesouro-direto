@@ -129,27 +129,44 @@ def test_codigo_de_compra_falha_por_fracao_ou_poucos_pares(
 # QUA-02
 
 
-@pytest.mark.parametrize("ultima", ["30/11/2026", "05/12/2026"])
+MAIO, FIM_DE_JUNHO = date(2026, 5, 1), date(2026, 6, 30)
+
+
+# Um mês vazio depois do alvo, como julho de 2026 na fonte, não impede a carga.
+@pytest.mark.parametrize("ultima", ["30/06/2026", "05/07/2026", "05/08/2026"])
 def test_cobertura_temporal_suficiente_devolve_a_data_maxima(
     engine: Engine, carregar: Carregar, ultima: str
 ) -> None:
-    carregar([operacao(data="01/02/2026"), operacao(data=ultima)])
+    carregar([operacao(data=d) for d in ("31/05/2026", "01/06/2026", ultima)])
     with engine.connect() as conn:
-        fim = checar_cobertura_temporal(conn, date(2026, 11, 30))
+        fim = checar_cobertura_temporal(conn, MAIO, FIM_DE_JUNHO)
     assert f"{fim:%d/%m/%Y}" == ultima
 
 
 @pytest.mark.parametrize(
     ("datas", "citada"),
-    [(["31/10/2026"], "2026-10-31"), (["29/11/2026"], "2026-11-29"), ([], "nenhuma data")],
+    [(["31/05/2026"], "2026-05-31"), (["29/06/2026"], "2026-06-29"), ([], "nenhuma data")],
 )
 def test_cobertura_temporal_curta_ou_nula_para(
     engine: Engine, carregar: Carregar, datas: list[str], citada: str
 ) -> None:
     carregar([operacao(data=d) for d in datas])
     with engine.connect() as conn, pytest.raises(ChecagemFalhou, match=citada) as erro:
-        checar_cobertura_temporal(conn, date(2026, 11, 30))
+        checar_cobertura_temporal(conn, MAIO, FIM_DE_JUNHO)
     assert "Recuar os cortes (AD-004)" in str(erro.value)
+
+
+@pytest.mark.parametrize("mes", ["2023-01", "2025-03", "2026-06"])
+def test_mes_sem_operacoes_dentro_das_janelas_para(
+    engine: Engine, carregar: Carregar, mes: str
+) -> None:
+    """Do primeiro mês do histórico ao último do alvo de teste; a data máxima não acusa a falta."""
+    ano, numero = mes.split("-")
+    operacoes = sum(operacoes_padrao().values(), [])
+    carregar([op for op in operacoes if op[1][3:] != f"{numero}/{ano}"], [])
+    with engine.connect() as conn, pytest.raises(ChecagemFalhou) as erro:
+        conferir_carga(conn, 10)
+    assert f"nenhuma operação em {mes}, dentro" in str(erro.value)
 
 
 # QUA-03 e AD-008
@@ -157,34 +174,34 @@ def test_cobertura_temporal_curta_ou_nula_para(
 
 def test_janelas_e_fim_do_alvo_seguem_ad_004() -> None:
     assert [(str(i), str(f)) for i, f in JANELAS_HISTORICO] == [
-        ("2023-05-31", "2024-05-31"),
-        ("2023-11-30", "2024-11-30"),
-        ("2024-05-31", "2025-05-31"),
-        ("2024-11-30", "2025-11-30"),
-        ("2025-05-31", "2026-05-31"),
+        ("2022-12-31", "2023-12-31"),
+        ("2023-06-30", "2024-06-30"),
+        ("2023-12-31", "2024-12-31"),
+        ("2024-06-30", "2025-06-30"),
+        ("2024-12-31", "2025-12-31"),
     ]
-    assert str(FIM_ALVO_TESTE) == "2026-11-30"
+    assert str(FIM_ALVO_TESTE) == "2026-06-30"
 
 
 def test_cobertura_da_ligacao_no_total_e_entre_compradores_da_janela(
     engine: Engine, carregar: Carregar
 ) -> None:
     codigos = codigos_na_amostra(10)
-    operacoes = [operacao(c, "15/01/2024") for c in codigos]
-    operacoes += [operacao(codigos[0], "16/01/2024")]  # o mesmo código conta uma vez
-    # Na segunda janela, (2024-05-31, 2025-05-31], compram só o primeiro e o último código.
+    operacoes = [operacao(c, "15/08/2023") for c in codigos]
+    operacoes += [operacao(codigos[0], "16/08/2023")]  # o mesmo código conta uma vez
+    # Na segunda janela, (2023-12-31, 2024-12-31], compram só o primeiro e o último código.
     operacoes += [
-        operacao(codigos[0], "01/06/2024"),
-        operacao(codigos[9], "31/05/2025"),
-        operacao(codigos[1], "31/05/2024"),  # limite inicial: fora
-        operacao(codigos[2], "01/06/2025"),  # depois do fim: fora
-        operacao(codigos[3], "01/01/2025", tipo="V"),  # venda não é compra
+        operacao(codigos[0], "01/01/2024"),
+        operacao(codigos[9], "31/12/2024"),
+        operacao(codigos[1], "31/12/2023"),  # limite inicial: fora
+        operacao(codigos[2], "01/01/2025"),  # depois do fim: fora
+        operacao(codigos[3], "01/08/2024", tipo="V"),  # venda não é compra
     ]
     # Oito dos dez códigos têm cadastro; o primeiro, em duas instituições.
     cadastro = [investidor(c) for c in codigos[:8]] + [investidor(codigos[0], "11/02/2020")]
     carregar(operacoes, cadastro)
     with engine.connect() as conn:
-        total, janela = cobertura_ligacao(conn, [(date(2024, 5, 31), date(2025, 5, 31))])
+        total, janela = cobertura_ligacao(conn, [(date(2023, 12, 31), date(2024, 12, 31))])
     assert (total.valor, total.n_investidores) == (80.0, 10)
     assert (janela.valor, janela.n_investidores) == (50.0, 2)
 
@@ -197,7 +214,7 @@ def test_cobertura_so_e_publicada_a_partir_de_100_investidores(
     codigos = codigos_na_amostra(codigos_com_operacao)
     ligados = 80
     # Duas operações por código: o limite conta investidores, não operações.
-    operacoes = [operacao(c, dia) for c in codigos for dia in ("15/01/2024", "16/01/2024")]
+    operacoes = [operacao(c, dia) for c in codigos for dia in ("15/08/2023", "16/08/2023")]
     carregar(operacoes, [investidor(c) for c in codigos[:ligados]])
     with engine.connect() as conn:
         linhas = cobertura_ligacao(conn, [JANELAS_HISTORICO[0]])
@@ -212,7 +229,7 @@ def test_cobertura_so_e_publicada_a_partir_de_100_investidores(
         esperado = ("suprimido", "menos de 100 investidores")
     assert ler_csv(caminho) == {
         ("cobertura_ligacao_pct", "total"): esperado,
-        ("cobertura_ligacao_pct", "compradores (2023-05-31, 2024-05-31]"): esperado,
+        ("cobertura_ligacao_pct", "compradores (2022-12-31, 2023-12-31]"): esperado,
     }
 
 
@@ -221,8 +238,8 @@ def test_supressao_e_por_grupo_quando_so_a_janela_e_pequena(
 ) -> None:
     codigos = codigos_na_amostra(100)
     # Todos operam, mas só 99 compram na janela.
-    operacoes = [operacao(c, "15/01/2024") for c in codigos[:99]]
-    operacoes.append(operacao(codigos[99], "15/01/2023"))
+    operacoes = [operacao(c, "15/08/2023") for c in codigos[:99]]
+    operacoes.append(operacao(codigos[99], "15/01/2024"))
     carregar(operacoes, [investidor(c) for c in codigos[:80]])
     caminho = tmp_path / "qualidade_carga.csv"
     with engine.connect() as conn:

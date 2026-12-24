@@ -134,6 +134,24 @@ Fontes: [`auditoria.csv`](reports/auditoria.csv) e [`captura.csv`](reports/captu
 
 ![Percentual sem nova compra em 30, 90, 180 e 365 dias, por primeiro título, com IC de 95%](reports/figuras/km.png)
 
+### Sensibilidade da janela: e se o abandono fosse medido em 3 ou 12 meses?
+
+Depois da avaliação, os mesmos candidatos foram treinados de novo com alvos de 3, 6 e 12 meses e medidos no corte de validação, 30/06/2025, sempre com os mesmos 230.898 investidores e as mesmas variáveis. A comparação é descritiva: nenhuma janela e nenhum modelo foram escolhidos ou ajustados com ela, e o corte de teste não foi pontuado.
+
+| Alvo | Fim do alvo | Cortes de treino | Taxa de abandono | PR-AUC da recência | PR-AUC da regressão logística | PR-AUC do gradient boosting |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 3 meses | 30/09/2025 | 3 | 72,7% | 0,892 | 0,919 | 0,921 |
+| 6 meses | 31/12/2025 | 3 | 64,8% | 0,834 | 0,875 | 0,877 |
+| 12 meses | 30/06/2026 | 2 | 54,8% | 0,739 | 0,814 | 0,813 |
+
+O gradient boosting da tabela é o mesmo que foi levado ao teste; o arquivo traz os quatro. Para ler a tabela:
+
+- **As linhas não se comparam direto.** Num alvo mais longo, menos gente conta como abandono, e o PR-AUC de quem ordena ao acaso é a própria taxa de abandono. A diferença entre a regressão logística e a recência tem o mesmo sentido nas três janelas.
+- **O alvo de 12 meses contém todo o período do alvo de teste.** O primeiro vai de 01/07/2025 a 30/06/2026, e o segundo, de 01/01/2026 a 30/06/2026. Essa linha não confirma o resultado do teste de forma independente.
+- **12 meses usa dois cortes de treino, e não três.** O alvo de 12 meses do corte de 31/12/2024 só termina depois do corte de validação, e treinar com ele deixaria o modelo ver o período avaliado.
+
+As seis linhas de 6 meses reproduzem as da validação. Para refazer, depois de `all`: `uv run python -m projeto_a sensibilidade`. Fontes: [`sensibilidade_janela.csv`](reports/sensibilidade_janela.csv) e [`validacao.csv`](reports/validacao.csv).
+
 ## Limitações
 
 - **Duas avaliações no teste.** A primeira usou o corte de 31/05/2026, mas o arquivo de operações da fonte não tem nenhuma linha em julho de 2026, dentro do alvo daquele corte. Quem só voltou a comprar nesse mês contava como abandono. Por isso o corte de teste passou para 31/12/2025, com alvo de janeiro a junho de 2026, e os modelos foram treinados e avaliados de novo. Julho de 2026 continua faltando na fonte, mas agora fica fora de todos os cortes. A troca foi decidida depois de o primeiro resultado ser conhecido.

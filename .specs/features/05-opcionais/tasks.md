@@ -187,12 +187,12 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] As seis linhas de 6 meses reproduzem `validacao.csv`. O registro do teste tem os mesmos bytes
-- [ ] O README diz que a comparação é descritiva e que o alvo de 12 meses, (2025-06-30, 2026-06-30], contém todo o período do alvo de teste, (2025-12-31, 2026-06-30]
-- [ ] O README diz também que 12 meses usa dois cortes de treino, e não três
-- [ ] O texto não aponta um horizonte ou modelo melhor
-- [ ] O teste do README confere os números da subseção com o CSV
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] As seis linhas de 6 meses reproduzem `validacao.csv`. O registro do teste tem os mesmos bytes
+- [x] O README diz que a comparação é descritiva e que o alvo de 12 meses, (2025-06-30, 2026-06-30], contém todo o período do alvo de teste, (2025-12-31, 2026-06-30]
+- [x] O README diz também que 12 meses usa dois cortes de treino, e não três
+- [x] O texto não aponta um horizonte ou modelo melhor
+- [x] O teste do README confere os números da subseção com o CSV
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
 
 **Tests**: unit
 **Gate**: build

@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 21,
+  "next_id": 23,
   "lessons": [
     {
       "id": "L-001",
@@ -366,6 +366,42 @@
       ],
       "created": "2026-12-23T22:35:24Z",
       "last_seen": "2026-12-23T22:35:24Z"
+    },
+    {
+      "id": "L-021",
+      "key": "surviving_mutant::d a cada etapa simulada um hor rio diferente para o teste saber qual delas foi usada",
+      "text": "Dê a cada etapa simulada um horário diferente, para o teste saber qual delas foi usada.",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "04-readme-publicacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, G1 (testes)"
+      ],
+      "created": "2026-12-24T01:59:35Z",
+      "last_seen": "2026-12-24T01:59:35Z"
+    },
+    {
+      "id": "L-022",
+      "key": "surviving_mutant::prenda cada n mero publicado frase que o descreve n o s presen a dele no arquivo de origem",
+      "text": "Prenda cada número publicado à frase que o descreve, não só à presença dele no arquivo de origem.",
+      "signal": "surviving_mutant",
+      "scope": "docs",
+      "status": "candidate",
+      "features": [
+        "04-readme-publicacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, G2 (docs)"
+      ],
+      "created": "2026-12-24T01:59:35Z",
+      "last_seen": "2026-12-24T01:59:35Z"
     }
   ]
 }

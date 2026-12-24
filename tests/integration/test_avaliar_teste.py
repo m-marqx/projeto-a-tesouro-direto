@@ -12,7 +12,7 @@ import subprocess
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from functools import partial, wraps
+from functools import wraps
 from hashlib import sha256
 from pathlib import Path
 
@@ -32,13 +32,13 @@ from sqlalchemy import Connection, Engine, event, text
 from projeto_a import avaliacao_teste, config, modelos, treino, variaveis
 from projeto_a.__main__ import main
 from projeto_a.amostra import bucket
-from projeto_a.avaliacao import calibration_table, paired_bootstrap
+from projeto_a.avaliacao import calibration_table
 from projeto_a.avaliacao_teste import concluir_registro, rodar_avaliacao
 from projeto_a.config import RAIZ
 from projeto_a.modelos import CANDIDATOS, Recencia
 from projeto_a.variaveis import FEATURES
 from tests.fixtures.sintetico import cenario_volumoso, codigos_na_amostra, gravar_lote, operacao
-from tests.integration.conftest import apontar, foto, ler_csv, manifesto
+from tests.integration.conftest import encurtar, foto, ler_csv, manifesto
 
 pytestmark = pytest.mark.integration
 
@@ -63,43 +63,9 @@ def banco_limpo() -> None:
     """Substitui a limpeza por teste: o cenário volumoso vale para o módulo."""
 
 
-def encurtar(ambiente: pytest.MonkeyPatch) -> None:
-    """20 reamostragens em vez de 1.000 e uma permutação em vez de 5.
-
-    O padrão do bootstrap entra no contexto e não muda.
-    """
-    ambiente.setattr(avaliacao_teste, "paired_bootstrap", partial(paired_bootstrap, n_boot=20))
-    ambiente.setattr(
-        avaliacao_teste,
-        "permutation_importance",
-        lambda *args, **kwargs: permutation_importance(*args, **{**kwargs, "n_repeats": 1}),
-    )
-
-
 @pytest.fixture(autouse=True)
 def bootstrap_curto(monkeypatch: pytest.MonkeyPatch) -> None:
     encurtar(monkeypatch)
-
-
-@pytest.fixture(scope="module")
-def avaliado(pronto: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Saídas prontas mais uma primeira avaliação concluída."""
-    pasta = tmp_path_factory.mktemp("avaliado")
-    for sub in ("reports", "models"):
-        shutil.copytree(pronto / sub, pasta / sub)
-    with pytest.MonkeyPatch.context() as sessao:
-        apontar(sessao, pasta)
-        encurtar(sessao)
-        assert main(AVALIAR) == 0
-    return pasta
-
-
-@pytest.fixture
-def saida_avaliada(avaliado: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    for sub in ("reports", "models"):
-        shutil.copytree(avaliado / sub, tmp_path / sub)
-    apontar(monkeypatch, tmp_path)
-    return tmp_path
 
 
 @dataclass

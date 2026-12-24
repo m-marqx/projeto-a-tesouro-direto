@@ -8,14 +8,17 @@ import json
 import shutil
 from collections.abc import Callable, Iterator
 from datetime import date
+from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from sklearn.inspection import permutation_importance
 from sqlalchemy import Connection, Engine, make_url, text
 
-from projeto_a import config
+from projeto_a import avaliacao_teste, config
 from projeto_a.__main__ import main
+from projeto_a.avaliacao import paired_bootstrap
 from projeto_a.carga import carregar_investidores, carregar_operacoes, limpar_cadastro
 from projeto_a.config import get_database_url
 from projeto_a.db import CABECALHO_INVESTIDORES, CABECALHO_OPERACOES, criar_engine, executar_sql
@@ -142,6 +145,40 @@ def saida(pronto: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
     """Cópia das saídas prontas, que o teste pode refazer ou estragar."""
     for sub in ("reports", "models"):
         shutil.copytree(pronto / sub, tmp_path / sub)
+    apontar(monkeypatch, tmp_path)
+    return tmp_path
+
+
+def encurtar(ambiente: pytest.MonkeyPatch) -> None:
+    """20 reamostragens em vez de 1.000 e uma permutação em vez de 5.
+
+    O padrão do bootstrap entra no contexto e não muda.
+    """
+    ambiente.setattr(avaliacao_teste, "paired_bootstrap", partial(paired_bootstrap, n_boot=20))
+    ambiente.setattr(
+        avaliacao_teste,
+        "permutation_importance",
+        lambda *args, **kwargs: permutation_importance(*args, **{**kwargs, "n_repeats": 1}),
+    )
+
+
+@pytest.fixture(scope="module")
+def avaliado(pronto: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Saídas prontas mais uma primeira avaliação concluída."""
+    pasta = tmp_path_factory.mktemp("avaliado")
+    for sub in ("reports", "models"):
+        shutil.copytree(pronto / sub, pasta / sub)
+    with pytest.MonkeyPatch.context() as sessao:
+        apontar(sessao, pasta)
+        encurtar(sessao)
+        assert main(["avaliar-teste"]) == 0
+    return pasta
+
+
+@pytest.fixture
+def saida_avaliada(avaliado: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    for sub in ("reports", "models"):
+        shutil.copytree(avaliado / sub, tmp_path / sub)
     apontar(monkeypatch, tmp_path)
     return tmp_path
 

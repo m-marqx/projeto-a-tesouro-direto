@@ -132,6 +132,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md rodada 1, lacuna 10 (AD-014) (privacidade)
 - last seen: 2026-12-23T22:35:24Z
 
+### L-021 — Dê a cada etapa simulada um horário diferente, para o teste saber qual delas foi usada.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
+- features: 04-readme-publicacao
+- evidence: validation.md, G1 (testes)
+- last seen: 2026-12-24T01:59:35Z
+
+### L-022 — Prenda cada número publicado à frase que o descreve, não só à presença dele no arquivo de origem.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `docs` · harmful: 0
+- features: 04-readme-publicacao
+- evidence: validation.md, G2 (docs)
+- last seen: 2026-12-24T01:59:35Z
+
 ## Quarantined (failed when applied — ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

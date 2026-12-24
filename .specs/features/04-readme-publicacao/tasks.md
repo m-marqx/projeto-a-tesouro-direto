@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Spec (com design inline)**: `.specs/features/04-readme-publicacao/spec.md`
-**Status**: Draft
+**Status**: T1 a T6 Done (2026-12-23); T7 aberta
 
 ---
 

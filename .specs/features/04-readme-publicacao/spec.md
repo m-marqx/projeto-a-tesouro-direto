@@ -1,6 +1,6 @@
 # 04 — README e publicação: figuras, comando único, teste ponta a ponta e README — Specification
 
-**Status**: Draft
+**Status**: Implemented, exceto PUB-02 (2026-12-23)
 **PRD**: Projeto A (RF14, RNF01, RNF02, RNF05, RNF07; critérios de portfólio "o primeiro parágrafo do README traz o resultado principal com IC" e "outra pessoa reproduz o projeto do zero seguindo só o README"; entregáveis "repositório público" e "README com resumo executivo, diagrama dos cortes, tabela de resultados com IC, gráficos de captura e de calibração e limitações")
 **Scope**: Medium (design inline abaixo; tasks curtas)
 
@@ -10,10 +10,10 @@ Quem avalia o portfólio lê o README por poucos minutos. O resultado tem de apa
 
 ## Goals
 
-- [ ] `python -m projeto_a figuras` gera as figuras só a partir de `reports/*.csv`.
-- [ ] `python -m projeto_a all` roda do download ao relatório e grava os tempos de cada etapa.
-- [ ] Um teste ponta a ponta com dados sintéticos roda no CI.
-- [ ] README em português, com o resultado e o IC no primeiro parágrafo, legível por quem não é da área.
+- [x] `python -m projeto_a figuras` gera as figuras só a partir de `reports/*.csv`.
+- [x] `python -m projeto_a all` roda do download ao relatório e grava os tempos de cada etapa.
+- [x] Um teste ponta a ponta com dados sintéticos roda no CI.
+- [x] README em português, com o resultado e o IC no primeiro parágrafo, legível por quem não é da área.
 
 ## Out of Scope
 
@@ -132,24 +132,24 @@ Quem avalia o portfólio lê o README por poucos minutos. O resultado tem de apa
 
 | Requirement ID | Story | PRD | Phase | Status |
 | -------------- | ----- | --- | ----- | ------ |
-| FIG-01 | P1: Figuras (AC1) | RF14, RNF05 | Tasks | In Tasks |
-| FIG-02 | P1: Figuras (AC2) | RNF05 | Tasks | In Tasks |
-| FIG-03 | P1: Figuras (AC3) | RF14, entregável README | Tasks | In Tasks |
-| EXE-01 | P1: Comando (AC1, AC4) | RNF01 | Tasks | In Tasks |
-| EXE-02 | P1: Comando (AC2) | RNF01, RNF02 | Tasks | In Tasks |
-| EXE-03 | P1: Comando (AC3) | RNF01 | Tasks | In Tasks |
-| E2E-01 | P1: Ponta a ponta (AC1, AC4) | RNF01, RNF04 | Tasks | In Tasks |
-| E2E-02 | P1: Ponta a ponta (AC2) | RNF05 | Tasks | In Tasks |
-| E2E-03 | P1: Ponta a ponta (AC3) | RNF06 | Tasks | In Tasks |
-| DOC-01 | P1: README (AC1) | Critério de portfólio | Tasks | In Tasks |
-| DOC-02 | P1: README (AC2) | RF14, entregável README | Tasks | In Tasks |
-| DOC-03 | P1: README (AC3) | RNF05 | Tasks | In Tasks |
-| DOC-04 | P1: README (AC4) | RF14, riscos do PRD | Tasks | In Tasks |
-| DOC-05 | P1: README (AC5) | RNF07 | Tasks | In Tasks |
-| DOC-06 | P1: README (AC6) | RNF01, RNF02 | Tasks | In Tasks |
-| DOC-07 | P1: README (AC7) | Licença ODbL | Tasks | In Tasks |
-| PUB-01 | P1: Reprodução (AC1) | RNF01, critério de portfólio | Tasks | In Tasks |
-| PUB-02 | P1: Reprodução (AC2) | Entregável "repositório público" | Tasks | In Tasks |
+| FIG-01 | P1: Figuras (AC1) | RF14, RNF05 | Execute | Verified |
+| FIG-02 | P1: Figuras (AC2) | RNF05 | Execute | Verified |
+| FIG-03 | P1: Figuras (AC3) | RF14, entregável README | Execute | Verified |
+| EXE-01 | P1: Comando (AC1, AC4) | RNF01 | Execute | Verified |
+| EXE-02 | P1: Comando (AC2) | RNF01, RNF02 | Execute | Verified |
+| EXE-03 | P1: Comando (AC3) | RNF01 | Execute | Verified |
+| E2E-01 | P1: Ponta a ponta (AC1, AC4) | RNF01, RNF04 | Execute | Verified |
+| E2E-02 | P1: Ponta a ponta (AC2) | RNF05 | Execute | Verified |
+| E2E-03 | P1: Ponta a ponta (AC3) | RNF06 | Execute | Verified |
+| DOC-01 | P1: README (AC1) | Critério de portfólio | Execute | Verified |
+| DOC-02 | P1: README (AC2) | RF14, entregável README | Execute | Verified |
+| DOC-03 | P1: README (AC3) | RNF05 | Execute | Verified |
+| DOC-04 | P1: README (AC4) | RF14, riscos do PRD | Execute | Verified |
+| DOC-05 | P1: README (AC5) | RNF07 | Execute | Verified |
+| DOC-06 | P1: README (AC6) | RNF01, RNF02 | Execute | Verified |
+| DOC-07 | P1: README (AC7) | Licença ODbL | Execute | Verified |
+| PUB-01 | P1: Reprodução (AC1) | RNF01, critério de portfólio | Execute | Verified |
+| PUB-02 | P1: Reprodução (AC2) | Entregável "repositório público" | Tasks | Pending: "sim" do usuário e features 02 a 04 no `main` |
 
 **Coverage:** 18 total, 18 mapped to tasks, 0 unmapped.
 
@@ -169,7 +169,7 @@ Quem avalia o portfólio lê o README por poucos minutos. O resultado tem de apa
 
 ## Success Criteria
 
-- [ ] CSVs, cinco PNGs, manifesto real e tempos versionados antes do README final. `make all` reproduz o resultado numa pasta nova com os mesmos arquivos.
-- [ ] Tempo total sem download medido, abaixo de 1 hora com a amostra de 10% (RNF02), e publicado.
-- [ ] README com o resultado e o IC no primeiro parágrafo, figuras do pipeline e glossário.
+- [x] CSVs, cinco PNGs, manifesto real e tempos versionados antes do README final. `make all` reproduz o resultado numa pasta nova com os mesmos arquivos. Conferido com `uv run python -m projeto_a all`, o comando do alvo, porque esta máquina não tem `make`.
+- [x] Tempo total sem download medido, abaixo de 1 hora com a amostra de 10% (RNF02), e publicado.
+- [x] README com o resultado e o IC no primeiro parágrafo, figuras do pipeline e glossário.
 - [ ] Repositório público depois do "sim" do usuário.

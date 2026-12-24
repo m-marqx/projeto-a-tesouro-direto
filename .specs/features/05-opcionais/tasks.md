@@ -295,13 +295,13 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] Com calibrador, a probabilidade é a dele. Sem calibrador, a do modelo. A base de entrada tem `alvo` todo nulo
-- [ ] Decil 10 com os maiores riscos. Com 1.000 linhas, 100 por decil; com 1.005, 100 ou 101
-- [ ] Empate no escore resolvido pelo bucket: a ordem das linhas de entrada não muda o resultado
-- [ ] Com a recência escolhida, a ordem usa os dias brutos
-- [ ] `FEATURES` com `genero` (monkeypatch): `LeakageError` antes de pontuar
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 5 novos pass
+- [x] Com calibrador, a probabilidade é a dele. Sem calibrador, a do modelo. A base de entrada tem `alvo` todo nulo
+- [x] Decil 10 com os maiores riscos. Com 1.000 linhas, 100 por decil; com 1.005, 100 ou 101
+- [x] Empate no escore resolvido pelo bucket: a ordem das linhas de entrada não muda o resultado
+- [x] Com a recência escolhida, a ordem usa os dias brutos
+- [x] `FEATURES` com `genero` (monkeypatch): `LeakageError` antes de pontuar
+- [x] Gate check passes: `uv run pytest -m "not integration" -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 5 novos pass
 
 **Tests**: unit
 **Gate**: quick

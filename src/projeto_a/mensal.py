@@ -10,14 +10,19 @@ from dataclasses import asdict
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 from sqlalchemy import Connection, Engine, make_url, text
 
-from projeto_a import carga
+from projeto_a import carga, variaveis
+from projeto_a.amostra import bucket
+from projeto_a.avaliacao import ordenar
 from projeto_a.config import CODIGO_COMPRA, DATASET_CADASTRO, get_database_url
+from projeto_a.congelado import Avaliado
 from projeto_a.cortes import CoberturaInsuficiente, Corte, fim_do_mes
 from projeto_a.db import SQL_DIR, CargaError, criar_engine, executar_sql
 from projeto_a.download import ItemManifest, nome_arquivo
-from projeto_a.variaveis import TABELAS
+from projeto_a.modelos import ranking
 
 log = logging.getLogger(__name__)
 
@@ -30,7 +35,9 @@ LACUNAS_CONHECIDAS = frozenset({date(2026, 7, 1)})
 
 # SQL → tabela, como em `variaveis.TABELAS`: outra população e nada da auditoria.
 TABELAS_MENSAIS = {"300_populacao_mensal.sql": "populacao"} | {
-    arquivo: tabela for arquivo, tabela in TABELAS.items() if "120" <= arquivo[:3] <= "130"
+    arquivo: tabela
+    for arquivo, tabela in variaveis.TABELAS.items()
+    if "120" <= arquivo[:3] <= "130"
 }
 
 
@@ -151,4 +158,24 @@ def criar_procedimento(conn: Connection) -> None:
         "IF NOT pg_try_advisory_xact_lock(hashtext(current_schema())) THEN\n"
         "  RAISE EXCEPTION 'atualizar em curso: o recálculo não rodou';\n"
         "END IF;\n" + "\n".join(etapas) + "END\n$corpo$"
+    )
+
+
+def pontuar(base: pd.DataFrame, avaliado: Avaliado) -> pd.DataFrame:
+    """Probabilidade e decil de risco (10 é o maior) de cada investidor, com o modelo escolhido.
+
+    Nunca lê `alvo`, que é todo nulo no corte mensal. A ordem é a da captura: o escore sem
+    calibrador, com o bucket no desempate.
+    """
+    variaveis.checar_colunas(variaveis.FEATURES)
+    base = base.sort_values("codigo_investidor", ignore_index=True)
+    X = base[list(variaveis.FEATURES)]
+    modelo = avaliado.modelos[avaliado.contexto["escolhido"]]
+    da_probabilidade = modelo if avaliado.calibrado is None else avaliado.calibrado
+    crescente = ordenar(ranking(modelo, X), base["codigo_investidor"].map(bucket).to_numpy())[::-1]
+    decil = np.empty(len(base), dtype=int)
+    for i, posicoes in enumerate(np.array_split(crescente, 10), 1):
+        decil[posicoes] = i
+    return base[["codigo_investidor", "corte"]].assign(
+        probabilidade=da_probabilidade.predict_proba(X)[:, 1], decil=decil
     )

@@ -4,13 +4,14 @@ O schema do experimento tem o cenário volumoso, carregado uma vez para o módul
 em cada teste.
 """
 
+import math
 from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
 import pytest
 from psycopg.errors import RaiseException
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
 from sqlalchemy.exc import DBAPIError
 
 from projeto_a import carga, mensal
@@ -25,6 +26,8 @@ from projeto_a.mensal import (
     corte_mensal,
     criar_procedimento,
     gravar_corte,
+    lote_vigente,
+    publicar_lote,
     validar_lote_mensal,
 )
 from projeto_a.variaveis import FEATURES, ler_base
@@ -349,3 +352,142 @@ def test_julho_de_2026_so_avisa_enquanto_esta_no_historico(
     mensagens = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
     assert len(mensagens) == avisos
     assert all("2026-07" in m for m in mensagens)
+
+
+# T9: publicação
+
+LOTE_A = {"dados": [["operacoes", "id", "a" * 64]], "corte": "2026-11-30", "impressao": "f" * 64}
+LOTE_B = LOTE_A | {"dados": [["operacoes", "id", "b" * 64]]}
+
+
+def montar_risco(*probabilidades: float) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "codigo_investidor": [f"c{i}" for i in range(len(probabilidades))],
+            "corte": date(2026, 11, 30),
+            "probabilidade": probabilidades,
+            "decil": [i % 10 + 1 for i in range(len(probabilidades))],
+        }
+    )
+
+
+RISCO_A = montar_risco(0.1, 1 / 3, 0.9)
+RISCO_B = montar_risco(0.2, 0.4, 0.6, 0.8)
+
+
+def publicar(engine: Engine, risco: pd.DataFrame, lote: dict) -> None:
+    with engine.connect() as conn:
+        publicar_lote(conn, risco, lote)
+
+
+def vigente(engine: Engine, lote: dict) -> bool:
+    with engine.connect() as conn:
+        return lote_vigente(conn, lote)
+
+
+def probabilidades(engine: Engine) -> list[float]:
+    with engine.connect() as conn:
+        return list(
+            conn.scalars(text("SELECT probabilidade FROM risco_atual ORDER BY codigo_investidor"))
+        )
+
+
+def test_publicar_grava_as_linhas_exatas_e_torna_o_lote_vigente(engine_mensal: Engine) -> None:
+    assert not vigente(engine_mensal, LOTE_A)  # sem as tabelas
+    publicar(engine_mensal, RISCO_A, LOTE_A)
+    with engine_mensal.connect() as conn:
+        linhas = conn.execute(text("TABLE risco_atual ORDER BY codigo_investidor")).all()
+        n = conn.scalar(text("SELECT n FROM ultimo_lote_aplicado"))
+    assert [tuple(linha) for linha in linhas] == [
+        ("c0", date(2026, 11, 30), 0.1, 1, "f" * 64),
+        ("c1", date(2026, 11, 30), 1 / 3, 2, "f" * 64),
+        ("c2", date(2026, 11, 30), 0.9, 3, "f" * 64),
+    ]
+    assert n == 3
+    assert vigente(engine_mensal, LOTE_A)
+    assert not vigente(engine_mensal, LOTE_B)
+
+
+@pytest.mark.parametrize(
+    "mudar",
+    [
+        "DROP TABLE risco_atual",
+        "DROP TABLE ultimo_lote_aplicado",
+        "DELETE FROM ultimo_lote_aplicado",
+        "DELETE FROM risco_atual WHERE codigo_investidor = 'c0'",
+        "DELETE FROM risco_atual",
+    ],
+)
+def test_lote_deixa_de_ser_vigente_se_as_tabelas_mudam(engine_mensal: Engine, mudar: str) -> None:
+    publicar(engine_mensal, RISCO_A, LOTE_A)
+    assert vigente(engine_mensal, LOTE_A)
+    with engine_mensal.begin() as conn:
+        conn.execute(text(mudar))
+    assert not vigente(engine_mensal, LOTE_A)
+
+
+def test_probabilidade_alterada_na_ultima_casa_e_percebida(engine_mensal: Engine) -> None:
+    publicar(engine_mensal, RISCO_A, LOTE_A)
+    with engine_mensal.begin() as conn:
+        conn.execute(
+            text("UPDATE risco_atual SET probabilidade = :p WHERE codigo_investidor = 'c1'"),
+            {"p": math.nextafter(1 / 3, 1)},
+        )
+    assert probabilidades(engine_mensal)[1] == math.nextafter(1 / 3, 1)
+    assert not vigente(engine_mensal, LOTE_A)
+
+
+def test_falha_entre_as_duas_escritas_preserva_o_lote_anterior(engine_mensal: Engine) -> None:
+    publicar(engine_mensal, RISCO_A, LOTE_A)
+    antes = resumo_do_schema(engine_mensal)
+    with engine_mensal.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE FUNCTION recusar() RETURNS trigger LANGUAGE plpgsql AS"
+                " $$ BEGIN RAISE EXCEPTION 'falha simulada'; END $$"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE TRIGGER t BEFORE INSERT ON ultimo_lote_aplicado"
+                " FOR EACH ROW EXECUTE FUNCTION recusar()"
+            )
+        )
+    with pytest.raises(DBAPIError, match="falha simulada"):
+        publicar(engine_mensal, RISCO_B, LOTE_B)
+    assert resumo_do_schema(engine_mensal) == antes
+    assert vigente(engine_mensal, LOTE_A)
+
+
+def test_leitura_concorrente_ve_o_lote_anterior_inteiro(engine_mensal: Engine) -> None:
+    publicar(engine_mensal, RISCO_A, LOTE_A)
+    lidos = []
+
+    def ler_antes_da_segunda_escrita(_conn: object, _cursor: object, comando: str, *_: object):  # noqa: ANN202
+        if comando.startswith("INSERT INTO ultimo_lote_aplicado"):
+            with leitor.connect() as conn:
+                conn.execute(text("SET lock_timeout = '2s'"))  # falhar em vez de esperar
+                lidos.append(lote_vigente(conn, LOTE_A))
+            lidos.append(probabilidades(leitor))
+
+    leitor = mensal.criar_engine_mensal()
+    event.listen(engine_mensal, "before_cursor_execute", ler_antes_da_segunda_escrita)
+    try:
+        publicar(engine_mensal, RISCO_B, LOTE_B)
+    finally:
+        leitor.dispose()
+    assert lidos == [True, [0.1, 1 / 3, 0.9]]
+    assert probabilidades(engine_mensal) == [0.2, 0.4, 0.6, 0.8]
+
+
+def test_nunca_ha_mais_de_um_lote_aplicado(engine_mensal: Engine) -> None:
+    for risco, lote in ((RISCO_A, LOTE_A), (RISCO_B, LOTE_B), (RISCO_B, LOTE_B)):
+        publicar(engine_mensal, risco, lote)
+        with engine_mensal.connect() as conn:
+            assert conn.scalar(text("SELECT count(*) FROM ultimo_lote_aplicado")) == 1
+    assert vigente(engine_mensal, LOTE_B)
+    # Nem por fora de `publicar_lote`.
+    with engine_mensal.connect() as conn, pytest.raises(DBAPIError, match="unico"):
+        conn.execute(
+            text("INSERT INTO ultimo_lote_aplicado VALUES (false, CAST('{}' AS jsonb), 0, '')")
+        )

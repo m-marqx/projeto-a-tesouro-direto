@@ -322,13 +322,13 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] `identidade` não muda com a ordem do manifesto, nem com `last_modified`. Muda com o sha256 de um arquivo, o corte, a impressão e o código de `mensal.py`, `congelado.py`, `download.py` ou `sql/3xx`
-- [ ] `lote_vigente` falso sem as tabelas, sem a linha do lote, com uma linha de `risco_atual` a menos e com uma probabilidade alterada na última casa
-- [ ] Falha entre as duas escritas: `risco_atual` e `ultimo_lote_aplicado` continuam iguais aos de antes
-- [ ] Uma leitura concorrente durante a publicação vê o lote anterior inteiro
-- [ ] `ultimo_lote_aplicado` nunca tem mais de uma linha
-- [ ] Gate check passes: `uv run pytest -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 8 novos pass
+- [x] `identidade` não muda com a ordem do manifesto, nem com `last_modified`. Muda com o sha256 de um arquivo, o corte, a impressão e o código de `mensal.py`, `congelado.py`, `download.py` ou `sql/3xx`
+- [x] `lote_vigente` falso sem as tabelas, sem a linha do lote, com uma linha de `risco_atual` a menos e com uma probabilidade alterada na última casa
+- [x] Falha entre as duas escritas: `risco_atual` e `ultimo_lote_aplicado` continuam iguais aos de antes
+- [x] Uma leitura concorrente durante a publicação vê o lote anterior inteiro
+- [x] `ultimo_lote_aplicado` nunca tem mais de uma linha
+- [x] Gate check passes: `uv run pytest -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 8 novos pass
 
 **Tests**: unit + integration
 **Gate**: full

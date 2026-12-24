@@ -1,6 +1,8 @@
 """Corte mensal, pontuação e identidade: funções puras (OPC-05 e OPC-06)."""
 
+from dataclasses import replace
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -11,7 +13,8 @@ from projeto_a import variaveis
 from projeto_a.amostra import bucket
 from projeto_a.congelado import Avaliado
 from projeto_a.cortes import CORTES, Corte
-from projeto_a.mensal import corte_mensal, pontuar
+from projeto_a.download import ItemManifest
+from projeto_a.mensal import corte_mensal, identidade, pontuar
 from projeto_a.modelos import Recencia
 from projeto_a.variaveis import CATEGORICAS, FEATURES, LeakageError
 
@@ -143,3 +146,61 @@ def test_variavel_proibida_para_antes_de_pontuar(monkeypatch: pytest.MonkeyPatch
     # Sem modelos: pontuar antes de checar daria outro erro.
     with pytest.raises(LeakageError, match="genero"):
         pontuar(pd.DataFrame(), Avaliado({}, {}, "", {}, None))
+
+
+# T9: identidade do lote
+
+CORTE = corte_mensal(date(2026, 12, 23), 12)
+CONTEXTO = {"amostra": {"pct": 10, "sal": "sal"}}
+ORIGEM = Avaliado({}, CONTEXTO, "a" * 64, {}, None)
+MANIFESTO = [
+    ItemManifest("operacoes", "id-2", "de 2026", "http://x/2.zip", 20, "2026-12-05", "2" * 64),
+    ItemManifest("cadastro", "id-1", "de 2025", "http://x/1.zip", 10, "2026-12-05", "1" * 64),
+]
+
+
+def test_identidade_ignora_a_ordem_e_a_data_do_manifesto() -> None:
+    esperada = identidade(MANIFESTO, CORTE, ORIGEM)
+    assert set(esperada) == {"dados", "corte", "amostra", "versao_mensal", "impressao"}
+    assert esperada["dados"] == [["cadastro", "id-1", "1" * 64], ["operacoes", "id-2", "2" * 64]]
+    assert esperada["corte"] == "2026-11-30"
+    assert esperada["amostra"] == {"pct": 10, "sal": "sal"}
+    assert esperada["impressao"] == "a" * 64
+    assert identidade(MANIFESTO[::-1], CORTE, ORIGEM) == esperada
+    outra_data = [replace(item, last_modified="2027-01-05") for item in MANIFESTO]
+    assert identidade(outra_data, CORTE, ORIGEM) == esperada
+
+
+def test_identidade_muda_com_os_dados_o_corte_a_amostra_e_o_modelo() -> None:
+    outro_corte = corte_mensal(date(2027, 1, 10), 12)
+    outra_amostra = ORIGEM._replace(contexto={"amostra": {"pct": 20, "sal": "sal"}})
+    identidades = [
+        identidade(MANIFESTO, CORTE, ORIGEM),
+        identidade([MANIFESTO[0], replace(MANIFESTO[1], sha256="3" * 64)], CORTE, ORIGEM),
+        identidade(MANIFESTO, outro_corte, ORIGEM),
+        identidade(MANIFESTO, CORTE, outra_amostra),
+        identidade(MANIFESTO, CORTE, ORIGEM._replace(impressao="b" * 64)),
+    ]
+    assert all(a != b for i, a in enumerate(identidades) for b in identidades[:i])
+
+
+@pytest.mark.parametrize(
+    ("arquivo", "muda"),
+    [
+        ("src/projeto_a/mensal.py", True),
+        ("src/projeto_a/congelado.py", True),
+        ("src/projeto_a/download.py", True),
+        ("sql/300_populacao_mensal.sql", True),
+        ("sql/310_risco_atual.sql", True),
+        ("src/projeto_a/sensibilidade.py", False),
+        ("src/projeto_a/__main__.py", False),
+        ("sql/200_proxima_compra.sql", False),
+    ],
+)
+def test_identidade_muda_com_o_codigo_mensal(copia: Path, arquivo: str, muda: bool) -> None:
+    antes = identidade(MANIFESTO, CORTE, ORIGEM)
+    with (copia / arquivo).open("ab") as saida:
+        saida.write(b"\n")
+    depois = identidade(MANIFESTO, CORTE, ORIGEM)
+    assert (depois["versao_mensal"] != antes["versao_mensal"]) == muda
+    assert depois | {"versao_mensal": ""} == antes | {"versao_mensal": ""}

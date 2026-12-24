@@ -894,5 +894,634 @@
       }
     ],
     "sha256_metricas": "d265af2b9a9c672800b917d52594e868bad4ca6b3c3e995559d2d1a20eb83173"
+  },
+  {
+    "data": "2026-12-24T02:11:05+00:00",
+    "commit": "c2130825c259e57bc9d61a9b9bea886534d904aa",
+    "modelo": "logistica",
+    "contexto": {
+      "dados": [
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "057eaf94-12e7-41e3-a480-869b5fb9d3ac",
+          "1cddc2541836f332e938bf957e4168d34e49060c1a4213e6eb47d90ab427f9b3"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "1257e9cd-b434-4bce-b181-95670b46b1a8",
+          "33baa430ceee9d4e382aeae351374e15d4480782602706afd2d40f3cad1ebae3"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "26e4fd5d-d46b-44f9-948c-3235be81a596",
+          "4064e4cb4295a15756adffc9fb68cb07f04e06f4df8577fbcffccc93efb8a2c1"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "4a329324-db8c-4785-a4ee-3ebbfe9f69fe",
+          "a71dcbeb7a78067d313d61e8c078888ba9a5dca948fa1adc3d930e05f881e874"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "5a3a3d17-8ecd-4d8d-9ad5-3d16be6010bd",
+          "dd858cf6f16e8942117d39e6f57d5477c10118f88cc217b4e5e86708a6c9d014"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "6962ca94-38a1-4066-a1a3-bed4a9272644",
+          "c3119448874b8859f99b94c53d3ad73a52e3e1e9ca70635dec04c6175aa1a95a"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "7ae294e2-fc61-4764-add8-6001662b30eb",
+          "334c91750ebd731d29d965f15e64f33d30a762a1ba341891e13c0979ab163d2e"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "85958d35-45a6-489e-b664-2a8287de0b24",
+          "8fc2ad4996f97e31be47809fc68dbff6db22628ec543e9fec2eabf8a66cb027d"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "96948ba0-60ff-4c2c-b72a-0efbc37fcb23",
+          "c76325a538bae1922fa9606f04f6a5f926bfee980b2b2fe54a01d9713102ca00"
+        ],
+        [
+          "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+          "ea4d0f68-88ea-4bec-9b96-ea991273b0fd",
+          "028af165a1324825329003de4d32e20ed9c78c5c4c769b09316d2543b44391a5"
+        ],
+        [
+          "78739a33-4d2f-4e35-88fd-65f1ccbe81c4",
+          "8ab38494-1971-4a23-b3ab-1f55f881ac47",
+          "2da55f2e558cfe444ea595c33bbe57c76f31dd159f1f7b2f2901cd853bc44e1a"
+        ],
+        [
+          "78739a33-4d2f-4e35-88fd-65f1ccbe81c4",
+          "d19f4f5f-f3b2-4381-9571-4d2a13c0ae87",
+          "d557d967d7039ebe881bef8a2c346d43c88ab0c85b2d5d73e0653243baf583e1"
+        ],
+        [
+          "78739a33-4d2f-4e35-88fd-65f1ccbe81c4",
+          "f6c4c83e-281e-4b79-961c-7f11d2ba88b2",
+          "88c57206c3529b16ff41fb9087cb30123b3414fb8916116a723dc4498135fedb"
+        ],
+        [
+          "78739a33-4d2f-4e35-88fd-65f1ccbe81c4",
+          "fe11ad2c-ee84-4bb6-8d93-398d9e15c914",
+          "f62e9d6575e63cc29f662acedf6623a2b77ab2e10ce5af2e06987357a3a5f57f"
+        ]
+      ],
+      "amostra": {
+        "pct": 10,
+        "sal": "projeto-a"
+      },
+      "inicio_cobertura": "2023-01-01",
+      "fim_cobertura": "2026-11-30",
+      "cortes": [
+        {
+          "data": "2023-12-31",
+          "papel": "treino",
+          "fim_alvo": "2024-06-30",
+          "inicio_3m": "2023-09-30",
+          "inicio_6m": "2023-06-30",
+          "inicio_12m": "2022-12-31",
+          "inicio_vencimentos": "2022-12-31",
+          "meses_historico_vencimentos": 12
+        },
+        {
+          "data": "2024-06-30",
+          "papel": "treino",
+          "fim_alvo": "2024-12-31",
+          "inicio_3m": "2024-03-31",
+          "inicio_6m": "2023-12-31",
+          "inicio_12m": "2023-06-30",
+          "inicio_vencimentos": "2023-06-30",
+          "meses_historico_vencimentos": 12
+        },
+        {
+          "data": "2024-12-31",
+          "papel": "treino",
+          "fim_alvo": "2025-06-30",
+          "inicio_3m": "2024-09-30",
+          "inicio_6m": "2024-06-30",
+          "inicio_12m": "2023-12-31",
+          "inicio_vencimentos": "2023-12-31",
+          "meses_historico_vencimentos": 12
+        },
+        {
+          "data": "2025-06-30",
+          "papel": "validacao",
+          "fim_alvo": "2025-12-31",
+          "inicio_3m": "2025-03-31",
+          "inicio_6m": "2024-12-31",
+          "inicio_12m": "2024-06-30",
+          "inicio_vencimentos": "2024-06-30",
+          "meses_historico_vencimentos": 12
+        },
+        {
+          "data": "2025-12-31",
+          "papel": "teste",
+          "fim_alvo": "2026-06-30",
+          "inicio_3m": "2025-09-30",
+          "inicio_6m": "2025-06-30",
+          "inicio_12m": "2024-12-31",
+          "inicio_vencimentos": "2024-12-31",
+          "meses_historico_vencimentos": 12
+        }
+      ],
+      "meses_historico_vencimentos": 12,
+      "codigo_compra": "C",
+      "features": [
+        "dias_desde_ultima_compra",
+        "n_dias_compra_3m",
+        "n_dias_compra_6m",
+        "n_dias_compra_12m",
+        "valor_compras_3m",
+        "valor_compras_6m",
+        "valor_compras_12m",
+        "n_tipos_titulo_12m",
+        "part_selic_12m",
+        "part_prefixado_12m",
+        "part_ipca_12m",
+        "part_ntnb1_12m",
+        "part_outros_12m",
+        "n_dias_saida_12m",
+        "valor_saidas_12m",
+        "prop_homebroker_12m",
+        "valor_a_vencer_6m",
+        "dias_desde_adesao",
+        "n_instituicoes",
+        "uf",
+        "profissao"
+      ],
+      "pipeline": {
+        "versao_carga": "d1b6d3374bc083d65a655f4a5260ec3f1e33bfa7e214b7c343947bc1e07bf0d4",
+        "versao_base": "8230fafa49de9ce4e8ff76f24e8e82b115e92eeaa14a33149644c651639ec1d2",
+        "versao_modelagem": "a5662ed73cc895b5cada3f05482fb5bedced0f001f165e6edf07520709df3bd0"
+      },
+      "modelos": {
+        "recencia": {
+          "estimador": {
+            "classe": "projeto_a.modelos.Recencia",
+            "parametros": {
+              "increasing": true,
+              "out_of_bounds": "clip"
+            }
+          },
+          "calibrador": null
+        },
+        "logistica": {
+          "estimador": {
+            "classe": "sklearn.pipeline.Pipeline",
+            "parametros": {
+              "memory": null,
+              "steps": [
+                [
+                  "raras",
+                  {
+                    "classe": "projeto_a.modelos.RareGrouper",
+                    "parametros": {
+                      "colunas": [
+                        "uf",
+                        "profissao"
+                      ],
+                      "max_categories": 250,
+                      "min_count": 100
+                    }
+                  }
+                ],
+                [
+                  "colunas",
+                  {
+                    "classe": "sklearn.compose._column_transformer.ColumnTransformer",
+                    "parametros": {
+                      "n_jobs": null,
+                      "remainder": "drop",
+                      "sparse_threshold": 0.3,
+                      "transformer_weights": null,
+                      "transformers": [
+                        [
+                          "contagens",
+                          {
+                            "classe": "sklearn.pipeline.Pipeline",
+                            "parametros": {
+                              "memory": null,
+                              "steps": [
+                                [
+                                  "functiontransformer",
+                                  {
+                                    "classe": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                    "parametros": {
+                                      "accept_sparse": false,
+                                      "check_inverse": true,
+                                      "feature_names_out": null,
+                                      "func": "numpy.log1p",
+                                      "inv_kw_args": null,
+                                      "inverse_func": null,
+                                      "kw_args": null,
+                                      "validate": false
+                                    }
+                                  }
+                                ],
+                                [
+                                  "simpleimputer",
+                                  {
+                                    "classe": "sklearn.impute._base.SimpleImputer",
+                                    "parametros": {
+                                      "add_indicator": true,
+                                      "copy": true,
+                                      "fill_value": null,
+                                      "keep_empty_features": false,
+                                      "missing_values": "nan",
+                                      "strategy": "median"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "standardscaler",
+                                  {
+                                    "classe": "sklearn.preprocessing._data.StandardScaler",
+                                    "parametros": {
+                                      "copy": true,
+                                      "with_mean": true,
+                                      "with_std": true
+                                    }
+                                  }
+                                ]
+                              ],
+                              "transform_input": [
+                                "X_val"
+                              ],
+                              "verbose": false
+                            }
+                          },
+                          [
+                            "dias_desde_ultima_compra",
+                            "n_dias_compra_3m",
+                            "n_dias_compra_6m",
+                            "n_dias_compra_12m",
+                            "n_tipos_titulo_12m",
+                            "n_dias_saida_12m",
+                            "dias_desde_adesao",
+                            "n_instituicoes"
+                          ]
+                        ],
+                        [
+                          "monetarias",
+                          {
+                            "classe": "sklearn.pipeline.Pipeline",
+                            "parametros": {
+                              "memory": null,
+                              "steps": [
+                                [
+                                  "functiontransformer",
+                                  {
+                                    "classe": "sklearn.preprocessing._function_transformer.FunctionTransformer",
+                                    "parametros": {
+                                      "accept_sparse": false,
+                                      "check_inverse": true,
+                                      "feature_names_out": null,
+                                      "func": "projeto_a.modelos.signed_log1p",
+                                      "inv_kw_args": null,
+                                      "inverse_func": null,
+                                      "kw_args": null,
+                                      "validate": false
+                                    }
+                                  }
+                                ],
+                                [
+                                  "simpleimputer",
+                                  {
+                                    "classe": "sklearn.impute._base.SimpleImputer",
+                                    "parametros": {
+                                      "add_indicator": true,
+                                      "copy": true,
+                                      "fill_value": null,
+                                      "keep_empty_features": false,
+                                      "missing_values": "nan",
+                                      "strategy": "median"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "standardscaler",
+                                  {
+                                    "classe": "sklearn.preprocessing._data.StandardScaler",
+                                    "parametros": {
+                                      "copy": true,
+                                      "with_mean": true,
+                                      "with_std": true
+                                    }
+                                  }
+                                ]
+                              ],
+                              "transform_input": [
+                                "X_val"
+                              ],
+                              "verbose": false
+                            }
+                          },
+                          [
+                            "valor_compras_3m",
+                            "valor_compras_6m",
+                            "valor_compras_12m",
+                            "valor_saidas_12m",
+                            "valor_a_vencer_6m"
+                          ]
+                        ],
+                        [
+                          "fracoes",
+                          {
+                            "classe": "sklearn.preprocessing._data.StandardScaler",
+                            "parametros": {
+                              "copy": true,
+                              "with_mean": true,
+                              "with_std": true
+                            }
+                          },
+                          [
+                            "part_selic_12m",
+                            "part_prefixado_12m",
+                            "part_ipca_12m",
+                            "part_ntnb1_12m",
+                            "part_outros_12m",
+                            "prop_homebroker_12m"
+                          ]
+                        ],
+                        [
+                          "uf",
+                          {
+                            "classe": "sklearn.preprocessing._encoders.OneHotEncoder",
+                            "parametros": {
+                              "categories": "auto",
+                              "drop": null,
+                              "dtype": "numpy.float64",
+                              "feature_name_combiner": "concat",
+                              "handle_unknown": "ignore",
+                              "max_categories": null,
+                              "min_frequency": null,
+                              "sparse_output": true
+                            }
+                          },
+                          [
+                            "uf"
+                          ]
+                        ],
+                        [
+                          "profissao",
+                          {
+                            "classe": "sklearn.preprocessing._target_encoder.TargetEncoder",
+                            "parametros": {
+                              "categories": "auto",
+                              "cv": {
+                                "classe": "sklearn.model_selection._split.StratifiedKFold",
+                                "parametros": {
+                                  "n_splits": 5,
+                                  "shuffle": true,
+                                  "random_state": 42
+                                }
+                              },
+                              "random_state": "deprecated",
+                              "shuffle": "deprecated",
+                              "smooth": "auto",
+                              "target_type": "auto"
+                            }
+                          },
+                          [
+                            "profissao"
+                          ]
+                        ]
+                      ],
+                      "verbose": false,
+                      "verbose_feature_names_out": true
+                    }
+                  }
+                ],
+                [
+                  "modelo",
+                  {
+                    "classe": "sklearn.linear_model._logistic.LogisticRegression",
+                    "parametros": {
+                      "C": "deprecated",
+                      "alpha": 1.0,
+                      "class_weight": null,
+                      "dual": "deprecated",
+                      "fit_intercept": true,
+                      "intercept_scaling": "deprecated",
+                      "l1_ratio": 0.0,
+                      "max_iter": 1000,
+                      "random_state": 42,
+                      "solver": "auto",
+                      "tol": 0.0001,
+                      "verbose": 0,
+                      "warm_start": false
+                    }
+                  }
+                ]
+              ],
+              "transform_input": [
+                "X_val"
+              ],
+              "verbose": false
+            }
+          },
+          "calibrador": null
+        },
+        "hgb_15_0.05": {
+          "estimador": {
+            "classe": "sklearn.pipeline.Pipeline",
+            "parametros": {
+              "memory": null,
+              "steps": [
+                [
+                  "raras",
+                  {
+                    "classe": "projeto_a.modelos.RareGrouper",
+                    "parametros": {
+                      "colunas": [
+                        "uf",
+                        "profissao"
+                      ],
+                      "max_categories": 250,
+                      "min_count": 100
+                    }
+                  }
+                ],
+                [
+                  "modelo",
+                  {
+                    "classe": "sklearn.ensemble._hist_gradient_boosting.gradient_boosting.HistGradientBoostingClassifier",
+                    "parametros": {
+                      "categorical_features": "from_dtype",
+                      "class_weight": null,
+                      "early_stopping": true,
+                      "interaction_cst": null,
+                      "l2_regularization": 0.0,
+                      "learning_rate": 0.05,
+                      "loss": "log_loss",
+                      "max_bins": 255,
+                      "max_depth": null,
+                      "max_features": 1.0,
+                      "max_iter": 300,
+                      "max_leaf_nodes": 15,
+                      "min_samples_leaf": 20,
+                      "monotonic_cst": null,
+                      "n_iter_no_change": 10,
+                      "random_state": 42,
+                      "scoring": "loss",
+                      "tol": 1e-07,
+                      "validation_fraction": 0.1,
+                      "verbose": 0,
+                      "warm_start": false
+                    }
+                  }
+                ]
+              ],
+              "transform_input": [
+                "X_val"
+              ],
+              "verbose": false
+            }
+          },
+          "calibrador": null
+        }
+      },
+      "escolhido": "logistica",
+      "concorrente": "logistica",
+      "avaliacao": {
+        "paired_bootstrap": {
+          "n_boot": 1000,
+          "seed": 42
+        },
+        "capture_at_k": {
+          "ks": [
+            0.05,
+            0.1,
+            0.2,
+            0.3
+          ]
+        },
+        "calibration_table": {
+          "n_bins": 10
+        },
+        "needs_recalibration": {
+          "tol": 0.05
+        },
+        "group_audit": {
+          "min_n": 100,
+          "min_pos": 20,
+          "tol": 0.05
+        }
+      }
+    },
+    "impressao": "3afba6c77d1689046265b2c740c92ee409e069d7a22dfac4ea82a282642e6e9d",
+    "validacao_referencia": [
+      {
+        "modelo": "recencia",
+        "cortes_de_treino": "2023-12-31;2024-06-30;2024-12-31",
+        "n": 230898,
+        "taxa_base": 0.647909,
+        "pr_auc": 0.833618,
+        "roc_auc": 0.776639,
+        "brier": 0.179386,
+        "captura_10": 0.134571
+      },
+      {
+        "modelo": "logistica",
+        "cortes_de_treino": "2023-12-31;2024-06-30;2024-12-31",
+        "n": 230898,
+        "taxa_base": 0.647909,
+        "pr_auc": 0.875146,
+        "roc_auc": 0.818704,
+        "brier": 0.157774,
+        "captura_10": 0.144792
+      },
+      {
+        "modelo": "hgb_15_0.05",
+        "cortes_de_treino": "2023-12-31;2024-06-30;2024-12-31",
+        "n": 230898,
+        "taxa_base": 0.647909,
+        "pr_auc": 0.87747,
+        "roc_auc": 0.824647,
+        "brier": 0.15475,
+        "captura_10": 0.145166
+      }
+    ],
+    "metricas_referencia": [
+      {
+        "modelo": "recencia",
+        "metrica": "pr_auc",
+        "valor": 0.764161,
+        "ic_inf": 0.761483,
+        "ic_sup": 0.766662,
+        "n_boot_validos": 1000
+      },
+      {
+        "modelo": "recencia",
+        "metrica": "roc_auc",
+        "valor": 0.725779,
+        "ic_inf": 0.723625,
+        "ic_sup": 0.727799,
+        "n_boot_validos": 1000
+      },
+      {
+        "modelo": "recencia",
+        "metrica": "brier",
+        "valor": 0.206465,
+        "ic_inf": 0.205696,
+        "ic_sup": 0.207315,
+        "n_boot_validos": 1000
+      },
+      {
+        "modelo": "logistica",
+        "metrica": "pr_auc",
+        "valor": 0.830881,
+        "ic_inf": 0.828762,
+        "ic_sup": 0.833086,
+        "n_boot_validos": 1000
+      },
+      {
+        "modelo": "logistica",
+        "metrica": "roc_auc",
+        "valor": 0.800639,
+        "ic_inf": 0.79887,
+        "ic_sup": 0.802409,
+        "n_boot_validos": 1000
+      },
+      {
+        "modelo": "logistica",
+        "metrica": "brier",
+        "valor": 0.176442,
+        "ic_inf": 0.175564,
+        "ic_sup": 0.177334,
+        "n_boot_validos": 1000
+      },
+      {
+        "modelo": "hgb_15_0.05",
+        "metrica": "pr_auc",
+        "valor": 0.834667,
+        "ic_inf": 0.832614,
+        "ic_sup": 0.836943,
+        "n_boot_validos": 1000
+      },
+      {
+        "modelo": "hgb_15_0.05",
+        "metrica": "roc_auc",
+        "valor": 0.805241,
+        "ic_inf": 0.803462,
+        "ic_sup": 0.807014,
+        "n_boot_validos": 1000
+      },
+      {
+        "modelo": "hgb_15_0.05",
+        "metrica": "brier",
+        "valor": 0.173484,
+        "ic_inf": 0.172635,
+        "ic_sup": 0.174341,
+        "n_boot_validos": 1000
+      }
+    ],
+    "sha256_metricas": "2ed3b91ade405475f501fcf7ddd2c755761ad3f85903a613ff1c90d33dde861a"
   }
 ]

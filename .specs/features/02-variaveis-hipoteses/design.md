@@ -62,7 +62,7 @@ graph TD
   - `Corte` (dataclass congelada): `data`, `papel` (`treino` \| `validacao` \| `teste`), `inicio_3m`, `inicio_6m`, `inicio_12m`, `inicio_vencimentos`, `meses_historico_vencimentos`, `fim_alvo`
   - `INICIO_OPERACOES = date(min(ANOS_OPERACOES), 1, 1)`; a carga valida os anos completos antes de registrar esse início
   - `montar_cortes(corte_teste: date, n_treino: int = 3, passo_meses: int = 6, meses_alvo: int = 6, inicio_cobertura: date = INICIO_OPERACOES) -> tuple[Corte, ...]`: escolhe o maior m em {12, …, 17} para o qual `fim_do_mes(c, -m) + 1 dia >= inicio_cobertura` em todos os cortes; usa esse m em todas as linhas. Sem m válido, levanta `CoberturaInsuficiente`
-  - `CORTE_TESTE = date(2026, 5, 31)`; `CORTES = montar_cortes(CORTE_TESTE)`; m = 17 no padrão e 16 com teste em 2026-04-30
+  - `CORTE_TESTE = date(2025, 12, 31)`; `CORTES = montar_cortes(CORTE_TESTE)`; m = 12 no padrão e 13 com teste em 2026-01-31
   - `gravar_cortes(conn) -> None` exige `versao_carga` válida e confere os inícios inclusivos de J_12 e J_m e `max(c.fim_alvo for c in CORTES) <= fim_cobertura`. O limite final vem da carga. A validação ocorre a cada mudança de calendário e precede a primeira escrita
 - **Dependencies**: `calendar`, `dataclasses`, `db`, `config.ANOS_OPERACOES`
 - **Reuses**: —
@@ -172,7 +172,7 @@ Coorte do Kaplan-Meier (resultado de sql/160, sem tabela): `codigo_investidor, g
 
 | Concern | Location (file:line) | Impact | Mitigation |
 | ------- | -------------------- | ------ | ---------- |
-| Censura à esquerda: a base começa em 2023-01-01 | `sql/122_vencimentos.sql`, `sql/123_relacionamento_perfil.sql` | Variáveis com escala diferente entre cortes | J_m comum e coberta: 17 meses no padrão, 16 no recuo; tempo de casa pela adesão; coorte do Kaplan-Meier só com adesão após o início da cobertura |
+| Censura à esquerda: a base começa em 2023-01-01 | `sql/122_vencimentos.sql`, `sql/123_relacionamento_perfil.sql` | Variáveis com escala diferente entre cortes | J_m comum e coberta: 12 meses no padrão; tempo de casa pela adesão; coorte do Kaplan-Meier só com adesão após o início da cobertura |
 | Posições anteriores a J_m não entram no valor a vencer | `sql/122_vencimentos.sql` | Subestima vencimentos de investidores antigos | Publicar m efetivo no README; a variável é comparável entre cortes da mesma execução |
 | UF e profissão são da data da extração | `sql/123_relacionamento_perfil.sql` | Mudança de UF depois do corte entra no modelo | Aceito pelo PRD como "perfil estável"; citado nas limitações |
 | Janelas com aritmética de mês do SQL erram fins de mês | Todos os `sql/1xx` | Janelas um dia mais curtas | Nenhuma conta de data no SQL: as datas vêm prontas da tabela `cortes` |

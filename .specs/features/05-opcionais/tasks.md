@@ -381,12 +381,12 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] O arquivo tem um só comando, com `CALL mensal.recalcular_variaveis()`, e não cita `risco_atual` nem `ultimo_lote_aplicado`
-- [ ] Depois de `atualizar`, a chamada do procedimento não muda `risco_atual` nem o lote, e a execução seguinte de `atualizar` não grava nada
-- [ ] Conferido à mão num contêiner descartável, separado do `projeto-a-db`, com o pg_cron instalado: o job aparece em `cron.job`, roda com um horário próximo e termina com sucesso em `cron.job_run_details`. Aplicar o arquivo duas vezes deixa um só job. Resultado anotado no Handoff e contêiner apagado
-- [ ] O README explica: o que `atualizar` faz, o agendamento no sistema (Agendador de Tarefas e cron), as três configurações do pg_cron, o fuso horário do agendamento, a ordem entre os dois e que só `atualizar` confirma o lote. Avisa também da lacuna de julho de 2026
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 3 novos pass
+- [x] O arquivo tem um só comando, com `CALL mensal.recalcular_variaveis()`, e não cita `risco_atual` nem `ultimo_lote_aplicado`
+- [x] Depois de `atualizar`, a chamada do procedimento não muda `risco_atual` nem o lote, e a execução seguinte de `atualizar` não grava nada
+- [x] Conferido à mão num contêiner descartável, separado do `projeto-a-db`, com o pg_cron instalado: o job aparece em `cron.job`, roda com um horário próximo e termina com sucesso em `cron.job_run_details`. Aplicar o arquivo duas vezes deixa um só job. Resultado anotado no Handoff e contêiner apagado
+- [x] O README explica: o que `atualizar` faz, o agendamento no sistema (Agendador de Tarefas e cron), as três configurações do pg_cron, o fuso horário do agendamento, a ordem entre os dois e que só `atualizar` confirma o lote. Avisa também da lacuna de julho de 2026
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 3 novos pass
 
 **Tests**: unit + integration
 **Gate**: build

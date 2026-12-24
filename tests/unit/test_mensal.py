@@ -13,6 +13,7 @@ from projeto_a import variaveis
 from projeto_a.amostra import bucket
 from projeto_a.congelado import Avaliado
 from projeto_a.cortes import CORTES, Corte
+from projeto_a.db import SQL_DIR
 from projeto_a.download import ItemManifest
 from projeto_a.mensal import corte_mensal, identidade, pontuar
 from projeto_a.modelos import Recencia
@@ -204,3 +205,17 @@ def test_identidade_muda_com_o_codigo_mensal(copia: Path, arquivo: str, muda: bo
     depois = identidade(MANIFESTO, CORTE, ORIGEM)
     assert (depois["versao_mensal"] != antes["versao_mensal"]) == muda
     assert depois | {"versao_mensal": ""} == antes | {"versao_mensal": ""}
+
+
+# T11: agenda
+
+
+def test_agenda_so_chama_o_recalculo() -> None:
+    conteudo = (SQL_DIR / "900_agenda.sql").read_text(encoding="utf-8")
+    linhas = [linha for linha in conteudo.splitlines() if not linha.startswith("--")]
+    assert linhas == [
+        "SELECT cron.schedule('projeto-a-recalculo-mensal', '0 9 10 * *',"
+        " 'CALL mensal.recalcular_variaveis()');"
+    ]
+    assert "risco_atual" not in conteudo
+    assert "ultimo_lote_aplicado" not in conteudo

@@ -1,4 +1,4 @@
-"""Relacionamento, perfil e auditoria no corte 2024-05-31 (VAR-04 e VAR-05)."""
+"""Relacionamento, perfil e auditoria no corte 2023-12-31 (VAR-04 e VAR-05)."""
 
 from collections.abc import Callable
 
@@ -22,7 +22,7 @@ def construir(conn: Connection, preparar_carga: Preparar) -> Construir:
 
     def _construir(cadastro: list[Linha]) -> tuple[Tabela, Tabela]:
         codigos = sorted({linha[0] for linha in cadastro} - {"extracao"})
-        preparar_carga([operacao(c, "31/05/2024") for c in codigos], cadastro)
+        preparar_carga([operacao(c, "31/12/2023") for c in codigos], cadastro)
         gravar_cortes(conn)
         criar_tabelas(conn)
         perfil = linhas_do_corte(conn, "relacionamento_perfil")
@@ -36,23 +36,23 @@ def construir(conn: Connection, preparar_carga: Preparar) -> Construir:
 def test_so_contam_as_instituicoes_abertas_ate_o_corte(construir: Construir) -> None:
     perfil, _ = construir(
         [
-            investidor("tres", "31/05/2024", uf="AC", profissao="A"),
-            investidor("tres", "31/05/2023", uf="SP", profissao="Z"),
-            investidor("tres", "01/06/2024", uf="AC", profissao="A"),
+            investidor("tres", "31/12/2023", uf="AC", profissao="A"),
+            investidor("tres", "31/12/2022", uf="SP", profissao="Z"),
+            investidor("tres", "01/01/2024", uf="AC", profissao="A"),
             # Data não informada (1900) vira NULL e não conta.
             investidor("tres", "01/01/1900", uf="AC", profissao="A"),
-            investidor("no_corte", "31/05/2024", uf="RJ", profissao="B"),
+            investidor("no_corte", "31/12/2023", uf="RJ", profissao="B"),
         ]
     )
     assert perfil == {
-        "tres": {"dias_desde_adesao": 366, "n_instituicoes": 2, "uf": "SP", "profissao": "Z"},
+        "tres": {"dias_desde_adesao": 365, "n_instituicoes": 2, "uf": "SP", "profissao": "Z"},
         "no_corte": {"dias_desde_adesao": 0, "n_instituicoes": 1, "uf": "RJ", "profissao": "B"},
     }
 
 
 def test_sem_adesao_ate_o_corte_o_perfil_e_nulo(construir: Construir) -> None:
     perfil, auditoria = construir(
-        [investidor("depois", "01/06/2024"), investidor("nao_informada", "01/01/1900")]
+        [investidor("depois", "01/01/2024"), investidor("nao_informada", "01/01/1900")]
     )
     vazio = {"dias_desde_adesao": None, "n_instituicoes": 0, "uf": None, "profissao": None}
     assert perfil == {"depois": vazio, "nao_informada": vazio}
@@ -114,7 +114,7 @@ def test_genero_e_idade_vem_da_menor_adesao(construir: Construir) -> None:
         [
             investidor("a", "10/02/2019", genero="M", idade="050"),
             investidor("a", "10/02/2020", genero="F", idade="030"),
-            investidor("extracao", "31/05/2024"),
+            investidor("extracao", "31/12/2023"),
         ]
     )
     assert (auditoria["a"]["genero"], auditoria["a"]["faixa_etaria"]) == ("M", "45–59")
@@ -129,7 +129,7 @@ def test_no_empate_de_adesao_o_campo_informado_vem_primeiro(construir: Construir
             *(investidor(f"genero{i}", genero=g) for i in numeros for g in ("F", "N")),
             *(investidor(f"idade{i}", idade=v) for i in numeros for v in ("050", "00*")),
             *(investidor(f"profissao{i}", profissao=v) for i in numeros for v in ("Z", "")),
-            investidor("extracao", "31/05/2024"),
+            investidor("extracao", "31/12/2023"),
         ]
     )
     assert [auditoria[f"genero{i}"]["genero"] for i in numeros] == ["F"] * 12
@@ -138,13 +138,13 @@ def test_no_empate_de_adesao_o_campo_informado_vem_primeiro(construir: Construir
 
 
 def test_faixa_etaria_e_a_idade_no_corte(construir: Construir) -> None:
-    # Extração em 2027-05-31: 3 anos completos depois do corte.
+    # Extração em 2026-12-31: 3 anos completos depois do corte.
     idades = {
         "id27": "030", "id24": "027", "id25": "028", "id34": "037", "id35": "038", "id44": "047",
         "id45": "048", "id59": "062", "id60": "063", "sem_idade": "00*",
     }  # fmt: skip
     cadastro = [investidor(codigo, idade=idade) for codigo, idade in idades.items()]
-    _, auditoria = construir([*cadastro, investidor("extracao", "31/05/2027")])
+    _, auditoria = construir([*cadastro, investidor("extracao", "31/12/2026")])
     assert {codigo: linha["faixa_etaria"] for codigo, linha in auditoria.items()} == {
         "id27": "25–34",
         "id24": "<25",
@@ -161,7 +161,7 @@ def test_faixa_etaria_e_a_idade_no_corte(construir: Construir) -> None:
 
 def test_so_anos_completos_descontam_da_idade(construir: Construir) -> None:
     # Um dia antes de completar o terceiro ano: 27 − 2 = 25.
-    _, auditoria = construir([investidor("a", idade="027"), investidor("extracao", "30/05/2027")])
+    _, auditoria = construir([investidor("a", idade="027"), investidor("extracao", "30/12/2026")])
     assert auditoria["a"]["faixa_etaria"] == "25–34"
 
 

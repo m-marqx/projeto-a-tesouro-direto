@@ -104,8 +104,8 @@ def test_treinar_grava_modelos_manifesto_e_relatorios(engine: Engine, pronto: Pa
     assert contexto["amostra"] == {"pct": 10, "sal": "projeto-a"}
     assert (contexto["inicio_cobertura"], contexto["fim_cobertura"]) == ("2023-01-01", "2026-11-30")
     assert [c["data"] for c in contexto["cortes"]] == [str(c.data) for c in cortes.CORTES]
-    assert contexto["cortes"][-1]["fim_alvo"] == "2026-11-30"
-    assert contexto["meses_historico_vencimentos"] == 17
+    assert contexto["cortes"][-1]["fim_alvo"] == "2026-06-30"
+    assert contexto["meses_historico_vencimentos"] == 12
     assert contexto["codigo_compra"] == "C"
     assert contexto["features"] == list(FEATURES)
     assert contexto["pipeline"] == {

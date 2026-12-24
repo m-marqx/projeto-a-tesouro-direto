@@ -43,11 +43,11 @@ hgb_31_0.1,2,True,99,,
 hgb_31_0.1,todos,False,199,0.5,0.6
 """,
     "estabilidade.csv": """corte,papel,modelo,taxa_base,pr_auc
-2025-05-31,treino,recencia,0.62,0.71
-2025-11-30,validacao,recencia,0.61,0.72
-2025-11-30,validacao,logistica,0.61,0.82
-2026-05-31,teste,recencia,,
-2026-05-31,teste,logistica,,
+2024-12-31,treino,recencia,0.62,0.71
+2025-06-30,validacao,recencia,0.61,0.72
+2025-06-30,validacao,logistica,0.61,0.82
+2025-12-31,teste,recencia,,
+2025-12-31,teste,logistica,,
 """,
     "km_sobrevivencia.csv": """grupo,suprimido,tempo_dias,sobrevivencia,ic_inferior,ic_superior
 selic,False,30,0.7,0.68,0.72
@@ -145,11 +145,11 @@ def test_cortes_mostra_historico_alvo_e_papel(reports: Path, desenhadas: list[Fi
     assert historico == [(date2num(c.inicio_12m), date2num(c.data)) for c in CORTES]
     assert alvo == [(date2num(c.data), date2num(c.fim_alvo)) for c in CORTES]
     assert [t.get_text() for t in ax.get_yticklabels()] == [
-        "31/05/2024\ntreino",
-        "30/11/2024\ntreino",
-        "31/05/2025\ntreino",
-        "30/11/2025\nvalidação",
-        "31/05/2026\nteste",
+        "31/12/2023\ntreino",
+        "30/06/2024\ntreino",
+        "31/12/2024\ntreino",
+        "30/06/2025\nvalidação",
+        "31/12/2025\nteste",
     ]
     assert [t.get_text() for t in desenhadas[0].legends[0].get_texts()] == [
         "Histórico (12 meses)",
@@ -202,8 +202,8 @@ def test_estabilidade_omite_o_teste_pendente(reports: Path, desenhadas: list[Fig
         "Acaso (taxa de abandono)": [0.62, 0.61],
     }
     assert [t.get_text() for t in ax.get_xticklabels()] == [
-        "31/05/2025\ntreino",
-        "30/11/2025\nvalidação",
+        "31/12/2024\ntreino",
+        "30/06/2025\nvalidação",
     ]
 
 

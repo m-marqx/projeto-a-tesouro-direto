@@ -315,12 +315,12 @@ def test_checagem_final_reprovada_deixa_os_dados_sem_metadados(
     assert main(["carregar"]) == 0
     relatorio = (config.REPORTS_DIR / "qualidade_carga.csv").read_bytes()
     operacoes = operacoes_padrao()
-    operacoes["2026"] = [operacao(CODIGOS[0], "31/10/2026")]
+    operacoes["2026"] = [operacao(CODIGOS[0], "31/05/2026")]
     gravar_lote(config.RAW_DIR, operacoes)
 
     assert main(["carregar"]) == 1
 
-    assert "QUA-02: as operações vão até 2026-10-31" in capsys.readouterr().err
+    assert "QUA-02: as operações vão até 2026-05-31" in capsys.readouterr().err
     assert metadados(engine) == {}
     assert len(fotografar(engine)["operacoes"]) == 240 + 2 * 120 + 1
     assert (config.REPORTS_DIR / "qualidade_carga.csv").read_bytes() == relatorio

@@ -32,20 +32,20 @@ def valores(conn: Connection, preparar_carga: Preparar) -> Valores:
 
 
 def test_vencimento_entra_so_na_janela_do_alvo(valores: Valores) -> None:
-    # Corte 2024-05-31, alvo até 2024-11-30.
+    # Corte 2023-12-31, alvo até 2024-06-30.
     vencimentos = {
-        "no_corte": "31/05/2024",
-        "dia_seguinte": "01/06/2024",
-        "fim_do_alvo": "30/11/2024",
-        "depois": "01/12/2024",
+        "no_corte": "31/12/2023",
+        "dia_seguinte": "01/01/2024",
+        "fim_do_alvo": "30/06/2024",
+        "depois": "01/07/2024",
     }
     operacoes = [
-        operacao(codigo, "10/01/2024", IPCA, vencimento, valor_operacao="100,25")
+        operacao(codigo, "10/08/2023", IPCA, vencimento, valor_operacao="100,25")
         for codigo, vencimento in vencimentos.items()
     ]
     # Compra depois do corte de título que vence na janela.
-    operacoes.append(operacao("depois", "01/06/2024", IPCA, "30/11/2024"))
-    assert valores(operacoes, date(2024, 5, 31)) == {
+    operacoes.append(operacao("depois", "01/01/2024", IPCA, "30/06/2024"))
+    assert valores(operacoes, date(2023, 12, 31)) == {
         "no_corte": 0,
         "dia_seguinte": Decimal("100.25"),
         "fim_do_alvo": Decimal("100.25"),
@@ -85,8 +85,8 @@ def test_historico_comeca_no_mesmo_m_em_todos_os_cortes(
 
 
 def test_saidas_abatem_so_o_mesmo_titulo_com_piso_zero(valores: Valores) -> None:
-    def op(tipo: str, valor: str, titulo: str = IPCA, vence: str = "15/08/2024") -> Linha:
-        return operacao("a", "10/01/2024", titulo, vence, tipo=tipo, valor_operacao=valor)
+    def op(tipo: str, valor: str, titulo: str = IPCA, vence: str = "15/03/2024") -> Linha:
+        return operacao("a", "10/08/2023", titulo, vence, tipo=tipo, valor_operacao=valor)
 
     operacoes = [
         # 100 − 30 − 20 = 50; o depósito não conta.
@@ -95,8 +95,8 @@ def test_saidas_abatem_so_o_mesmo_titulo_com_piso_zero(valores: Valores) -> None
         op("R", "20,00"),
         op("D", "500,00"),
         # Mesmo título com outro vencimento: 40 − 70 → 0, sem abater os 50.
-        op("C", "40,00", vence="15/09/2024"),
-        op("V", "70,00", vence="15/09/2024"),
+        op("C", "40,00", vence="15/04/2024"),
+        op("V", "70,00", vence="15/04/2024"),
         # Mesmo vencimento com outro título: 7.
         op("C", "7,00", titulo="Tesouro Prefixado"),
         # Mesmo vencimento e mesma família, outro título: 5 − 25 → 0, sem abater os 50.

@@ -87,7 +87,8 @@ def montar_cortes(
     )
 
 
-CORTE_TESTE = date(2026, 5, 31)
+# O alvo termina em junho de 2026: a fonte não tem nenhuma operação em julho de 2026 (AD-004).
+CORTE_TESTE = date(2025, 12, 31)
 CORTES = montar_cortes(CORTE_TESTE)
 
 

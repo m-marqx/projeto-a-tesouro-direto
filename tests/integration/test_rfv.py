@@ -1,6 +1,6 @@
-"""Recência, frequência e valor no corte 2024-05-31, com valores calculados à mão.
+"""Recência, frequência e valor no corte 2023-12-31, com valores calculados à mão.
 
-J_3 = (2024-02-29, corte], J_6 = (2023-11-30, corte], J_12 = (2023-05-31, corte].
+J_3 = (2023-09-30, corte], J_6 = (2023-06-30, corte], J_12 = (2022-12-31, corte].
 """
 
 from decimal import Decimal
@@ -24,23 +24,23 @@ def rfv(conn: Connection, preparar_carga: Preparar) -> dict[str, dict[str, objec
     preparar_carga(
         [
             # Nas fronteiras: cada compra em cima do início fica fora da janela.
-            compra("fronteiras", "31/05/2023", "1000,00"),
-            compra("fronteiras", "30/11/2023", "5,00"),
-            compra("fronteiras", "01/12/2023", "7,00"),
-            compra("fronteiras", "29/02/2024", "10,00"),
-            compra("fronteiras", "01/03/2024", "20,00"),
+            compra("fronteiras", "31/12/2022", "1000,00"),
+            compra("fronteiras", "30/06/2023", "5,00"),
+            compra("fronteiras", "01/07/2023", "7,00"),
+            compra("fronteiras", "30/09/2023", "10,00"),
+            compra("fronteiras", "01/10/2023", "20,00"),
             # Duas linhas no mesmo dia, uma delas do Selic com preço zero.
-            compra("fronteiras", "31/05/2024", "49,50"),
+            compra("fronteiras", "31/12/2023", "49,50"),
             operacao(
-                "fronteiras", "31/05/2024", "Tesouro Selic", valor_titulo="0,00",
+                "fronteiras", "31/12/2023", "Tesouro Selic", valor_titulo="0,00",
                 valor_operacao="100,50",
             ),
-            compra("fronteiras", "01/06/2024", "5000,00"),
-            operacao("fronteiras", "30/05/2024", tipo="V", valor_operacao="900,00"),
-            compra("antigo", "01/06/2023", "300,00"),
-            operacao("antigo", "20/05/2024", tipo="R", valor_operacao="300,00"),
-            compra("com_negativa", "15/05/2024", "100,00"),
-            compra("com_negativa", "16/05/2024", "-20,00"),
+            compra("fronteiras", "01/01/2024", "5000,00"),
+            operacao("fronteiras", "30/12/2023", tipo="V", valor_operacao="900,00"),
+            compra("antigo", "01/01/2023", "300,00"),
+            operacao("antigo", "20/12/2023", tipo="R", valor_operacao="300,00"),
+            compra("com_negativa", "15/12/2023", "100,00"),
+            compra("com_negativa", "16/12/2023", "-20,00"),
         ],
         [investidor(c) for c in ("fronteiras", "antigo", "com_negativa")],
     )  # fmt: skip
@@ -63,7 +63,7 @@ def test_fronteiras_das_janelas_e_linhas_do_mesmo_dia(rfv: dict[str, dict[str, o
 
 def test_sem_compra_em_3_e_6_meses_da_zero(rfv: dict[str, dict[str, object]]) -> None:
     assert rfv["antigo"] == {
-        "dias_desde_ultima_compra": 365,
+        "dias_desde_ultima_compra": 364,
         "n_dias_compra_3m": 0,
         "n_dias_compra_6m": 0,
         "n_dias_compra_12m": 1,

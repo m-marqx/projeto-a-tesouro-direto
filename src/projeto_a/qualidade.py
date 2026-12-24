@@ -3,7 +3,7 @@
 import csv
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from sqlalchemy import Connection
@@ -16,7 +16,8 @@ from projeto_a.privacidade import MIN_GRUPO, suprimir_grupo
 MIN_PARES = 100
 MIN_FRACAO_COMPRA = 0.90
 
-# Históricos (exclusive, inclusive] e fim do alvo de teste (AD-004).
+# Primeiro dia lido por um corte, históricos (exclusive, inclusive] e fim do alvo de teste (AD-004).
+INICIO_HISTORICO = min(c.inicio_vencimentos for c in CORTES) + timedelta(days=1)
 JANELAS_HISTORICO = [(c.inicio_12m, c.data) for c in CORTES]
 FIM_ALVO_TESTE = CORTES[-1].fim_alvo
 
@@ -62,13 +63,24 @@ def checar_codigo_compra(conn: Connection) -> LinhaRelatorio:
     return LinhaRelatorio("codigo_compra_mais_caro", CODIGO_COMPRA, fracao, f"{pares} pares")
 
 
-def checar_cobertura_temporal(conn: Connection, fim_alvo_teste: date) -> date:
-    """QUA-02: devolve a última data das operações, que precisa cobrir o alvo de teste."""
-    fim = executar_sql(conn, "032_cobertura_temporal.sql").scalar_one()
+def checar_cobertura_temporal(conn: Connection, inicio: date, fim_alvo_teste: date) -> date:
+    """QUA-02: devolve a última data das operações, que precisa cobrir o alvo de teste.
+
+    Um mês sem operações entre `inicio`, um dia 1º, e o fim do alvo também para a carga: quem só
+    comprou nele contaria como abandono.
+    """
+    fim, vazios = executar_sql(
+        conn, "032_cobertura_temporal.sql", {"inicio": inicio, "fim": fim_alvo_teste}
+    ).one()
     if fim is None or fim < fim_alvo_teste:
         raise ChecagemFalhou(
             f"QUA-02: as operações vão até {fim or 'nenhuma data'}, antes do fim do alvo de teste "
             f"({fim_alvo_teste}). Recuar os cortes (AD-004)."
+        )
+    if vazios:
+        raise ChecagemFalhou(
+            f"QUA-02: nenhuma operação em {', '.join(f'{mes:%Y-%m}' for mes in vazios)}, dentro "
+            "das janelas dos cortes. Conferir a fonte ou mudar os cortes (AD-004)."
         )
     return fim
 
@@ -107,7 +119,7 @@ def fracao_selic_preco_zero(conn: Connection) -> LinhaRelatorio:
 def conferir_carga(conn: Connection, pct: int) -> tuple[list[LinhaRelatorio], date]:
     """Checagens do fim da carga. Devolve as linhas do relatório e o fim da cobertura."""
     codigo_compra = checar_codigo_compra(conn)
-    fim_cobertura = checar_cobertura_temporal(conn, FIM_ALVO_TESTE)
+    fim_cobertura = checar_cobertura_temporal(conn, INICIO_HISTORICO, FIM_ALVO_TESTE)
     linhas = [
         LinhaRelatorio("amostra", "pct", pct),
         LinhaRelatorio("amostra", "sal", SAL_AMOSTRA),

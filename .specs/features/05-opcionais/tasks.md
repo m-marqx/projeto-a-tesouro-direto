@@ -267,14 +267,14 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] Lote de 2023 a 2027: aceito com os cinco anos. Sem o arquivo de 2027: recusado. `carga.ANOS_OPERACOES` volta ao valor original nos dois casos
-- [ ] Um ZIP renomeado troca a origem sem deixar linhas da anterior nem duplicar operações
-- [ ] Última operação a 4 dias do corte: aceita. A 5 dias: `CoberturaInsuficiente` com as duas datas. Corte de 2027-01-31, um domingo, com última operação em 2027-01-29: aceito
-- [ ] Um mês sem operações dentro do histórico: recusado, citando o mês. Julho de 2026: aviso no log e continua. Corte de 2027-07-31: julho de 2026 já está fora, sem aviso
-- [ ] Um ano sem nenhuma operação válida da amostra: erro
-- [ ] O schema histórico fica igual, por contagem e por hash do conteúdo
-- [ ] Gate check passes: `uv run pytest -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 8 novos pass
+- [x] Lote de 2023 a 2027: aceito com os cinco anos. Sem o arquivo de 2027: recusado. `carga.ANOS_OPERACOES` volta ao valor original nos dois casos
+- [x] Um ZIP renomeado troca a origem sem deixar linhas da anterior nem duplicar operações
+- [x] Última operação a 4 dias do corte: aceita. A 5 dias: `CoberturaInsuficiente` com as duas datas. Corte de 2027-01-31, um domingo, com última operação em 2027-01-29: aceito
+- [x] Um mês sem operações dentro do histórico: recusado, citando o mês. Julho de 2026: aviso no log e continua. Corte de 2027-07-31: julho de 2026 já está fora, sem aviso
+- [x] Um ano sem nenhuma operação válida da amostra: erro
+- [x] O schema histórico fica igual, por contagem e por hash do conteúdo
+- [x] Gate check passes: `uv run pytest -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 8 novos pass
 
 **Tests**: integration
 **Gate**: full

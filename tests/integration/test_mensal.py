@@ -4,7 +4,7 @@ O schema do experimento tem o cenário volumoso, carregado uma vez para o módul
 em cada teste.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -13,22 +13,34 @@ from psycopg.errors import RaiseException
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
-from projeto_a import mensal
+from projeto_a import carga, mensal
 from projeto_a.carga import carregar_investidores, carregar_operacoes, limpar_cadastro
-from projeto_a.config import DATASET_CADASTRO
-from projeto_a.cortes import CORTE_TESTE, Corte
-from projeto_a.db import CABECALHO_INVESTIDORES, CABECALHO_OPERACOES, executar_sql
-from projeto_a.download import ler_manifest, nome_arquivo
-from projeto_a.mensal import corte_mensal, criar_procedimento, gravar_corte
+from projeto_a.config import DATASET_OPERACOES
+from projeto_a.cortes import CORTE_TESTE, CoberturaInsuficiente, Corte, fim_do_mes
+from projeto_a.db import CABECALHO_INVESTIDORES, CABECALHO_OPERACOES, CargaError, executar_sql
+from projeto_a.download import ler_manifest
+from projeto_a.mensal import (
+    carregar_lote,
+    conferir_cobertura,
+    corte_mensal,
+    criar_procedimento,
+    gravar_corte,
+    validar_lote_mensal,
+)
 from projeto_a.variaveis import FEATURES, ler_base
 from tests.fixtures.sintetico import (
     Linha,
+    Lote,
+    ate_janeiro_de_2027,
+    cadastro_padrao,
     cenario_vazamento,
     csv_bytes,
     empresa,
+    gravar_lote,
     gravar_zip,
     investidor,
     operacao,
+    operacoes_padrao,
 )
 from tests.integration.conftest import resumo_do_schema
 
@@ -41,16 +53,6 @@ CHAMADA = text("CALL recalcular_variaveis()")
 @pytest.fixture(autouse=True)
 def banco_limpo() -> None:
     """Substitui a limpeza por teste: o cenário volumoso vale para o módulo."""
-
-
-def carregar_arquivos(engine: Engine, raw_dir: Path) -> None:
-    with engine.begin() as conn:
-        executar_sql(conn, "001_schema.sql")
-    for item in ler_manifest(raw_dir / "manifest.json"):
-        carregar = carregar_investidores if item.dataset == DATASET_CADASTRO else carregar_operacoes
-        carregar(engine, raw_dir / nome_arquivo(item.url), 10)
-    with engine.begin() as conn:
-        limpar_cadastro(conn)
 
 
 def carregar_linhas(
@@ -101,7 +103,7 @@ def test_paridade_com_a_base_do_experimento_e_historico_intacto(
 ) -> None:
     publicas, historico = relacoes_publicas(engine), resumo_do_schema(engine)
     assert historico["base_modelo"][0] > 1000
-    carregar_arquivos(engine_mensal, pronto / "raw")
+    carregar_lote(engine_mensal, pronto / "raw", ler_manifest(pronto / "raw/manifest.json"), 10)
     base = recalcular(engine_mensal, corte_mensal(NO_CORTE_DE_TESTE, 12))
 
     with engine.connect() as conn:
@@ -205,3 +207,145 @@ def test_schema_dos_testes_nao_e_o_real(engine_mensal: Engine) -> None:
     assert mensal.SCHEMA.startswith("teste_mensal_")
     with engine_mensal.connect() as conn:
         assert conn.scalar(text("SHOW search_path")) == mensal.SCHEMA
+
+
+# T7: carga e cobertura
+
+ANOS_2027 = (2023, 2024, 2025, 2026, 2027)
+CORTE_DE_JANEIRO = corte_mensal(date(2027, 2, 10), 12)
+
+
+def lote_2027() -> tuple[Lote, Lote]:
+    return ate_janeiro_de_2027(operacoes_padrao(), cadastro_padrao())
+
+
+def carregar_mensal(engine: Engine, raw_dir: Path, anos: tuple[int, ...] = ANOS_2027) -> None:
+    carregar_lote(engine, raw_dir, validar_lote_mensal(raw_dir, anos), 10)
+
+
+def test_lote_com_2027_so_passa_com_o_arquivo_e_os_anos_voltam(tmp_path: Path) -> None:
+    operacoes, cadastro = lote_2027()
+    itens = gravar_lote(tmp_path / "completo", operacoes, cadastro)
+    manifesto = validar_lote_mensal(tmp_path / "completo", ANOS_2027)
+    assert sorted(manifesto, key=str) == sorted(itens, key=str)
+    assert {i.nome[-4:] for i in manifesto if i.dataset == DATASET_OPERACOES} == {
+        "2023", "2024", "2025", "2026", "2027",
+    }  # fmt: skip
+    assert carga.ANOS_OPERACOES == (2023, 2024, 2025, 2026)
+
+    del operacoes["2027"]
+    gravar_lote(tmp_path / "sem_2027", operacoes, cadastro)
+    with pytest.raises(CargaError, match="faltam: de 2027"):
+        validar_lote_mensal(tmp_path / "sem_2027", ANOS_2027)
+    assert carga.ANOS_OPERACOES == (2023, 2024, 2025, 2026)
+
+
+def test_virada_do_ano_com_corte_num_domingo(
+    engine: Engine,
+    pronto: Path,
+    engine_mensal: Engine,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """31/01/2027 é domingo, e a última operação é de sexta, 29/01."""
+    historico = resumo_do_schema(engine)
+    assert historico["operacoes"][0] > 1000
+    gravar_lote(tmp_path, *lote_2027())
+    carregar_mensal(engine_mensal, tmp_path)
+    with engine_mensal.connect() as conn:
+        conferir_cobertura(conn, CORTE_DE_JANEIRO)
+        assert conn.scalar(text("SELECT max(data_operacao) FROM operacoes")) == date(2027, 1, 29)
+    assert [r for r in caplog.records if r.levelname == "WARNING"] == []
+    assert recalcular(engine_mensal, CORTE_DE_JANEIRO)["codigo_investidor"].nunique() == 120
+    assert resumo_do_schema(engine) == historico
+
+
+def test_zip_renomeado_troca_a_origem_sem_sobras(engine_mensal: Engine, tmp_path: Path) -> None:
+    antigo, novo = "operacoestesourodireto2025.zip", "operacoes2025v2.zip"
+    lote = lote_2027()
+    gravar_lote(tmp_path / "a", *lote)
+    carregar_mensal(engine_mensal, tmp_path / "a")
+    consulta = text(
+        "SELECT arquivo_origem, count(*) FROM operacoes GROUP BY 1 ORDER BY arquivo_origem"
+    )
+    with engine_mensal.connect() as conn:
+        antes = dict(conn.execute(consulta).all())
+    assert antes[antigo] == 120
+
+    gravar_lote(tmp_path / "b", *lote, renomear={antigo: novo})
+    carregar_mensal(engine_mensal, tmp_path / "b")
+    with engine_mensal.connect() as conn:
+        depois = dict(conn.execute(consulta).all())
+    assert depois == {novo if nome == antigo else nome: n for nome, n in antes.items()}
+
+
+def test_ano_sem_operacao_valida_e_erro(engine_mensal: Engine, tmp_path: Path) -> None:
+    operacoes, cadastro = lote_2027()
+    operacoes["2027"] = [operacao(data="31/02/2027"), operacao("6")]
+    gravar_lote(tmp_path, operacoes, cadastro)
+    with pytest.raises(CargaError, match="2027.zip: nenhuma operação válida"):
+        carregar_mensal(engine_mensal, tmp_path)
+
+
+def operar(engine: Engine, pasta: Path, *dias: date) -> None:
+    carregar_linhas(engine, pasta, [operacao("a", f"{dia:%d/%m/%Y}") for dia in dias], [])
+
+
+def fins_de_mes(corte: Corte, *sem: date) -> list[date]:
+    """O último dia de cada um dos 12 meses até o corte, menos os meses de `sem`."""
+    dias = [fim_do_mes(corte.data, -i) for i in range(12)]
+    return [dia for dia in dias if dia.replace(day=1) not in sem]
+
+
+@pytest.mark.parametrize(("dias", "aceita"), [(0, True), (4, True), (5, False)])
+def test_ultima_operacao_ate_4_dias_antes_do_corte(
+    engine_mensal: Engine, tmp_path: Path, dias: int, aceita: bool
+) -> None:
+    ultima = CORTE_DE_JANEIRO.data - timedelta(days=dias)
+    operar(engine_mensal, tmp_path, *fins_de_mes(CORTE_DE_JANEIRO)[1:], ultima)
+    with engine_mensal.connect() as conn:
+        if aceita:
+            conferir_cobertura(conn, CORTE_DE_JANEIRO)
+            return
+        with pytest.raises(CoberturaInsuficiente) as erro:
+            conferir_cobertura(conn, CORTE_DE_JANEIRO)
+    assert "2027-01-26" in str(erro.value)
+    assert "2027-01-31" in str(erro.value)
+
+
+def test_sem_nenhuma_operacao_e_cobertura_insuficiente(engine_mensal: Engine) -> None:
+    with engine_mensal.begin() as conn:
+        executar_sql(conn, "001_schema.sql")
+        with pytest.raises(CoberturaInsuficiente, match="nenhuma data"):
+            conferir_cobertura(conn, CORTE_DE_JANEIRO)
+
+
+@pytest.mark.parametrize("mes", [date(2026, 2, 1), date(2026, 9, 1)], ids=["primeiro", "meio"])
+def test_mes_vazio_no_historico_e_recusado(
+    engine_mensal: Engine, tmp_path: Path, mes: date
+) -> None:
+    operar(engine_mensal, tmp_path, *fins_de_mes(CORTE_DE_JANEIRO, mes))
+    with engine_mensal.connect() as conn, pytest.raises(CoberturaInsuficiente) as erro:
+        conferir_cobertura(conn, CORTE_DE_JANEIRO)
+    assert f"Nenhuma operação em {mes:%Y-%m}," in str(erro.value)
+
+
+@pytest.mark.parametrize(
+    ("hoje", "avisos"),
+    [(date(2027, 7, 10), 1), (date(2027, 8, 10), 0)],
+    ids=["corte_2027-06-30", "corte_2027-07-31"],
+)
+def test_julho_de_2026_so_avisa_enquanto_esta_no_historico(
+    engine_mensal: Engine,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    hoje: date,
+    avisos: int,
+) -> None:
+    corte = corte_mensal(hoje, 12)
+    operar(engine_mensal, tmp_path, *fins_de_mes(corte, date(2026, 7, 1)))
+    with engine_mensal.connect() as conn:
+        conferir_cobertura(conn, corte)
+    mensagens = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert len(mensagens) == avisos
+    assert all("2026-07" in m for m in mensagens)

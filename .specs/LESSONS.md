@@ -14,6 +14,30 @@ Corroborated across multiple features. Safe to apply as guidance.
 - evidence: validation.md rodada 1, M29 a M31 (config) (+1 more)
 - last seen: 2026-12-23T18:05:44Z
 
+### L-009 — Toda consulta que repete uma janela ou um filtro precisa do próprio teste de fronteira.
+- signal: `surviving_mutant` · recurrence: 2 feature(s) · scope: `sql` · harmful: 0
+- features: 02-variaveis-hipoteses, 05-opcionais
+- evidence: validation.md rodada 1, 111b a 111h (sql/111) (sql) (+1 more)
+- last seen: 2026-12-24T06:16:18Z
+
+### L-011 — Teste cada parâmetro lido dos metadados com um valor diferente do padrão.
+- signal: `surviving_mutant` · recurrence: 2 feature(s) · scope: `testes` · harmful: 0
+- features: 02-variaveis-hipoteses, 05-opcionais
+- evidence: validation.md rodada 1, H10 (hipoteses.py:125) (testes) (+1 more)
+- last seen: 2026-12-24T06:16:18Z
+
+### L-019 — Num teste de vazamento em log, permita só os números esperados em vez de procurar uma lista de proibidos.
+- signal: `surviving_mutant` · recurrence: 2 feature(s) · scope: `logs` · harmful: 0
+- features: 03-modelos-avaliacao, 05-opcionais
+- evidence: validation.md rodada 1, dr06 e dr07 (avaliacao_teste) (logs) (+1 more)
+- last seen: 2026-12-24T06:16:19Z
+
+### L-022 — Prenda cada número publicado à frase que o descreve, não só à presença dele no arquivo de origem.
+- signal: `surviving_mutant` · recurrence: 2 feature(s) · scope: `docs` · harmful: 0
+- features: 04-readme-publicacao, 05-opcionais
+- evidence: validation.md, G2 (docs) (+2 more)
+- last seen: 2026-12-24T06:16:18Z
+
 ## Candidates (under observation — do NOT load as guidance yet)
 
 Seen once or not yet corroborated. Tracked, not trusted.
@@ -60,22 +84,10 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md rodada 1, 122f e 122g (sql/122:16) (sql)
 - last seen: 2026-12-23T18:05:45Z
 
-### L-009 — Toda consulta que repete uma janela ou um filtro precisa do próprio teste de fronteira.
-- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `sql` · harmful: 0
-- features: 02-variaveis-hipoteses
-- evidence: validation.md rodada 1, 111b a 111h (sql/111) (sql)
-- last seen: 2026-12-23T18:05:45Z
-
 ### L-010 — Passe abs=0 ao pytest.approx quando o valor esperado puder ser menor que 1e-12.
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
 - features: 02-variaveis-hipoteses
 - evidence: validation.md rodada 1, H11 (test_hipoteses.py:326) (testes)
-- last seen: 2026-12-23T18:05:45Z
-
-### L-011 — Teste cada parâmetro lido dos metadados com um valor diferente do padrão.
-- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
-- features: 02-variaveis-hipoteses
-- evidence: validation.md rodada 1, H10 (hipoteses.py:125) (testes)
 - last seen: 2026-12-23T18:05:45Z
 
 ### L-012 — Defina na spec de que linha vem cada atributo do cadastro e como desempatar, inclusive com valor vazio.
@@ -120,12 +132,6 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md rodada 1, dr40 (avaliacao_teste) (avaliacao)
 - last seen: 2026-12-23T22:35:23Z
 
-### L-019 — Num teste de vazamento em log, permita só os números esperados em vez de procurar uma lista de proibidos.
-- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `logs` · harmful: 0
-- features: 03-modelos-avaliacao
-- evidence: validation.md rodada 1, dr06 e dr07 (avaliacao_teste) (logs)
-- last seen: 2026-12-23T22:35:23Z
-
 ### L-020 — Ao suprimir um grupo, refaça o ataque por subtração para cada média publicada, não só para as contagens.
 - signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `privacidade` · harmful: 0
 - features: 03-modelos-avaliacao
@@ -138,12 +144,6 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md, G1 (testes)
 - last seen: 2026-12-24T01:59:35Z
 
-### L-022 — Prenda cada número publicado à frase que o descreve, não só à presença dele no arquivo de origem.
-- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `docs` · harmful: 0
-- features: 04-readme-publicacao
-- evidence: validation.md, G2 (docs) (+1 more)
-- last seen: 2026-12-24T03:44:37Z
-
 ### L-023 — Um teste parametrizado por uma expressão regular precisa falhar, e não ser pulado, quando ela não acha nada.
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
 - features: 04-readme-publicacao
@@ -155,6 +155,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: 04-readme-publicacao
 - evidence: validation.md, L4 (segunda avaliação) (testes)
 - last seen: 2026-12-24T03:44:38Z
+
+### L-025 — Teste cada checagem chamada por um comando com um caso em que só ela falha.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
+- features: 05-opcionais
+- evidence: validation.md, L4: A4 e A5 (mensal.py:301, :292) (testes)
+- last seen: 2026-12-24T06:16:19Z
+
+### L-026 — Teste cada restrição de uma tabela com uma linha que só ela recusa.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `sql` · harmful: 0
+- features: 05-opcionais
+- evidence: validation.md, L5: E1 a E3 (sql/310:4-7) (sql)
+- last seen: 2026-12-24T06:16:19Z
 
 ## Quarantined (failed when applied — ignore)
 

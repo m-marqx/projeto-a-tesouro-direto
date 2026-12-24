@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 25,
+  "next_id": 27,
   "lessons": [
     {
       "id": "L-001",
@@ -157,17 +157,19 @@
       "text": "Toda consulta que repete uma janela ou um filtro precisa do próprio teste de fronteira.",
       "signal": "surviving_mutant",
       "scope": "sql",
-      "status": "candidate",
+      "status": "confirmed",
       "features": [
-        "02-variaveis-hipoteses"
+        "02-variaveis-hipoteses",
+        "05-opcionais"
       ],
-      "recurrence": 1,
+      "recurrence": 2,
       "harmful": 0,
       "evidence": [
-        "validation.md rodada 1, 111b a 111h (sql/111) (sql)"
+        "validation.md rodada 1, 111b a 111h (sql/111) (sql)",
+        "validation.md, L2 e L5: Q1 a Q3, D1 e D4 (sql/200:9-10, sql/300:8-9) (sql)"
       ],
       "created": "2026-12-23T18:05:45Z",
-      "last_seen": "2026-12-23T18:05:45Z"
+      "last_seen": "2026-12-24T06:16:18Z"
     },
     {
       "id": "L-010",
@@ -193,17 +195,19 @@
       "text": "Teste cada parâmetro lido dos metadados com um valor diferente do padrão.",
       "signal": "surviving_mutant",
       "scope": "testes",
-      "status": "candidate",
+      "status": "confirmed",
       "features": [
-        "02-variaveis-hipoteses"
+        "02-variaveis-hipoteses",
+        "05-opcionais"
       ],
-      "recurrence": 1,
+      "recurrence": 2,
       "harmful": 0,
       "evidence": [
-        "validation.md rodada 1, H10 (hipoteses.py:125) (testes)"
+        "validation.md rodada 1, H10 (hipoteses.py:125) (testes)",
+        "validation.md, L3: M3, A8 e A9 (mensal.py:108, :261, :291) (testes)"
       ],
       "created": "2026-12-23T18:05:45Z",
-      "last_seen": "2026-12-23T18:05:45Z"
+      "last_seen": "2026-12-24T06:16:18Z"
     },
     {
       "id": "L-012",
@@ -337,17 +341,19 @@
       "text": "Num teste de vazamento em log, permita só os números esperados em vez de procurar uma lista de proibidos.",
       "signal": "surviving_mutant",
       "scope": "logs",
-      "status": "candidate",
+      "status": "confirmed",
       "features": [
-        "03-modelos-avaliacao"
+        "03-modelos-avaliacao",
+        "05-opcionais"
       ],
-      "recurrence": 1,
+      "recurrence": 2,
       "harmful": 0,
       "evidence": [
-        "validation.md rodada 1, dr06 e dr07 (avaliacao_teste) (logs)"
+        "validation.md rodada 1, dr06 e dr07 (avaliacao_teste) (logs)",
+        "validation.md, L4: A13 (test_atualizar.py:187) (logs)"
       ],
       "created": "2026-12-23T22:35:23Z",
-      "last_seen": "2026-12-23T22:35:23Z"
+      "last_seen": "2026-12-24T06:16:19Z"
     },
     {
       "id": "L-020",
@@ -391,18 +397,20 @@
       "text": "Prenda cada número publicado à frase que o descreve, não só à presença dele no arquivo de origem.",
       "signal": "surviving_mutant",
       "scope": "docs",
-      "status": "candidate",
+      "status": "confirmed",
       "features": [
-        "04-readme-publicacao"
+        "04-readme-publicacao",
+        "05-opcionais"
       ],
-      "recurrence": 1,
+      "recurrence": 2,
       "harmful": 0,
       "evidence": [
         "validation.md, G2 (docs)",
-        "validation.md, L2 (segunda avaliação) (docs)"
+        "validation.md, L2 (segunda avaliação) (docs)",
+        "validation.md, L6: X1 a X3 e X5 a X8 (README.md) (docs)"
       ],
       "created": "2026-12-24T01:59:35Z",
-      "last_seen": "2026-12-24T03:44:37Z"
+      "last_seen": "2026-12-24T06:16:18Z"
     },
     {
       "id": "L-023",
@@ -439,6 +447,42 @@
       ],
       "created": "2026-12-24T03:44:38Z",
       "last_seen": "2026-12-24T03:44:38Z"
+    },
+    {
+      "id": "L-025",
+      "key": "surviving_mutant::teste cada checagem chamada por um comando com um caso em que s ela falha",
+      "text": "Teste cada checagem chamada por um comando com um caso em que só ela falha.",
+      "signal": "surviving_mutant",
+      "scope": "testes",
+      "status": "candidate",
+      "features": [
+        "05-opcionais"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, L4: A4 e A5 (mensal.py:301, :292) (testes)"
+      ],
+      "created": "2026-12-24T06:16:19Z",
+      "last_seen": "2026-12-24T06:16:19Z"
+    },
+    {
+      "id": "L-026",
+      "key": "surviving_mutant::teste cada restri o de uma tabela com uma linha que s ela recusa",
+      "text": "Teste cada restrição de uma tabela com uma linha que só ela recusa.",
+      "signal": "surviving_mutant",
+      "scope": "sql",
+      "status": "candidate",
+      "features": [
+        "05-opcionais"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, L5: E1 a E3 (sql/310:4-7) (sql)"
+      ],
+      "created": "2026-12-24T06:16:19Z",
+      "last_seen": "2026-12-24T06:16:19Z"
     }
   ]
 }

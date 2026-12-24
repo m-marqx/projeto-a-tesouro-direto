@@ -255,10 +255,7 @@ def test_repetir_o_mesmo_lote_da_os_mesmos_arquivos(ambiente: Ambiente) -> None:
     resultado = ambiente.rodar()
     assert resultado.returncode == 0, resultado.stderr
     depois = ambiente.foto()
-    # O joblib não promete bytes iguais; o manifesto dos modelos identifica o conteúdo.
-    for nome in (TEMPOS, "models/modelos.joblib"):
-        antes.pop(nome)
-        depois.pop(nome)
+    assert depois.pop(TEMPOS) != antes.pop(TEMPOS)
     assert depois == antes
 
 

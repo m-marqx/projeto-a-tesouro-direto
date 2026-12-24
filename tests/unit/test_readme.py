@@ -628,11 +628,16 @@ def test_api_no_readme_traz_o_comando_o_exemplo_e_o_aviso() -> None:
         "precisa de um `atualizar` concluído: antes disso, responde 503",
         "aqui com valores inventados",
         "| 200 | O código tem risco calculado |",
-        "| 404 | O código não está na tabela.",
-        "| 422 | O código não tem só algarismos ou passa de 12.",
+        "`decil` vai de 1 a 10, e 10 é o maior risco.",
+        "Nenhum campo do cadastro é devolvido.",
+        "| 404 | O código não está na tabela. A mensagem é sempre a mesma e não diz se ele existe "
+        "na base completa |",
+        "| 422 | O código não tem só algarismos ou passa de 12. O banco não é consultado |",
         "| 503 | O banco está fora do ar ou a tabela ainda não existe |",
         "**Só para demonstração local.** A API não tem autenticação",
-        "O comando atende só em `127.0.0.1`",
+        "O comando atende só em `127.0.0.1`, o próprio computador: não troque o endereço nem a "
+        "publique na internet.",
+        "O `--no-access-log` evita que os códigos consultados fiquem no log.",
     ):
         assert trecho in texto, trecho
     exemplo = json.loads(texto.split("```json\n", 1)[1].split("```", 1)[0])

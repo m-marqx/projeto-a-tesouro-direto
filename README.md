@@ -28,7 +28,7 @@ Fontes: [`populacao_cortes.csv`](reports/populacao_cortes.csv); as datas saem de
 
 - **Treino:** os modelos aprendem.
 - **Validação:** um deles é escolhido, e se decide se as probabilidades precisam de ajuste.
-- **Teste:** o resultado é medido depois da escolha, e nada é ajustado a partir dele. [`teste_registro.json`](reports/teste_registro.json) guarda o contexto de cada avaliação: dados, código e modelos. Esta é a segunda ([limitações](#limitações)).
+- **Teste:** o resultado é medido depois da escolha, e depois dele nada no modelo é ajustado. [`teste_registro.json`](reports/teste_registro.json) guarda o contexto de cada avaliação: dados, código e modelos. Esta é a segunda ([limitações](#limitações)).
 
 ## Dados e amostra
 
@@ -99,7 +99,7 @@ As quatro variáveis de maior peso são o valor comprado em 12 meses, os dias de
 
 ### Auditoria: o modelo trata os grupos do mesmo jeito?
 
-Gênero, idade e região não entram no modelo; servem só para esta conferência. A coluna "alcançados" é a parte dos abandonos do grupo que está entre os 20% de maior risco da base.
+Gênero e idade não entram no modelo; servem só para esta conferência. A região também não entra diretamente, mas a UF, que a define, entra. A coluna "alcançados" é a parte dos abandonos do grupo que está entre os 20% de maior risco da base.
 
 | Grupo | Investidores | Abandono observado | Previsto | Alcançados | Diferença relevante |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -142,7 +142,7 @@ Fontes: [`auditoria.csv`](reports/auditoria.csv) e [`captura.csv`](reports/captu
 - **Um só semestre.** O IC mede a variação entre investidores, não entre semestres. Outro semestre pode dar um resultado fora do intervalo.
 - **Probabilidades altas demais.** Na validação nenhum décimo passou do limite, e por isso o modelo não foi recalibrado. No teste o desvio passa de 0,05 e chega a 0,060. Fonte: [`calibracao.csv`](reports/calibracao.csv).
 - **Cadastro de uma data só.** O cadastro é uma foto do dia da extração. A maior parte dos arquivos é de 05/12/2026 e o de 2021 é de 03/05/2026 ([`manifest_dados.json`](reports/manifest_dados.json)). UF e profissão podem ter mudado desde o corte. Situação da conta e "operou em 12 meses" ficam fora do modelo, porque revelariam o futuro.
-- **Histórico de vencimentos.** As operações começam em 2023, e todos os cortes usam os mesmos 12 meses de compras para calcular o valor a vencer ([`teste_registro.json`](reports/teste_registro.json)). Um título comprado antes disso não aparece. Em nenhum dos cinco cortes havia compra da janela que vencesse nos 6 meses seguintes, então essa variável vale zero para todos e não ajuda o modelo. A parte de títulos desconhecidos também é sempre zero.
+- **Histórico de vencimentos.** As operações começam em 2023, e todos os cortes usam os mesmos 12 meses de compras para calcular o valor a vencer ([`teste_registro.json`](reports/teste_registro.json)). Um título comprado antes disso não aparece. Em nenhum dos cinco cortes havia compra da janela que vencesse nos 6 meses seguintes, então essa variável vale zero para todos e não ajuda o modelo ([`importancia.csv`](reports/importancia.csv)). A parte de títulos desconhecidos também é sempre zero. Os zeros foram conferidos direto no banco.
 - **Vencimento sem recompra.** Quem recebe o dinheiro de um título vencido e não compra outro conta como abandono, como qualquer outro. O modelo não separa os dois casos.
 - **Janela de 6 meses.** É uma escolha. Quem compra uma vez por ano aparece como abandono em metade do tempo.
 - **Participação de cada título.** A parte de cada título nas compras usa só os valores positivos. Uma compra com valor negativo na fonte conta como zero, porque uma participação negativa não faria sentido. Os totais em reais mantêm o sinal original.
@@ -151,7 +151,7 @@ Fontes: [`auditoria.csv`](reports/auditoria.csv) e [`captura.csv`](reports/captu
 - **Código de compra inferido.** Usar `C` como compra contraria a leitura literal dos metadados e se apoia nos preços ([`qualidade_carga.csv`](reports/qualidade_carga.csv)).
 - **Sem relação causal.** O modelo aponta quem tende a parar. Não mostra o motivo nem o efeito de uma ação de retenção, que só um experimento mediria.
 - **Grupos pequenos.** Grupos com menos de 100 investidores têm os resultados suprimidos, nos arquivos, nas figuras e neste texto.
-- **Exterior.** Todas as linhas do cadastro têm país Brasil, então os dados não identificam investidores que moram fora.
+- **Exterior.** Todas as linhas do cadastro têm país Brasil, conferido direto no banco, então os dados não identificam investidores que moram fora.
 
 ## Como reproduzir
 

@@ -8,6 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from projeto_a.amostra import na_amostra
 from projeto_a.config import DATASET_CADASTRO, DATASET_OPERACOES
+from projeto_a.cortes import fim_do_mes
 from projeto_a.db import CABECALHO_INVESTIDORES, CABECALHO_OPERACOES
 from projeto_a.download import MANIFEST, ItemManifest, gravar_manifest, sha256_arquivo
 
@@ -17,7 +18,7 @@ Lote = dict[str, list[Linha]]
 
 def operacao(
     codigo: str = "3",
-    data: str = "13/05/2026",
+    data: str = "13/12/2025",
     titulo: str = "Tesouro Prefixado",
     vencimento: str = "01/01/2029",
     quantidade: str = "1,00",
@@ -83,20 +84,27 @@ def codigos_na_amostra(quantidade: int, pct: int = 10) -> list[str]:
 
 
 def operacoes_padrao() -> Lote:
-    """Quatro anos que passam em todas as checagens: 120 pares C/V e cobertura até 2026-11-30."""
+    """Passa em todas as checagens: 120 pares C/V e operações em todo mês até 2026-11-30."""
     codigos = codigos_na_amostra(120)
     pares = []
     for i, codigo in enumerate(codigos):
-        dia = f"{date(2023, 1, 2) + timedelta(days=i):%d/%m/%Y}"
+        dia = f"{date(2023, 1, 2) + timedelta(days=3 * i):%d/%m/%Y}"
         pares += [
             operacao(codigo, dia, valor_titulo="910,00", tipo="C"),
             operacao(codigo, dia, valor_titulo="900,00", tipo="V"),
         ]
+
+    def por_mes(ano: int, meses: int, titulo: str, **campos: str) -> list[Linha]:
+        dias = [f"{fim_do_mes(date(ano, 1, 31), i):%d/%m/%Y}" for i in range(meses)]
+        return [
+            operacao(codigo, dias[i % meses], titulo, **campos) for i, codigo in enumerate(codigos)
+        ]
+
     return {
         "2023": pares,
-        "2024": [operacao(c, "15/03/2024", "Tesouro IPCA+") for c in codigos],
-        "2025": [operacao(c, "15/03/2025", "Tesouro Selic", valor_titulo="0,00") for c in codigos],
-        "2026": [operacao(c, "30/11/2026", "Tesouro RendA+ Aposentadoria Extra") for c in codigos],
+        "2024": por_mes(2024, 12, "Tesouro IPCA+"),
+        "2025": por_mes(2025, 12, "Tesouro Selic", valor_titulo="0,00"),
+        "2026": por_mes(2026, 11, "Tesouro RendA+ Aposentadoria Extra"),
     }
 
 
@@ -166,20 +174,20 @@ def gravar_lote(
 
 
 def cenario_populacao() -> tuple[list[Linha], list[Linha]]:
-    """Operações e cadastro dos 6 investidores do corte 2024-05-31, um por caso da spec.
+    """Operações e cadastro dos 6 investidores do corte 2023-12-31, um por caso da spec.
 
-    O alvo desse corte cobre (2024-05-31, 2024-11-30].
+    O alvo desse corte cobre (2023-12-31, 2024-06-30].
     """
     operacoes = [
-        operacao("no_corte", "31/05/2024"),
-        operacao("dia_seguinte", "31/05/2024"),
-        operacao("dia_seguinte", "01/06/2024"),
-        operacao("fim_do_alvo", "31/05/2024"),
-        operacao("fim_do_alvo", "30/11/2024"),
-        operacao("depois_do_alvo", "31/05/2024"),
-        operacao("depois_do_alvo", "01/12/2024"),
-        operacao("sem_cadastro", "31/05/2024"),
-        operacao("pj", "31/05/2024"),
+        operacao("no_corte", "31/12/2023"),
+        operacao("dia_seguinte", "31/12/2023"),
+        operacao("dia_seguinte", "01/01/2024"),
+        operacao("fim_do_alvo", "31/12/2023"),
+        operacao("fim_do_alvo", "30/06/2024"),
+        operacao("depois_do_alvo", "31/12/2023"),
+        operacao("depois_do_alvo", "01/07/2024"),
+        operacao("sem_cadastro", "31/12/2023"),
+        operacao("pj", "31/12/2023"),
     ]
     cadastro = [
         investidor(codigo)

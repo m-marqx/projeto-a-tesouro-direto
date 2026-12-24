@@ -14,7 +14,8 @@ from tests.integration.conftest import Preparar
 
 pytestmark = pytest.mark.integration
 
-RECUADO = montar_cortes(date(2026, 4, 30))
+# Um mês à frente do padrão: o alvo de teste vai até 2026-07-31.
+ADIANTADO = montar_cortes(date(2026, 1, 31))
 
 
 def tabela(conn: Connection) -> list[tuple[object, ...]]:
@@ -29,14 +30,14 @@ def test_tabela_tem_as_datas_do_calendario_padrao(
     gravar_cortes(conn)  # repetir não duplica
     linhas = conn.execute(text("SELECT * FROM cortes ORDER BY corte")).mappings().all()
     assert dict(linhas[0]) == {
-        "corte": date(2024, 5, 31),
+        "corte": date(2023, 12, 31),
         "papel": "treino",
-        "inicio_3m": date(2024, 2, 29),
-        "inicio_6m": date(2023, 11, 30),
-        "inicio_12m": date(2023, 5, 31),
+        "inicio_3m": date(2023, 9, 30),
+        "inicio_6m": date(2023, 6, 30),
+        "inicio_12m": date(2022, 12, 31),
         "inicio_vencimentos": date(2022, 12, 31),
-        "meses_historico_vencimentos": 17,
-        "fim_alvo": date(2024, 11, 30),
+        "meses_historico_vencimentos": 12,
+        "fim_alvo": date(2024, 6, 30),
     }
     assert tabela(conn) == [astuple(c) for c in CORTES]
 
@@ -44,32 +45,33 @@ def test_tabela_tem_as_datas_do_calendario_padrao(
 def test_troca_de_calendario_revalida_a_cobertura_antes_de_escrever(
     conn: Connection, preparar_carga: Preparar, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    preparar_carga(fim_cobertura="2026-10-31")
-    monkeypatch.setattr(cortes, "CORTES", RECUADO)
+    preparar_carga(fim_cobertura="2026-06-30")
     gravar_cortes(conn)
     conn.commit()
-    assert [linha[6] for linha in tabela(conn)] == [16] * 5
-    assert tabela(conn) == [astuple(c) for c in RECUADO]
+    assert [linha[6] for linha in tabela(conn)] == [12] * 5
     metadados = conn.execute(text("TABLE metadados_pipeline")).all()
 
-    monkeypatch.setattr(cortes, "CORTES", CORTES)
+    monkeypatch.setattr(cortes, "CORTES", ADIANTADO)
     with pytest.raises(CoberturaInsuficiente) as erro:
         gravar_cortes(conn)
-    assert "a 2026-10-31;" in str(erro.value)
-    assert "a 2026-11-30." in str(erro.value)
-    assert tabela(conn) == [astuple(c) for c in RECUADO]
+    assert "a 2026-06-30;" in str(erro.value)
+    assert "a 2026-07-31." in str(erro.value)
+    assert tabela(conn) == [astuple(c) for c in CORTES]
     assert conn.execute(text("TABLE metadados_pipeline")).all() == metadados
+
+    preparar_carga(fim_cobertura="2026-07-31")
+    gravar_cortes(conn)
+    assert [linha[6] for linha in tabela(conn)] == [13] * 5
+    assert tabela(conn) == [astuple(c) for c in ADIANTADO]
 
 
 @pytest.mark.parametrize(
     ("metadados", "citados"),
     [
-        ({"fim_cobertura": "2026-11-29"}, ["2026-11-29", "2026-11-30"]),
+        ({"fim_cobertura": "2026-06-29"}, ["2026-06-29", "2026-06-30"]),
         ({"inicio_cobertura": "2023-01-02"}, ["2023-01-02", "2023-01-01"]),
-        # Nem J_12 do primeiro corte, que começa em 2023-06-01, está coberta.
-        ({"inicio_cobertura": "2023-06-02"}, ["2023-06-02", "2023-01-01"]),
         ({"inicio_cobertura": None}, ["data ausente a 2026-11-30", "2023-01-01"]),
-        ({"fim_cobertura": None}, ["2023-01-01 a data ausente", "2026-11-30"]),
+        ({"fim_cobertura": None}, ["2023-01-01 a data ausente", "2026-06-30"]),
     ],
 )
 def test_cobertura_curta_ou_ausente_para_sem_criar_a_tabela(

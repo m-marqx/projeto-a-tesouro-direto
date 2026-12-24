@@ -103,7 +103,7 @@ def preparar_carga(engine: Engine, tmp_path: Path) -> Preparar:
 
 
 def linhas_do_corte(
-    conn: Connection, tabela: str, corte: date = date(2024, 5, 31)
+    conn: Connection, tabela: str, corte: date = date(2023, 12, 31)
 ) -> dict[str, dict[str, object]]:
     """Linhas de uma tabela derivada, por código, sem as colunas da chave."""
     consulta = text(f"SELECT * FROM {tabela} WHERE corte = :corte")

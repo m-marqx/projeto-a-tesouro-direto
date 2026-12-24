@@ -1,4 +1,4 @@
-"""Composição, saídas e canal no corte 2024-05-31, com valores calculados à mão."""
+"""Composição, saídas e canal no corte 2023-12-31, com valores calculados à mão."""
 
 from decimal import Decimal
 
@@ -16,7 +16,7 @@ FAMILIAS = ("selic", "prefixado", "ipca", "ntnb1", "outros")
 
 
 def compra(codigo: str, titulo: str, valor: str, canal: str = "S") -> Linha:
-    return operacao(codigo, "10/01/2024", titulo, valor_operacao=valor, canal=canal)
+    return operacao(codigo, "10/08/2023", titulo, valor_operacao=valor, canal=canal)
 
 
 @pytest.fixture
@@ -43,14 +43,14 @@ def test_composicao_saidas_e_canal(conn: Connection, construir: Preparar) -> Non
             compra("a", "Tesouro RendA+ Aposentadoria Extra", "100,00", "H"),
             compra("a", "Tesouro IGPM+ com Juros Semestrais", "50,00", "H"),
             # Saídas em dois dias. O depósito não é saída, mas conta no canal.
-            operacao("a", "10/01/2024", tipo="V", valor_operacao="300,00", canal="H"),
-            operacao("a", "10/01/2024", tipo="R", valor_operacao="40,50"),
-            operacao("a", "31/05/2024", "Tesouro Educa+", tipo="V", valor_operacao="10,00"),
-            operacao("a", "12/01/2024", tipo="D", valor_operacao="999,00"),
+            operacao("a", "10/08/2023", tipo="V", valor_operacao="300,00", canal="H"),
+            operacao("a", "10/08/2023", tipo="R", valor_operacao="40,50"),
+            operacao("a", "31/12/2023", "Tesouro Educa+", tipo="V", valor_operacao="10,00"),
+            operacao("a", "12/08/2023", tipo="D", valor_operacao="999,00"),
             # Fora do histórico, dos dois lados.
             *(
                 operacao("a", dia, "Tesouro IPCA+ com Juros Semestrais", tipo=tipo, canal="H")
-                for dia in ("31/05/2023", "01/06/2024")
+                for dia in ("31/12/2022", "01/01/2024")
                 for tipo in "CV"
             ),
         ]
@@ -90,7 +90,7 @@ def test_participacoes_usam_so_a_parte_positiva(
             compra("a", "Tesouro Selic", valores[0]),
             compra("a", "Tesouro Prefixado", valores[1]),
             # Só esta compra zerada depois do corte: vale para o alvo.
-            operacao("a", "01/06/2024", valor_operacao="0,00"),
+            operacao("a", "01/01/2024", valor_operacao="0,00"),
         ]
     )
     linha = linhas_do_corte(conn, "diversidade_saidas_canal")["a"]
@@ -108,7 +108,7 @@ def test_retirada_e_venda_sao_saida_e_deposito_nao(
     construir(
         [
             compra("a", "Tesouro Selic", "100,00"),
-            operacao("a", "10/02/2024", tipo=tipo, valor_operacao="70,00"),
+            operacao("a", "10/09/2023", tipo=tipo, valor_operacao="70,00"),
         ]
     )
     linha = linhas_do_corte(conn, "diversidade_saidas_canal")["a"]

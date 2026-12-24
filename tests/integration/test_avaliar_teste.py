@@ -222,7 +222,7 @@ def test_primeira_avaliacao_registra_antes_de_ler_o_teste(
     assert no_momento["validacao_referencia"] == [
         {
             "modelo": modelo,
-            "cortes_de_treino": "2024-05-31;2024-11-30;2025-05-31",
+            "cortes_de_treino": "2023-12-31;2024-06-30;2024-12-31",
             "n": int(validacao[modelo]["n"]),
         }
         | {
@@ -503,8 +503,8 @@ def conferir_estabilidade(pasta: Path, modelos: list[str], calibrado: str | None
     populacao = ler_csv(pasta / POPULACAO)[-1]
     for linha in linhas:
         modelo = linha["modelo"]
-        assert linha["corte"] == "2026-05-31"
-        assert linha["cortes_de_treino"] == "2024-05-31;2024-11-30;2025-05-31"
+        assert linha["corte"] == "2025-12-31"
+        assert linha["cortes_de_treino"] == "2023-12-31;2024-06-30;2024-12-31"
         assert linha["n"] == populacao["n_populacao"]
         assert f"{float(linha['taxa_base']):.4f}" == f"{float(populacao['taxa_abandono']):.4f}"
         for metrica in ("pr_auc", "roc_auc", "brier"):
@@ -554,7 +554,7 @@ def test_populacao_do_teste_so_e_avaliada_no_sucesso(
 ) -> None:
     antes = ler_csv(saida / POPULACAO)
     assert (antes[-1]["papel"], antes[-1]["estado_alvo"]) == ("teste", "pendente")
-    corte = date(2026, 5, 31)
+    corte = date(2025, 12, 31)
     usar_recorte(monkeypatch, n)
     monkeypatch.setattr(
         variaveis,
@@ -600,7 +600,7 @@ def test_auditoria_por_genero_idade_e_regiao(
     do_escolhido = por_modelo[manifesto(avaliado)["contexto"]["escolhido"]]
     with engine.connect() as conn:
         atributos = pd.read_sql(
-            text("SELECT * FROM auditoria_cortes WHERE corte = '2026-05-31'"), conn
+            text("SELECT * FROM auditoria_cortes WHERE corte = '2025-12-31'"), conn
         )
     dados = teste[["codigo_investidor", "alvo"]].assign(**do_escolhido)
     dados["bucket"] = dados["codigo_investidor"].map(bucket)
@@ -677,7 +677,7 @@ def test_auditoria_da_recencia_sem_calibrador_ordena_pelos_dias(
     with engine.connect() as conn:
         genero = text("SELECT codigo_investidor, genero FROM auditoria_cortes WHERE corte = :c")
         dados = variaveis.ler_base(conn, ["teste"]).merge(
-            pd.read_sql(genero, conn, params={"c": "2026-05-31"}), on="codigo_investidor"
+            pd.read_sql(genero, conn, params={"c": "2025-12-31"}), on="codigo_investidor"
         )
     publicado = pd.read_csv(saida / AUDITORIA).query("dimensao == 'genero'").set_index("grupo")
     for grupo, parte in dados.groupby("genero"):
@@ -695,7 +695,7 @@ def test_top_20_da_auditoria_segue_o_ranking_e_nao_a_probabilidade(
     with engine.connect() as conn:
         tabela = avaliacao_teste.auditar(conn, teste, ordem, np.full(n, 0.5), np.zeros(n))
         genero = text("SELECT codigo_investidor, genero FROM auditoria_cortes WHERE corte = :c")
-        generos = pd.read_sql(genero, conn, params={"c": "2026-05-31"})
+        generos = pd.read_sql(genero, conn, params={"c": "2025-12-31"})
     dados = teste.assign(topo=ordem >= n - math.ceil(0.20 * n)).merge(
         generos, on="codigo_investidor"
     )
@@ -903,8 +903,8 @@ def test_revisao_so_nas_operacoes_do_teste_exige_nova_entrada(
     antes = manifesto(saida_avaliada)
     validacao = ler_csv(saida_avaliada / "reports/validacao.csv")
     operacoes, cadastro = cenario_volumoso()
-    # Depois do corte de 2026-05-31: só o alvo do teste enxerga estas compras.
-    operacoes["2026"] += [operacao(c, "15/08/2026") for c in codigos_na_amostra(300)]
+    # Depois do corte de 2025-12-31: só o alvo do teste enxerga estas compras.
+    operacoes["2026"] += [operacao(c, "15/03/2026") for c in codigos_na_amostra(300)]
     gravar_lote(config.RAW_DIR, operacoes, cadastro)
     try:
         for comando in ("carregar", "variaveis", "treinar"):

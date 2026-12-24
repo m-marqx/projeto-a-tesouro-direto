@@ -231,6 +231,37 @@ Depois do primeiro `atualizar`, aplique o arquivo uma vez com `psql -f sql/900_a
 
 **Lacuna na fonte.** O Tesouro não publicou nenhuma operação de julho de 2026. Até o corte de junho de 2027, esse mês está no histórico de 12 meses, as compras dele não são contadas e o risco tende a sair maior. O comando avisa no log. Qualquer outro mês vazio interrompe a execução.
 
+### Consultar o risco por HTTP
+
+Uma API pequena devolve o risco de uma pessoa a partir do código dela. Ela só lê a tabela `mensal.risco_atual`, então precisa de um `atualizar` concluído: antes disso, responde 503. É um projeto `uv` separado, em [`api/`](api/), e o comando instala as dependências dele na primeira vez. Na pasta do repositório:
+
+```
+uv run --project api --env-file .env uvicorn --app-dir api --factory risco_api:criar_app --no-access-log
+```
+
+Com ela no ar, abra `http://127.0.0.1:8000/risco/999999999999`, trocando o número pelo código. A resposta tem este formato, aqui com valores inventados:
+
+```json
+{
+  "codigo": "999999999999",
+  "corte": "2026-11-30",
+  "probabilidade": 0.71,
+  "decil": 6,
+  "versao_modelo": "exemplo"
+}
+```
+
+`decil` vai de 1 a 10, e 10 é o maior risco. `versao_modelo` é a impressão da avaliação que está em [`teste_registro.json`](reports/teste_registro.json). Nenhum campo do cadastro é devolvido.
+
+| Resposta | Quando |
+| ---: | --- |
+| 200 | O código tem risco calculado |
+| 404 | O código não está na tabela. A mensagem é sempre a mesma e não diz se ele existe na base completa |
+| 422 | O código não tem só algarismos ou passa de 12. O banco não é consultado |
+| 503 | O banco está fora do ar ou a tabela ainda não existe |
+
+**Só para demonstração local.** A API não tem autenticação e mostra o risco de uma pessoa a quem souber o código. O comando atende só em `127.0.0.1`, o próprio computador: não troque o endereço nem a publique na internet. O `--no-access-log` evita que os códigos consultados fiquem no log.
+
 ## Glossário
 
 - **PR-AUC:** nota de 0 a 1 para uma lista ordenada por risco. É alta quando o topo da lista tem muitos abandonos e poucos enganos. Ordenar ao acaso dá a própria taxa de abandono.
@@ -253,6 +284,7 @@ Depois do primeiro `atualizar`, aplique o arquivo uma vez com `psql -f sql/900_a
 | [`src/projeto_a/`](src/projeto_a/) | Código: download, carga, cortes, modelos, avaliação, figuras, sensibilidade, risco mensal e linha de comando |
 | [`sql/`](sql/) | Limpeza, população, alvo e variáveis, em SQL; também a sensibilidade da janela, a carga mensal e a agenda opcional do recálculo |
 | [`reports/`](reports/) | Resultados agregados em CSV, registro do teste, manifesto dos dados e figuras |
+| [`api/`](api/) | Consulta local do risco por HTTP, com dependências e testes próprios |
 | [`notebooks/`](notebooks/) | Leitura comentada dos resultados, só a partir dos CSVs |
 | [`tests/`](tests/) | Testes unitários, de integração e do pipeline inteiro, com dados sintéticos |
 | [`.specs/`](.specs/) | Decisões do projeto e especificação de cada etapa |

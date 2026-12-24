@@ -18,7 +18,7 @@ from projeto_a.__main__ import main
 from projeto_a.cortes import CORTE_TESTE
 from projeto_a.modelos import CANDIDATOS
 from projeto_a.sensibilidade import ler_proximas, montar_janelas, rotular
-from tests.integration.conftest import apontar, foto, ler_csv
+from tests.integration.conftest import apontar, foto, ler_csv, resumo_do_schema
 
 pytestmark = pytest.mark.integration
 
@@ -55,35 +55,17 @@ def publicado(avaliado: Path) -> bytes:
     return conteudo
 
 
-def resumo_do_banco(engine: Engine) -> dict[str, tuple[int, str]]:
-    with engine.connect() as conn:
-        tabelas = conn.scalars(
-            text("SELECT tablename FROM pg_tables WHERE schemaname = current_schema()")
-        ).all()
-        return {
-            t: tuple(
-                conn.execute(
-                    text(
-                        "SELECT count(*), coalesce(md5(string_agg(t::text, '|' ORDER BY t::text)),"
-                        f" '') FROM {t} AS t"
-                    )
-                ).one()
-            )
-            for t in tabelas
-        }
-
-
 def test_publica_18_linhas_e_nada_mais_muda(
     engine: Engine, saida_avaliada: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    arquivos, banco = foto(saida_avaliada), resumo_do_banco(engine)
+    arquivos, banco = foto(saida_avaliada), resumo_do_schema(engine)
     assert main(COMANDO) == 0
     assert capsys.readouterr().out.splitlines() == [str(saida_avaliada / CSV)]
 
     depois = foto(saida_avaliada)
     assert depois.pop(CSV)
     assert depois == arquivos
-    assert resumo_do_banco(engine) == banco
+    assert resumo_do_schema(engine) == banco
 
     linhas = ler_csv(saida_avaliada / CSV)
     assert list(linhas[0]) == [

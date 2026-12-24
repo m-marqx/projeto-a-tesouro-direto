@@ -238,15 +238,15 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] `tests/conftest.py` troca `mensal.SCHEMA` por um nome temporário na sessão inteira. Nenhum teste alcança o schema `mensal` real. A fixture de integração cria e apaga o schema temporário
-- [ ] `corte_mensal`: 2026-12-23 dá 2026-11-30; 2027-01-15 dá 2026-12-31; 2027-02-10 dá 2027-01-31; 2028-03-10 dá 2028-02-29. O `m` é o recebido: testar 12 e 17
-- [ ] Paridade: com os mesmos arquivos e corte em `CORTE_TESTE`, a população e as 21 variáveis são iguais às de `base_modelo`. Todo `alvo` é nulo
-- [ ] Operações e adesões com data posterior ao corte não mudam nenhuma linha
-- [ ] Três chamadas seguidas dão o mesmo resultado. A chamada com nome qualificado, de uma conexão com outro `search_path`, também
-- [ ] Com a trava em outra conexão, o procedimento falha. Com a trava na própria, funciona
-- [ ] `public` e o schema histórico não ganham nem perdem tabelas ou linhas
-- [ ] Gate check passes: `uv run pytest -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 9 novos pass
+- [x] `tests/conftest.py` troca `mensal.SCHEMA` por um nome temporário na sessão inteira. Nenhum teste alcança o schema `mensal` real. A fixture de integração cria e apaga o schema temporário
+- [x] `corte_mensal`: 2026-12-23 dá 2026-11-30; 2027-01-15 dá 2026-12-31; 2027-02-10 dá 2027-01-31; 2028-03-10 dá 2028-02-29. O `m` é o recebido: testar 12 e 17
+- [x] Paridade: com os mesmos arquivos e corte em `CORTE_TESTE`, a população e as 21 variáveis são iguais às de `base_modelo`. Todo `alvo` é nulo
+- [x] Operações e adesões com data posterior ao corte não mudam nenhuma linha
+- [x] Três chamadas seguidas dão o mesmo resultado. A chamada com nome qualificado, de uma conexão com outro `search_path`, também
+- [x] Com a trava em outra conexão, o procedimento falha. Com a trava na própria, funciona
+- [x] `public` e o schema histórico não ganham nem perdem tabelas ou linhas
+- [x] Gate check passes: `uv run pytest -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 9 novos pass
 
 **Tests**: unit + integration
 **Gate**: full

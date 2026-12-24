@@ -16,7 +16,7 @@ import pytest
 from sklearn.inspection import permutation_importance
 from sqlalchemy import Connection, Engine, make_url, text
 
-from projeto_a import avaliacao_teste, config
+from projeto_a import avaliacao_teste, config, mensal
 from projeto_a.__main__ import main
 from projeto_a.avaliacao import paired_bootstrap
 from projeto_a.carga import carregar_investidores, carregar_operacoes, limpar_cadastro
@@ -69,6 +69,20 @@ def banco_limpo(engine: Engine) -> None:
 def conn(engine: Engine) -> Iterator[Connection]:
     with engine.connect() as conexao:
         yield conexao
+
+
+@pytest.fixture
+def engine_mensal(engine: Engine) -> Iterator[Engine]:
+    """Schema mensal temporário e vazio, apagado no fim do teste."""
+    with engine.begin() as conn:
+        conn.execute(text(f"CREATE SCHEMA {mensal.SCHEMA}"))
+    mensal_ = mensal.criar_engine_mensal()
+    try:
+        yield mensal_
+    finally:
+        mensal_.dispose()
+        with engine.begin() as conn:
+            conn.execute(text(f"DROP SCHEMA IF EXISTS {mensal.SCHEMA} CASCADE"))
 
 
 @pytest.fixture
@@ -195,6 +209,25 @@ def metadados(engine: Engine) -> Iterator[dict[str, dict]]:
             text("INSERT INTO metadados_pipeline VALUES (:etapa, CAST(:conteudo AS jsonb))"),
             [{"etapa": e, "conteudo": json.dumps(c)} for e, c in originais.items()],
         )
+
+
+def resumo_do_schema(engine: Engine) -> dict[str, tuple[int, str]]:
+    """Contagem e md5 do conteúdo de cada tabela do schema de `engine`."""
+    with engine.connect() as conn:
+        tabelas = conn.scalars(
+            text("SELECT tablename FROM pg_tables WHERE schemaname = current_schema()")
+        ).all()
+        return {
+            tabela: tuple(
+                conn.execute(
+                    text(
+                        "SELECT count(*), coalesce(md5(string_agg(t::text, '|' ORDER BY t::text)),"
+                        f" '') FROM {tabela} AS t"
+                    )
+                ).one()
+            )
+            for tabela in tabelas
+        }
 
 
 def foto(pasta: Path) -> dict[str, bytes]:

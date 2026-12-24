@@ -1,10 +1,11 @@
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
-from projeto_a import config, versoes
+from projeto_a import config, mensal, versoes
 from projeto_a.config import RAIZ
 
 
@@ -12,13 +13,15 @@ from projeto_a.config import RAIZ
 def saidas_isoladas(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     """Nenhum teste alcança os `data/raw`, `reports/` e `models/` reais, nem por subprocesso.
 
-    Em especial, o registro do teste único em `reports/teste_registro.json`.
+    Em especial, o registro do teste único em `reports/teste_registro.json`. O schema `mensal`
+    real também fica fora do alcance, mas só neste processo.
     """
     with pytest.MonkeyPatch.context() as sessao:
         for nome in ("RAW_DIR", "REPORTS_DIR", "MODELS_DIR"):
             pasta = tmp_path_factory.mktemp(nome.lower())
             sessao.setattr(config, nome, pasta)
             sessao.setenv(f"PROJETO_A_{nome}", str(pasta))
+        sessao.setattr(mensal, "SCHEMA", f"teste_mensal_{uuid4().hex}")
         yield
 
 

@@ -143,9 +143,9 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 - Skill: NONE
 
 **Done when**
-- [ ] As referências reproduzem com a tolerância de AVA-01 e o registro permanece idêntico. Se os insumos não coincidirem, investigar antes de publicar
-- [ ] Cinco PNGs reais, tempos, manifesto e todos os CSVs citáveis versionados. Conferir AD-008, ausência de arquivos individuais e de modelos no git
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] As referências reproduzem com a tolerância de AVA-01 e o registro permanece idêntico. Se os insumos não coincidirem, investigar antes de publicar
+- [x] Cinco PNGs reais, tempos, manifesto e todos os CSVs citáveis versionados. Conferir AD-008, ausência de arquivos individuais e de modelos no git
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
 
 **Tests**: none
 **Gate**: build

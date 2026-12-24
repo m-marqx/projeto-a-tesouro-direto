@@ -47,7 +47,7 @@ def limpar(*destinos: Path) -> None:
             shutil.rmtree(destino / PASTA, ignore_errors=True)
 
 
-def _entrada_concluida(registro: Path, impressao: str) -> bool:
+def entrada_concluida(registro: Path, impressao: str) -> bool:
     ultima = ler_registro(registro)[-1:]
     return bool(ultima and ultima[0]["impressao"] == impressao and ultima[0]["sha256_metricas"])
 
@@ -71,7 +71,7 @@ def recuperar(reports_dir: Path) -> None:
             f"{lista} está ilegível e descreve uma publicação interrompida: os arquivos "
             f"anteriores estão nas pastas {PASTA}/anterior; reponha-os e apague a lista."
         ) from None
-    if not (pendente and _entrada_concluida(reports_dir / REGISTRO, impressao)):
+    if not (pendente and entrada_concluida(reports_dir / REGISTRO, impressao)):
         for destino, copia, existia in trocas:
             if not existia:
                 destino.unlink(missing_ok=True)
@@ -85,7 +85,7 @@ def publicar(reports_dir: Path, models_dir: Path, impressao: str) -> list[Path]:
     """Promove os arquivos de `novo` e, por último, conclui a entrada pendente do registro."""
     registro = reports_dir / REGISTRO
     lista = reports_dir / PASTA / LISTA
-    pendente = not _entrada_concluida(registro, impressao)
+    pendente = not entrada_concluida(registro, impressao)
     trocas = []
     for raiz in (reports_dir, models_dir):
         novo = raiz / PASTA / "novo"

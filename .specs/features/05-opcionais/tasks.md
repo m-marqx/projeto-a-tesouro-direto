@@ -102,13 +102,13 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] Com o registro concluído, devolve os metadados, o contexto, a impressão e os modelos da última avaliação
-- [ ] Registro ausente, com `sha256_metricas` vazio ou com outra impressão: `VersaoError` que cita `avaliar-teste`
-- [ ] Base ou modelos de outra versão: recusa, com a etapa a refazer
-- [ ] Os bytes do registro são iguais antes e depois, em todos os casos
-- [ ] A fixture `avaliado` do conftest roda `avaliar-teste` uma vez por módulo sobre `pronto`
-- [ ] Gate check passes: `uv run pytest -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 5 novos pass
+- [x] Com o registro concluído, devolve os metadados, o contexto, a impressão e os modelos da última avaliação
+- [x] Registro ausente, com `sha256_metricas` vazio ou com outra impressão: `VersaoError` que cita `avaliar-teste`
+- [x] Base ou modelos de outra versão: recusa, com a etapa a refazer
+- [x] Os bytes do registro são iguais antes e depois, em todos os casos
+- [x] A fixture `avaliado` do conftest roda `avaliar-teste` uma vez por módulo sobre `pronto`
+- [x] Gate check passes: `uv run pytest -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 5 novos pass
 
 **Tests**: integration
 **Gate**: full

@@ -2,6 +2,7 @@
 
 import re
 from datetime import timedelta
+from math import ceil
 from pathlib import Path
 
 import pandas as pd
@@ -161,6 +162,26 @@ def test_secoes_na_ordem_da_spec() -> None:
     assert re.findall(r"^## (.+)$", README, flags=re.M) == SECOES
 
 
+def test_resultados_na_ordem_da_spec() -> None:
+    titulos = re.findall(r"^### ([^:\n]+)", secao("Resultados"), flags=re.M)
+    assert titulos == [
+        "Comparação dos modelos",
+        "Captura",
+        "Calibração",
+        "Estabilidade",
+        "O que pesa na previsão",
+        "Auditoria",
+        "Hipóteses",
+    ]
+
+
+def existe(escrito: str, valores: set[float]) -> bool:
+    casas = len(escrito.partition(",")[2])
+    valor = float(escrito.replace(".", "").replace(",", "."))
+    meia = 0.5 * 10**-casas + 1e-9
+    return any(abs(v * escala - valor) <= meia for v in valores for escala in (1, 100))
+
+
 def subsecoes() -> list[str]:
     return [p for p in re.split(r"^#{2,3} ", README, flags=re.M)[1:] if NUMERO.search(p)]
 
@@ -176,13 +197,16 @@ def test_cada_numero_esta_num_arquivo_citado_na_mesma_secao(texto: str) -> None:
         for v in re.findall(r"\d+(?:\.\d+)?", (RAIZ / c).read_text(encoding="utf-8"))
     }
 
-    def existe(escrito: str) -> bool:
-        casas = len(escrito.partition(",")[2])
-        valor = float(escrito.replace(".", "").replace(",", "."))
-        meia = 0.5 * 10**-casas + 1e-9
-        return any(abs(v * escala - valor) <= meia for v in valores for escala in (1, 100))
+    soltos = [n for n in NUMERO.findall(texto) if n not in REGRAS and not existe(n, valores)]
+    assert soltos == []
 
-    assert [n for n in NUMERO.findall(texto) if n not in REGRAS and not existe(n)] == []
+
+def test_busca_de_numeros_acha_e_recusa() -> None:
+    """Sem isto, uma expressão que nada acha deixaria o teste acima sem casos."""
+    achados = NUMERO.findall("São 1.234 casos, 56,7% deles, em 31/12/2025")
+    assert achados == ["1.234", "56,7"]
+    assert all(existe(n, {1234.0, 0.5671}) for n in achados)
+    assert not any(existe(n, {1235.0, 0.5681}) for n in achados)
 
 
 def test_tabelas_dos_resultados_repetem_os_csvs() -> None:
@@ -277,7 +301,12 @@ def test_frases_dos_resultados_dizem_o_que_os_csvs_dizem() -> None:
     def pc(valor: float) -> str:
         return f"{num(valor * 100, 1)}%"
 
-    canal = pd.read_csv(REPORTS / "hipotese_canal.csv").query("principal").iloc[0]
+    def milhar(valor: float) -> str:
+        return f"{int(valor):,}".replace(",", ".")
+
+    canais = pd.read_csv(REPORTS / "hipotese_canal.csv")
+    outros = [num(v, 1) for v in canais.query("not principal")["diff_pp"]]
+    canal = canais.query("principal").iloc[0]
     assert canal["diff_pp"] > 0
     km = pd.read_csv(REPORTS / "km_sobrevivencia.csv").query("tempo_dias == 180")
     sem_compra = km.set_index("grupo")["sobrevivencia"].map(pc)
@@ -296,12 +325,75 @@ def test_frases_dos_resultados_dizem_o_que_os_csvs_dizem() -> None:
     primeira = {
         m["modelo"]: num(m["valor"], 3) for m in registro.iloc[0] if m["metrica"] == "pr_auc"
     }
-    populacao = pd.read_csv(REPORTS / "populacao_cortes.csv").query("papel == 'teste'").iloc[0]
+    cortes = pd.read_csv(REPORTS / "populacao_cortes.csv").set_index("papel")
+    populacao = cortes.loc["teste"]
+    taxas = (
+        f"{pc(populacao['taxa_abandono'])} contra {pc(cortes.loc['validacao', 'taxa_abandono'])}"
+    )
+    assert populacao["taxa_abandono_sem_cadastro"] < populacao["taxa_abandono"]
+    captura = pd.read_csv(REPORTS / "captura.csv").query("k == 0.1").set_index("modelo")
+    na_validacao = pd.read_csv(REPORTS / "validacao.csv").set_index("modelo")
+    pr_auc = {m: num(v, 3) for m, v in na_validacao["pr_auc"].items()}
+    melhor = num(na_validacao["pr_auc"].max(), 3)
+    antes = na_validacao["roc_auc"]
+    depois = (
+        pd.read_csv(REPORTS / "metricas_teste.csv")
+        .query("metrica == 'roc_auc'")
+        .set_index("modelo")["valor"]
+    )
+    total = calibracao[(calibracao["modelo"] == escolhido) & (calibracao["bin"] == "todos")].iloc[0]
+    assert (faixas["diferenca"] > 0).all()
+    peso = pd.read_csv(REPORTS / "importancia.csv")["queda_media"].max()
+    arquivos = len(pd.read_json(REPORTS / "manifest_dados.json"))
+    carga = pd.read_csv(REPORTS / "qualidade_carga.csv").set_index(["checagem", "chave"])
+    ligacao = carga.loc["cobertura_ligacao_pct"]
+    por_corte = ligacao.drop("total")["valor"].astype(float)
+    codigos = int(ligacao.loc["total", "detalhe"].split()[2])
+    compra = carga.loc[("codigo_compra_mais_caro", "C")]
+    pares = milhar(compra["detalhe"].split()[0])
+    contextos = pd.read_json(REPORTS / "teste_registro.json")["contexto"]
+    assert len(contextos) == 2
+    primeiro, ultimo = ("/".join(reversed(c["cortes"][-1]["data"].split("-"))) for c in contextos)
     tempos = pd.read_csv(REPORTS / "tempos.csv").set_index("etapa")["segundos"]
     maiores = tempos.drop("total_sem_download").nlargest(2)
     esperadas = {
-        "Resumo executivo": ["mas o IC dele exclui zero"],
+        "Resumo executivo": [
+            "mas o IC dele exclui zero",
+            "Esta é a segunda avaliação no teste, e a primeira já tinha usado os mesmos meses",
+            f"{pc(captura.loc[escolhido, 'captura'])} dos abandonos contra "
+            f"{pc(captura.loc['recencia', 'captura'])}",
+            f"nenhum método alcançaria mais do que {pc(captura['teto'].iloc[0])} deles",
+            "porque as probabilidades saem altas demais",
+        ],
+        "Desenho temporal": [
+            "depois dele nada no modelo é ajustado",
+            "Esta é a segunda ([limitações](#limitações))",
+        ],
+        "Dados e amostra": [
+            f"lista os {arquivos} arquivos usados",
+            f"São {milhar(codigos)} investidores com operações",
+            f"{num(float(ligacao.loc['total', 'valor']), 1)}% dos códigos com operações existem",
+            f"são de {num(por_corte.min(), 1)}% a {num(por_corte.max(), 1)}%",
+            f"em {pc(float(compra['valor']))} de {pares} comparações",
+        ],
         "Resultados": [
+            f"o melhor gradient boosting teve PR-AUC de {melhor}, a regressão logística "
+            f"{pr_auc['logistica']} e a recência {pr_auc['recencia']}",
+            f"{pc(captura.loc[escolhido, 'precisao'])} das pessoas da lista",
+            f"prevê {pc(total['prob_media'])} de abandono no teste, e o observado foi "
+            f"{pc(total['taxa_observada'])}",
+            "Ela prevê a mais em todos os décimos",
+            f"mais baixo do que na validação ({taxas})",
+            f"de {num(antes['logistica'], 3)} para {num(depois['logistica'], 3)} na regressão "
+            f"logística e de {num(antes['recencia'], 3)} para {num(depois['recencia'], 3)} na "
+            "recência",
+            f"Embaralhar a primeira derruba o PR-AUC em {num(peso, 3)}",
+            "Gênero e idade não entram no modelo",
+            "mas a UF, que a define, entra",
+            f"um grupo de {milhar(maior['n'])} investidores",
+            f"A diferença é de {num(canal['diff_pp'], 1)} pontos percentuais, com IC de 95% de "
+            f"{num(canal['ci_low_pp'], 1)} a {num(canal['ci_high_pp'], 1)}",
+            f"com {outros[0]} e {outros[1]} pontos",
             "Quem compra mais pelo homebroker, o canal das corretoras, para mais do que quem "
             f"compra pelo site do Tesouro: {pc(canal['taxa_homebroker'])} contra "
             f"{pc(canal['taxa_site'])}",
@@ -318,6 +410,17 @@ def test_frases_dos_resultados_dizem_o_que_os_csvs_dizem() -> None:
             f"passa de 0,05 nos décimos {fora[0]} e {fora[1]}",
         ],
         "Limitações": [
+            f"A primeira usou o corte de {primeiro}",
+            "não tem nenhuma linha em julho de 2026",
+            f"o corte de teste passou para {ultimo}",
+            "Julho de 2026 continua faltando na fonte, mas agora fica fora de todos os cortes.",
+            "A troca foi decidida depois de o primeiro resultado ser conhecido.",
+            "**Nenhum mês do teste é inédito.** De janeiro a maio de 2026 são meses que já tinham "
+            "sido usados para escolher e calibrar o modelo da primeira avaliação, e junho fazia "
+            "parte do primeiro teste.",
+            "**As duas avaliações não se comparam direto.**",
+            "**Probabilidades altas demais.**",
+            "Quem não tem cadastro fica fora do modelo e abandona menos",
             f"o PR-AUC foi {primeira['logistica']} na regressão logística e "
             f"{primeira['recencia']} na recência: a vantagem aparece nas duas",
             "**Um só semestre.** O IC mede a variação entre investidores, não entre semestres.",
@@ -325,7 +428,9 @@ def test_frases_dos_resultados_dizem_o_que_os_csvs_dizem() -> None:
             f"{pc(populacao['taxa_abandono'])} dos demais",
         ],
         "Como reproduzir": [
-            f"levaram {num(tempos['total_sem_download'], 1)} segundos",
+            f"levaram {num(tempos['total_sem_download'], 1)} segundos (menos de "
+            f"{ceil(tempos['total_sem_download'] / 60)} minutos)",
+            "treino, escolha e avaliação rodaram num só comando, com a mesma regra de escolha",
             f"As mais longas foram `{maiores.index[0]}`, com {num(maiores.iloc[0], 1)}, e "
             f"`{maiores.index[1]}`, com {num(maiores.iloc[1], 1)}",
         ],

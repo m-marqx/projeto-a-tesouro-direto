@@ -291,6 +291,19 @@ def test_relatorio_traz_codigos_amostrados_em_cada_base_na_ordem_recebida(
     assert relatorio["codigos_amostrados", "cadastro"][0] == "3"
 
 
+def test_conferir_carga_aceita_mes_vazio_logo_depois_do_alvo_do_teste(
+    engine: Engine, carregar: Carregar
+) -> None:
+    """É o caso real: julho de 2026 falta na fonte, e o alvo do teste termina em junho."""
+    mes = FIM_ALVO_TESTE + timedelta(days=1)
+    operacoes = sum(operacoes_padrao().values(), [])
+    sem_o_mes = [op for op in operacoes if not op[1].endswith(f"{mes:/%m/%Y}")]
+    assert len(sem_o_mes) < len(operacoes)
+    carregar(sem_o_mes, sum(cadastro_padrao().values(), []))
+    with engine.connect() as conn:
+        assert conferir_carga(conn, 10)[1] == date(2026, 11, 30)
+
+
 def test_conferir_carga_reune_as_checagens_no_relatorio(
     engine: Engine, carregar: Carregar, tmp_path: Path
 ) -> None:

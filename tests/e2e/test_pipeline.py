@@ -17,6 +17,7 @@ import pytest
 from sqlalchemy import make_url, text
 
 from projeto_a.config import RAIZ, get_database_url
+from projeto_a.cortes import CORTES
 from projeto_a.db import criar_engine
 from projeto_a.download import MANIFEST
 from tests.fixtures.sintetico import cenario_volumoso, gravar_lote
@@ -262,11 +263,10 @@ def test_repetir_o_mesmo_lote_da_os_mesmos_arquivos(ambiente: Ambiente) -> None:
 def test_lote_b_recusado_autorizado_com_falha_e_retomado(ambiente: Ambiente) -> None:
     """B só difere de A nas operações do alvo do teste."""
     operacoes, cadastro = cenario_volumoso()
-    fim = datetime(2025, 12, 31)
-    do_teste = [i for i, op in enumerate(operacoes["2026"])
-                if datetime.strptime(op[1], "%d/%m/%Y") > fim]  # fmt: skip
-    # A última operação garante a cobertura até 30/11/2026 e fica.
-    retiradas = set(do_teste[:-1][::20])
+    teste = CORTES[-1]
+    datas = [datetime.strptime(op[1], "%d/%m/%Y").date() for op in operacoes["2026"]]
+    do_teste = [i for i, dia in enumerate(datas) if teste.data < dia <= teste.fim_alvo]
+    retiradas = set(do_teste[::20])
     operacoes["2026"] = [op for i, op in enumerate(operacoes["2026"]) if i not in retiradas]
     assert retiradas
     publicado = ambiente.foto()

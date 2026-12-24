@@ -148,6 +148,14 @@
 - **Date**: 2026-12-23
 - **Status**: active
 
+### AD-015
+- **Decision**: Depois da avaliação registrada, código novo não altera os arquivos de cálculo da tabela de AD-010, `versoes.py`, `privacidade.py`, `uv.lock` nem `.python-version`. Ele importa o que existe. SQL novo usa prefixos fora de `0xx` e de `100` a `140`. Uma dependência nova que o pipeline não usa entra num projeto `uv` próprio, com seu `uv.lock`. Antes de cada commit, conferir que as três versões ainda são as da última entrada de `reports/teste_registro.json`.
+- **Reason**: Qualquer mudança nesses arquivos invalida a carga, a base ou os modelos, e reproduzir o teste passaria a exigir `--nova-avaliacao`. O FastAPI da feature 05 é o primeiro caso.
+- **Trade-off**: Uso de duas funções privadas de `treino.py`, de uma troca temporária de constante em `carga.py` e de um segundo projeto no CI. Uma correção real nesses arquivos continua possível, com nova avaliação registrada e citada no README.
+- **Scope**: feature 05 e extensões posteriores
+- **Date**: 2026-12-23
+- **Status**: proposed; passa a active com a aprovação do design 05
+
 ## Primeira revisão das specs — 2026-12-21
 
 Os nove achados foram incorporados às specs, designs e tarefas correspondentes, a pedido do usuário. Os casos abaixo são critérios para a implementação futura; ainda não existe código do pipeline para executá-los.
@@ -237,12 +245,13 @@ Os dois cabeçalhos foram conferidos nos ZIPs de 2026 e transcritos no design 01
 - **In-progress** (file:line): none
 - **Next step**: T7 da feature 04: tornar o repositório público. Ela exige duas coisas: o "sim" explícito do usuário no chat, e as features 02 a 04 no `main`, com o teste de política de arquivos verde lá. **Não alterar `uv.lock`, `.python-version`, `versoes.py`, `privacidade.py` nem os arquivos de cálculo da tabela de AD-010 sem necessidade.** Uma dependência nova, como o FastAPI da feature 05, muda `uv.lock` e com isso as três versões. A base e os modelos teriam de ser refeitos, e `avaliar-teste` recusaria repetir a avaliação sem `--nova-avaliacao`. Os modelos ficam só nesta máquina, em `models/`, fora do git. Alterar `qualidade.py` obriga a refazer `carregar` e `variaveis` (cerca de 6 minutos); alterar `cortes.py`, `variaveis.py` ou os SQL 100 a 140, só `variaveis` (cerca de 1 minuto). Se o calendário mudar, refazer também `carregar`, para atualizar as janelas de `qualidade_carga.csv`. O alvo do teste só pode ser agregado na avaliação registrada.
 - **Blockers / pendências**:
-  1. A spec da feature 05 ainda diz que o pg_cron não roda nesta máquina (AD-002). Com o contêiner de AD-012 isso precisa ser revisto.
+  1. Feature 05 com design e tasks em Draft (2026-12-23), à espera de aprovação e da decisão sobre a API. O contêiner de AD-012 é Linux, mas a imagem `postgres:17` não traz o pg_cron: a spec foi corrigida.
   2. As premissas com `Confirmed? = n` continuam à espera do usuário. Contagens abaixo de 100 por classe e nas checagens técnicas por arquivo são publicadas, como prevê o design 01.
   3. O ZIP do cadastro de 2021 é de 2026-05-03 e os outros 13 são de 2026-12-05. O efeito nos campos de situação de 2021 não foi medido; eles não entram no modelo (AD-006).
   4. APIs da feature 03 conferidas rodando scikit-learn 1.10.0 e lifelines 0.30.3 em 2026-12-21: `categorical_features="from_dtype"` é o padrão do boosting, que recusa categórica com mais de 255 valores (daí o `RareGrouper`); `shuffle` e `random_state` do `TargetEncoder` estão obsoletos; os valores de referência do log-rank e do IC do Kaplan-Meier na spec 02 saíram dessa execução.
   5. Limitação dos dados para o README: todas as 6.842.508 linhas do cadastro têm país `BRASIL`. A UF `EX` e a região `Exterior` existem no código, mas ficam vazias; os dados não identificam investidores do exterior.
   6. `m` usa o ano inicial configurado, e não o início de cobertura registrado na carga; hoje os dois são 2023-01-01. `CORTE_TESTE` em 2025-11-30 ou antes falha já na importação. Uma execução que falha deixa em `reports/` o CSV anterior.
   7. O repositório não tem `.gitattributes`. `sha256_metricas` foi calculado com quebras LF; um checkout no Windows com `core.autocrlf=true` pode gravar CRLF e dar outro hash. O código não compara esse hash com o arquivo, mas uma conferência na feature 04 precisa normalizar as quebras.
+  8. **Julho de 2026 não existe na fonte** (achado em 2026-12-23). O CSV de operações de 2026, lido direto do ZIP e sem amostra, tem 1,73 milhão de linhas em junho, nenhuma em julho e 1,56 milhão em agosto. O mês está dentro do alvo do teste, (2026-05-31, 2026-11-30]: quem só comprou em julho conta como abandono. A QUA-02 olha só a última data e não detecta. Estimativa sem usar o teste: apagar o segundo mês da janela do alvo aumenta a taxa de abandono em 2,8, 3,2, 2,7 e 4,4 p.p. nos quatro cortes de treino e validação. O efeito no teste não foi medido. Causa desconhecida. O README já informa a lacuna (`3ea437a`). Em 2026-12-23 o portal não tinha arquivo corrigido nem aviso: mesmo tamanho e `last_modified` do manifesto. Corrigir a QUA-02 para detectar um mês vazio muda `versao_carga`; só junto com uma nova avaliação.
 - **Uncommitted files**: none
 - **Branch**: `feat/04-readme-publicacao`, criada de `feat/03-modelos-avaliacao` e enviada ao GitHub, sem pull request. Os pull requests 1, 2 e 3 estão unidos, mas o 2 e o 3 entraram em `feat/01-dados-amostra` e `feat/02-variaveis-hipoteses`, e não no `main`. O `main` só tem a feature 01.

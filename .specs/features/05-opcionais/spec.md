@@ -1,6 +1,6 @@
 # 05 — Opcionais: sensibilidade da janela, carga mensal e API — Specification
 
-**Status**: Draft (design e tasks escritos em 2026-12-23, à espera de aprovação; execução depois da feature 04)
+**Status**: Aprovado em 2026-12-24 para T1 a T12. A decisão sobre a API (T13 e T14) continua em aberto. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
 **PRD**: Projeto A (RF13, RF15, RF16, todos Opcionais; questão em aberto "o projeto entrega uma API ou só o relatório?")
 **Scope**: Large se tudo for feito; cada história é independente e pode ser feita sozinha
 

@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/05-opcionais/design.md`
-**Status**: Draft (2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
+**Status**: Aprovado em 2026-12-24 para T1 a T12. A decisão sobre a API (T13 e T14) continua em aberto (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
 
 ---
 
@@ -57,7 +57,7 @@ O comando de identidade passou em 2026-12-23, com a segunda avaliação (`c21308
 
 ## Execution Plan
 
-Pré-requisito: feature 04 concluída, inclusive o README reescrito para a segunda avaliação e a publicação. As fases 2 e 3 são independentes: qualquer uma pode ser feita sozinha depois da fase 1.
+Pré-requisito: feature 04 concluída, inclusive o README reescrito para a segunda avaliação e a publicação. Em 2026-12-24 o usuário mandou começar antes da publicação (T7 da feature 04, ainda aberta). As fases 2 e 3 são independentes: qualquer uma pode ser feita sozinha depois da fase 1.
 
 ### Phase 1: Base comum (Sequential)
 

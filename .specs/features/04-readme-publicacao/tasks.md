@@ -66,10 +66,10 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 - Skill: `dataviz` (cores, eixos e legendas antes da primeira linha de gráfico)
 
 **Done when**:
-- [ ] Com CSVs mínimos, os 5 PNGs são criados sem abrir conexão ao banco (o teste falha se `db.criar_engine` for chamado)
-- [ ] CSV ausente devolve código 1 citando arquivo e comando. Curvas omitem grupos suprimidos e valores pendentes. Sem grupo elegível o PNG indica a supressão e não representa os valores como zeros
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Passam casos de figuras, supressão e CSV ausente
+- [x] Com CSVs mínimos, os 5 PNGs são criados sem abrir conexão ao banco (o teste falha se `db.criar_engine` for chamado)
+- [x] CSV ausente devolve código 1 citando arquivo e comando. Curvas omitem grupos suprimidos e valores pendentes. Sem grupo elegível o PNG indica a supressão e não representa os valores como zeros
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Passam casos de figuras, supressão e CSV ausente
 
 **Tests**: unit
 **Gate**: quick

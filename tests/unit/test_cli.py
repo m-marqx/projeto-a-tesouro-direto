@@ -19,6 +19,7 @@ COMANDOS = (
     "figuras",
     "all",
     "sensibilidade",
+    "atualizar",
 )
 ETAPAS_DO_ALL = (
     "baixar",

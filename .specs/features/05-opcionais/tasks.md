@@ -349,18 +349,18 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] Primeira execução, sem lote aplicado: aplica A. A segunda termina com código 0 e não muda `risco_atual`, o lote nem o `xmin` das linhas
-- [ ] Baixar B e falhar na pontuação: A continua vigente. Repetir com B em cache, sem mudar bytes: B é publicado uma vez. A execução seguinte não grava nada
-- [ ] O mesmo com a falha entre as duas escritas da publicação
-- [ ] Apagar `risco_atual` com os arquivos em cache: recalcula
-- [ ] `hoje` em 2027-02-10, com o ZIP de 2027: aplica o corte de 2027-01-31. `config.ANOS_OPERACOES` continua de 2023 a 2026
-- [ ] Portal fora do ar e cobertura insuficiente: código 1, lote anterior vigente
-- [ ] Modelo incompatível: código 1 antes de consultar o portal
-- [ ] Trava ocupada: código 1 antes de consultar o portal. Depois de uma falha, a trava está livre
-- [ ] O schema histórico, `data/raw`, `models/`, `reports/` e o registro ficam iguais, por hash, em todos os casos
-- [ ] O log cita os arquivos novos e o número de linhas gravadas, sem nenhum código de investidor
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 10 novos pass
+- [x] Primeira execução, sem lote aplicado: aplica A. A segunda termina com código 0 e não muda `risco_atual`, o lote nem o `xmin` das linhas
+- [x] Baixar B e falhar na pontuação: A continua vigente. Repetir com B em cache, sem mudar bytes: B é publicado uma vez. A execução seguinte não grava nada
+- [x] O mesmo com a falha entre as duas escritas da publicação
+- [x] Apagar `risco_atual` com os arquivos em cache: recalcula
+- [x] `hoje` em 2027-02-10, com o ZIP de 2027: aplica o corte de 2027-01-31. `config.ANOS_OPERACOES` continua de 2023 a 2026
+- [x] Portal fora do ar e cobertura insuficiente: código 1, lote anterior vigente
+- [x] Modelo incompatível: código 1 antes de consultar o portal
+- [x] Trava ocupada: código 1 antes de consultar o portal. Depois de uma falha, a trava está livre
+- [x] O schema histórico, `data/raw`, `models/`, `reports/` e o registro ficam iguais, por hash, em todos os casos
+- [x] O log cita os arquivos novos e o número de linhas gravadas, sem nenhum código de investidor
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 10 novos pass
 
 **Tests**: integration
 **Gate**: build

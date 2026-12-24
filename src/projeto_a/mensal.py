@@ -16,16 +16,17 @@ import numpy as np
 import pandas as pd
 from sqlalchemy import Connection, Engine, make_url, text
 
-from projeto_a import carga, variaveis
+from projeto_a import carga, config, variaveis
 from projeto_a.amostra import bucket
 from projeto_a.avaliacao import ordenar
 from projeto_a.config import CODIGO_COMPRA, DATASET_CADASTRO, get_database_url
-from projeto_a.congelado import Avaliado
+from projeto_a.congelado import Avaliado, carregar_avaliado
 from projeto_a.cortes import CoberturaInsuficiente, Corte, fim_do_mes
 from projeto_a.db import SQL_DIR, CargaError, criar_engine, executar_sql
-from projeto_a.download import ItemManifest, nome_arquivo
+from projeto_a.download import ItemManifest, baixar_bases, nome_arquivo
 from projeto_a.modelos import ranking
-from projeto_a.versoes import ETAPAS, versao_etapa
+from projeto_a.qualidade import checar_codigo_compra
+from projeto_a.versoes import ETAPAS, exigir_versao, versao_etapa
 
 log = logging.getLogger(__name__)
 
@@ -248,3 +249,60 @@ def publicar_lote(conn: Connection, risco: pd.DataFrame, lote: Mapping[str, Any]
         {"lote": json.dumps(lote), "n": n, "soma": soma},
     )
     conn.commit()
+
+
+def atualizar(hoje: date) -> None:
+    """Publica o risco do último mês fechado, ou nada se o lote já é o vigente.
+
+    Uma falha em qualquer ponto deixa o lote anterior: a repetição refaz a carga inteira.
+    """
+    with criar_engine().connect() as conn:
+        avaliado = carregar_avaliado(conn, config.MODELS_DIR, config.REPORTS_DIR)
+    corte = corte_mensal(hoje, avaliado.contexto["meses_historico_vencimentos"])
+    engine = criar_engine_mensal()
+    try:
+        with engine.connect() as conn:
+            conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}"))
+            conn.commit()
+            # Antes do download, porque a pasta também é compartilhada. A trava é da sessão:
+            # passa pelos commits e só sai quando a conexão fecha.
+            if not conn.scalar(text("SELECT pg_try_advisory_lock(hashtext(current_schema()))")):
+                raise CargaError("Outra execução de `atualizar` ou o recálculo está em curso.")
+            conn.commit()
+            _atualizar_com_trava(engine, conn, corte, avaliado)
+    finally:
+        # Fecha as conexões do pool: numa delas a trava continuaria presa.
+        engine.dispose()
+
+
+def _atualizar_com_trava(
+    engine: Engine, conn: Connection, corte: Corte, avaliado: Avaliado
+) -> None:
+    pasta = config.RAW_DIR.parent / "mensal"
+    anos = tuple(range(config.ANOS_OPERACOES[0], corte.data.year + 1))
+    baixar_bases(pasta, anos)
+    manifesto = validar_lote_mensal(pasta, anos)
+    lote = identidade(manifesto, corte, avaliado)
+    if lote_vigente(conn, lote):
+        log.info("Corte %s: o lote já está aplicado, nada a gravar", corte.data)
+        return
+    conn.commit()
+
+    carregar_lote(engine, pasta, manifesto, lote["amostra"]["pct"])
+    checar_codigo_compra(conn)
+    conferir_cobertura(conn, corte)
+    gravar_corte(conn, corte)
+    criar_procedimento(conn)
+    conn.commit()
+    conn.execute(text("CALL recalcular_variaveis()"))
+    conn.commit()
+
+    risco = pontuar(variaveis.ler_base(conn, ["teste"]), avaliado)
+    exigir_versao("mensal", lote["versao_mensal"])
+    publicar_lote(conn, risco, lote)
+    log.info(
+        "Corte %s: %d linhas gravadas em risco_atual, probabilidade média %.4f",
+        corte.data,
+        len(risco),
+        risco["probabilidade"].mean(),
+    )

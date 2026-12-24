@@ -1,7 +1,7 @@
 """DOC-01 a DOC-07: o README diz o que os CSVs dizem, na ordem da spec."""
 
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from math import ceil
 from pathlib import Path
 
@@ -9,7 +9,8 @@ import pandas as pd
 import pytest
 
 from projeto_a.config import RAIZ
-from projeto_a.cortes import CORTES
+from projeto_a.cortes import CORTE_TESTE, CORTES
+from projeto_a.sensibilidade import montar_janelas
 
 REPORTS = RAIZ / "reports"
 README = (RAIZ / "README.md").read_text(encoding="utf-8")
@@ -24,6 +25,7 @@ SECOES = [
     "Estrutura do repositório",
     "Licença",
 ]
+METRICAS_VALIDACAO = ("pr_auc", "roc_auc", "brier", "captura_10")
 NOMES = {"recencia": "a recência", "logistica": "a regressão logística"}
 NUMERO = re.compile(r"(?<![\w.,])\d{1,3}(?:\.\d{3})+(?:,\d+)?|(?<![\w.,])\d+,\d+")
 # Regras do projeto, e não resultados: tolerâncias, tamanho do download e exemplo do glossário.
@@ -172,6 +174,7 @@ def test_resultados_na_ordem_da_spec() -> None:
         "O que pesa na previsão",
         "Auditoria",
         "Hipóteses",
+        "Sensibilidade da janela",
     ]
 
 
@@ -436,6 +439,57 @@ def test_frases_dos_resultados_dizem_o_que_os_csvs_dizem() -> None:
         ],
     }
     assert [f for s, frases in esperadas.items() for f in frases if f not in secao(s)] == []
+
+
+def test_sensibilidade_repete_o_csv_e_declara_a_sobreposicao() -> None:
+    texto = secao("Resultados").split("### Sensibilidade da janela", 1)[1]
+    tabela = pd.read_csv(REPORTS / "sensibilidade_janela.csv")
+    contexto = pd.read_json(REPORTS / "teste_registro.json")["contexto"].iloc[-1]
+    levado = next(m for m in contexto["modelos"] if m.startswith("hgb"))
+    janelas = montar_janelas(CORTE_TESTE, date.fromisoformat(contexto["inicio_cobertura"]))
+    assert len(tabela) == 18
+    for janela, (meses, linhas) in zip(janelas, tabela.groupby("janela_meses"), strict=True):
+        pr_auc = linhas.set_index("modelo")["pr_auc"]
+        fim = date.fromisoformat(linhas["fim_alvo"].iloc[0])
+        assert (meses, fim) == (janela.meses, janela.validacao.fim_alvo)
+        assert pr_auc["logistica"] > pr_auc["recencia"]
+        celulas = [
+            f"{meses} meses",
+            f"{fim:%d/%m/%Y}",
+            str(linhas["cortes_de_treino"].iloc[0].count(";") + 1),
+            f"{num(linhas['taxa_base'].iloc[0] * 100, 1)}%",
+            *(num(pr_auc[m], 3) for m in ("recencia", "logistica", levado)),
+        ]
+        assert f"| {' | '.join(celulas)} |" in texto
+
+    doze, teste = janelas[-1], CORTES[-1]
+    dia_seguinte = timedelta(days=1)
+    assert tabela.groupby("janela_meses")["sobrepoe_teste"].all().tolist() == [False, False, True]
+    n = f"{tabela['n'].iloc[0]:,}".replace(",", ".")
+    for trecho in (
+        f"os mesmos {n} investidores e as mesmas variáveis",
+        "A comparação é descritiva",
+        "o corte de teste não foi pontuado",
+        "**O alvo de 12 meses contém todo o período do alvo de teste.** O primeiro vai de "
+        f"{doze.validacao.data + dia_seguinte:%d/%m/%Y} a {doze.validacao.fim_alvo:%d/%m/%Y}, e o "
+        f"segundo, de {teste.data + dia_seguinte:%d/%m/%Y} a {teste.fim_alvo:%d/%m/%Y}.",
+        "não confirma o resultado do teste de forma independente",
+        "**12 meses usa dois cortes de treino, e não três.**",
+        "tem o mesmo sentido nas três janelas",
+    ):
+        assert trecho in texto
+    assert not re.search(r"melhor|pior|vence|ideal|recomend", texto, flags=re.I)
+
+
+def test_seis_meses_da_sensibilidade_sao_os_da_validacao() -> None:
+    seis = pd.read_csv(REPORTS / "sensibilidade_janela.csv").query("janela_meses == 6")
+    validacao = pd.read_csv(REPORTS / "validacao.csv")
+    comuns = ["modelo", "cortes_de_treino", "n", "taxa_base", *METRICAS_VALIDACAO]
+    exatas, decimais = comuns[:3], comuns[3:]
+    assert seis[exatas].to_numpy().tolist() == validacao[exatas].to_numpy().tolist()
+    assert seis[decimais].to_numpy() == pytest.approx(
+        validacao[decimais].to_numpy(), abs=1e-4, rel=0
+    )
 
 
 def test_imagens_citadas_existem_e_sao_as_cinco() -> None:

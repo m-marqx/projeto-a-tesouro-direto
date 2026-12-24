@@ -6,16 +6,28 @@ Análise descritiva: nada é escolhido, calibrado ou salvo, e o corte de teste n
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
+from sqlalchemy import Connection
 
-from projeto_a import variaveis
-from projeto_a.config import SEED
+from projeto_a import cortes, variaveis
+from projeto_a.avaliacao_teste import (
+    COLUNAS_VALIDACAO,
+    DivergenciaReproducao,
+    conferir_reproducao,
+    ler_referencia,
+)
+from projeto_a.config import CODIGO_COMPRA, SEED
+from projeto_a.congelado import carregar_avaliado
 from projeto_a.cortes import Corte, montar_cortes
+from projeto_a.db import executar_sql
 from projeto_a.modelos import CANDIDATOS, ranking
-from projeto_a.treino import _descrever, _medir, ajustar, entradas
+from projeto_a.treino import _descrever, _medir, ajustar, entradas, gravar_tabela
+from projeto_a.versoes import VersaoError
 
 JANELAS = (3, 6, 12)
+RELATORIO = "sensibilidade_janela.csv"
 
 
 @dataclass(frozen=True)
@@ -86,3 +98,49 @@ def comparar_janelas(
                 }
             )
     return pd.DataFrame(tabela)
+
+
+def ler_proximas(conn: Connection, janelas: Iterable[Janela]) -> pd.DataFrame:
+    """Primeira compra depois de cada corte, até o maior fim de alvo em que ele é usado."""
+    limites: dict[date, date] = {}
+    for janela in janelas:
+        for corte in (*janela.treinos, janela.validacao):
+            limites[corte.data] = max(corte.fim_alvo, limites.get(corte.data, corte.fim_alvo))
+    linhas = executar_sql(
+        conn,
+        "200_proxima_compra.sql",
+        {"cortes": list(limites), "limites": list(limites.values()), "compra": CODIGO_COMPRA},
+    )
+    return pd.DataFrame(linhas.all(), columns=list(linhas.keys()))
+
+
+def _conferir_seis_meses(tabela: pd.DataFrame, validacao_csv: Path) -> None:
+    """As linhas de 6 meses precisam ser as seis de `validacao.csv`, dentro da tolerância."""
+    seis = tabela.loc[tabela["janela_meses"] == 6, list(COLUNAS_VALIDACAO)]
+    atual = [
+        {c: None if pd.isna(v) else v for c, v in linha.items()}
+        for linha in seis.to_dict("records")
+    ]
+    try:
+        conferir_reproducao(ler_referencia(validacao_csv, COLUNAS_VALIDACAO), atual, "validação")
+    except DivergenciaReproducao:
+        # A mensagem original sugere outra avaliação do teste, que aqui não resolveria nada.
+        raise DivergenciaReproducao(
+            f"As linhas de 6 meses não reproduzem {validacao_csv}: nada foi publicado. Confira se "
+            "o arquivo foi alterado ou se o ambiente mudou desde o treino."
+        ) from None
+
+
+def rodar_sensibilidade(conn: Connection, models_dir: Path, reports_dir: Path) -> list[Path]:
+    """Publica as 18 linhas, se a avaliação está concluída e as de 6 meses se reproduzem."""
+    avaliado = carregar_avaliado(conn, models_dir, reports_dir)
+    inicio = date.fromisoformat(avaliado.contexto["inicio_cobertura"])
+    janelas = montar_janelas(cortes.CORTE_TESTE, inicio)
+    base = variaveis.ler_base(conn, ["treino", "validacao"])
+    tabela = comparar_janelas(base, ler_proximas(conn, janelas), janelas)
+    _conferir_seis_meses(tabela, reports_dir / "validacao.csv")
+    if variaveis.exigir_base_atual(conn) != avaliado.metadados:
+        raise VersaoError("A base mudou durante a análise: rode `sensibilidade` de novo.")
+    destino = reports_dir / RELATORIO
+    gravar_tabela(tabela, destino)
+    return [destino]

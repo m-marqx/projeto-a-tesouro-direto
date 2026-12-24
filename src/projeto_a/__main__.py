@@ -34,6 +34,7 @@ from projeto_a.figuras import gerar_todas
 from projeto_a.hipoteses import rodar
 from projeto_a.publicacao import PublicacaoError, limpar, preparar, publicar, recuperar
 from projeto_a.qualidade import ChecagemFalhou
+from projeto_a.sensibilidade import rodar_sensibilidade
 from projeto_a.treino import MANIFEST_MODELOS, rodar_treino
 from projeto_a.variaveis import (
     LeakageError,
@@ -53,6 +54,7 @@ COMANDOS = {
     "avaliar-teste": "avalia uma vez no corte de teste",
     "figuras": "gera as figuras",
     "all": "roda o pipeline inteiro",
+    "sensibilidade": "refaz a validação com alvos de 3, 6 e 12 meses",
 }
 ETAPAS = (
     "baixar",
@@ -118,6 +120,8 @@ def rodar_etapa(
             return rodar(conn, reports_dir)
         if etapa == "treinar":
             return rodar_treino(conn, models_dir, reports_dir)
+        if etapa == "sensibilidade":
+            return rodar_sensibilidade(conn, models_dir, reports_dir)
         return rodar_avaliacao(
             conn,
             models_dir,

@@ -4,8 +4,8 @@ import sys
 import psycopg
 import pytest
 
-from projeto_a.__main__ import main
-from projeto_a.config import ConfigError
+from projeto_a.__main__ import ETAPAS, main
+from projeto_a.config import RAIZ, ConfigError
 from projeto_a.download import DownloadError, PortalError
 from projeto_a.variaveis import LeakageError
 
@@ -18,6 +18,16 @@ COMANDOS = (
     "avaliar-teste",
     "figuras",
     "all",
+    "sensibilidade",
+)
+ETAPAS_DO_ALL = (
+    "baixar",
+    "carregar",
+    "variaveis",
+    "hipoteses",
+    "treinar",
+    "avaliar-teste",
+    "figuras",
 )
 
 
@@ -27,6 +37,15 @@ def test_ajuda_lista_os_comandos() -> None:
     ).stdout
     linhas = {linha.split()[0] for linha in saida.splitlines() if linha.strip()}
     assert set(COMANDOS) <= linhas
+
+
+def test_makefile_chama_todos_os_comandos() -> None:
+    primeira = (RAIZ / "Makefile").read_text(encoding="utf-8").splitlines()[0]
+    assert set(primeira.removeprefix("COMANDOS := ").split()) == set(COMANDOS)
+
+
+def test_all_continua_com_as_sete_etapas() -> None:
+    assert ETAPAS == ETAPAS_DO_ALL
 
 
 @pytest.mark.parametrize(

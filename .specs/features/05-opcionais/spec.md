@@ -1,7 +1,7 @@
 # 05 — Opcionais: sensibilidade da janela, carga mensal e API — Specification
 
-**Status**: Sensibilidade e carga mensal (OPC-01 a OPC-07, T1 a T12) implementadas em 2026-12-24. A API (OPC-08 a OPC-11, T13 e T14) espera a decisão do usuário. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
-**PRD**: Projeto A (RF13, RF15, RF16, todos Opcionais; questão em aberto "o projeto entrega uma API ou só o relatório?")
+**Status**: Sensibilidade e carga mensal (OPC-01 a OPC-07, T1 a T12) implementadas em 2026-12-24. Em 2026-12-24 o usuário decidiu a favor da API (OPC-08 a OPC-11, T13 e T14), em implementação. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
+**PRD**: Projeto A (RF13, RF15, RF16, todos Opcionais; questão "o projeto entrega uma API ou só o relatório?", decidida em 2026-12-24: os dois)
 **Scope**: Large se tudo for feito; cada história é independente e pode ser feita sozinha
 
 ## Problem Statement
@@ -12,7 +12,7 @@ As três extensões só entrariam após a publicação. Em 2026-12-24, o usuári
 
 - [x] `reports/sensibilidade_janela.csv` com as métricas de validação para alvos de 3, 6 e 12 meses.
 - [x] Rotina mensal que carrega as novas operações e recalcula o risco. O comando `atualizar` não precisa do pg_cron; `sql/900_agenda.sql` agenda o recálculo auxiliar onde houver a extensão.
-- [ ] `GET /risco/{codigo}` devolvendo o risco de um investidor da amostra, se a questão em aberto for decidida a favor da API.
+- [ ] `GET /risco/{codigo}` devolvendo o risco de um investidor da amostra.
 
 ## Out of Scope
 
@@ -36,11 +36,11 @@ As três extensões só entrariam após a publicação. Em 2026-12-24, o usuári
 | Cobertura do corte mensal | A última operação pode estar até 4 dias antes do corte, e todo mês do histórico precisa ter operações | Não há operação em fim de semana nem feriado bancário: em 16 dos 46 meses com dados, a última é anterior ao fim do mês, em até 3 dias. O corte de 2027-01-31 cai num domingo | n |
 | Julho de 2026 ausente na fonte | O CSV de operações de 2026 não tem nenhuma linha de julho. Os cortes de AD-004 terminam antes dele, então só a carga mensal é afetada: tratar como lacuna conhecida, avisar e continuar. Qualquer outro mês vazio para a carga mensal | Parar bloquearia `atualizar` até o corte de 2027-07-31. A causa é desconhecida | n |
 | Dependência do FastAPI | Projeto `uv` próprio em `api/`, com seu `uv.lock` | Mudar o `uv.lock` da raiz invalida as três versões de AD-010 e exige outra avaliação do teste | n |
-| API ou só relatório | **Só relatório** até o usuário decidir; a API fica especificada aqui | Questão em aberto do PRD | n |
+| API ou só relatório | **Os dois**: o projeto entrega a API além do relatório | Questão em aberto do PRD, decidida pelo usuário em 2026-12-24 | y |
 | Conteúdo da API | Código, corte, probabilidade calibrada, decil de risco e versão do modelo; nenhum campo do cadastro | Privacidade (RNF06) e AD-008 | n |
 | Fonte da API | Tabela `risco_atual` pré-calculada; a API só lê | Resposta rápida e sem lógica de modelo no serviço | n |
 
-**Open questions:** "API ou só relatório?" segue aberta no PRD; o padrão acima vale até a decisão.
+**Open questions:** nenhuma. "API ou só relatório?", aberta no PRD, foi decidida pelo usuário em 2026-12-24: o projeto entrega os dois.
 
 ---
 
@@ -86,7 +86,7 @@ As três extensões só entrariam após a publicação. Em 2026-12-24, o usuári
 
 **User Story**: Como sistema de CRM, quero consultar o risco de um investidor da amostra por HTTP.
 
-**Why P3**: RF16 é Opcional no PRD e depende da questão em aberto.
+**Why P3**: RF16 é Opcional no PRD. O usuário decidiu fazê-la em 2026-12-24.
 
 **Acceptance Criteria**:
 
@@ -126,12 +126,12 @@ As três extensões só entrariam após a publicação. Em 2026-12-24, o usuári
 | OPC-05 | P3: Carga mensal (AC1, AC3) | RF15 | Execute | Verified |
 | OPC-06 | P3: Carga mensal (AC2) | RF15 | Execute | Verified |
 | OPC-07 | P3: Carga mensal (AC4, AC5) | RF15 | Execute | Verified |
-| OPC-08 | P3: API (AC1) | RF16, RNF06 | Tasks | Pending: decisão sobre a API |
-| OPC-09 | P3: API (AC3) | RF16 | Tasks | Pending: decisão sobre a API |
-| OPC-10 | P3: API (AC2) | RF16 | Tasks | Pending: decisão sobre a API |
-| OPC-11 | P3: API (AC4) | RF16 | Tasks | Pending: decisão sobre a API |
+| OPC-08 | P3: API (AC1) | RF16, RNF06 | Execute | In Tasks |
+| OPC-09 | P3: API (AC3) | RF16 | Execute | In Tasks |
+| OPC-10 | P3: API (AC2) | RF16 | Execute | In Tasks |
+| OPC-11 | P3: API (AC4) | RF16 | Execute | In Tasks |
 
-**Coverage:** 11 total, 11 mapped to tasks, 0 unmapped. OPC-08 a OPC-11 (T13 e T14) só são executados se a questão da API for decidida a favor.
+**Coverage:** 11 total, 11 mapped to tasks, 0 unmapped.
 
 ---
 

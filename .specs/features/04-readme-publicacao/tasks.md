@@ -166,11 +166,11 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] Primeiro parágrafo com o escolhido, o par principal concorrente − recência, IC de PR-AUC e captura do escolhido conferidos contra os CSVs. Testar também o texto quando a recência vence
-- [ ] Ordem do DOC-02, fontes por número, glossário, reprodução e aviso ODbL. Incluir limitações, supressões, decisão de calibração na validação e desvios observados no teste. Checar o exemplo com 0,04 na validação e 0,08 no teste
-- [ ] `LICENSE` MIT
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
-- [ ] Passam os testes de estrutura, cenários de escolha e calibração, imagens e licença
+- [x] Primeiro parágrafo com o escolhido, o par principal concorrente − recência, IC de PR-AUC e captura do escolhido conferidos contra os CSVs. Testar também o texto quando a recência vence
+- [x] Ordem do DOC-02, fontes por número, glossário, reprodução e aviso ODbL. Incluir limitações, supressões, decisão de calibração na validação e desvios observados no teste. Checar o exemplo com 0,04 na validação e 0,08 no teste
+- [x] `LICENSE` MIT
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] Passam os testes de estrutura, cenários de escolha e calibração, imagens e licença
 
 **Tests**: unit
 **Gate**: build

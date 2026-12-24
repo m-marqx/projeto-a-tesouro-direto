@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/05-opcionais/design.md`
-**Status**: Aprovado em 2026-12-24 para T1 a T12. A decisão sobre a API (T13 e T14) continua em aberto (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
+**Status**: T1 a T12 feitas em 2026-12-24. T13 e T14 não começaram: a decisão sobre a API continua em aberto (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
 
 ---
 

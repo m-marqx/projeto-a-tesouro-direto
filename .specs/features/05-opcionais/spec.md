@@ -1,6 +1,6 @@
 # 05 — Opcionais: sensibilidade da janela, carga mensal e API — Specification
 
-**Status**: Aprovado em 2026-12-24 para T1 a T12. A decisão sobre a API (T13 e T14) continua em aberto. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
+**Status**: Sensibilidade e carga mensal (OPC-01 a OPC-07, T1 a T12) implementadas em 2026-12-24. A API (OPC-08 a OPC-11, T13 e T14) espera a decisão do usuário. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
 **PRD**: Projeto A (RF13, RF15, RF16, todos Opcionais; questão em aberto "o projeto entrega uma API ou só o relatório?")
 **Scope**: Large se tudo for feito; cada história é independente e pode ser feita sozinha
 
@@ -10,8 +10,8 @@ As três extensões só entram após a publicação. A sensibilidade descreve co
 
 ## Goals
 
-- [ ] `reports/sensibilidade_janela.csv` com as métricas de validação para alvos de 3, 6 e 12 meses.
-- [ ] Rotina mensal que carrega as novas operações e recalcula o risco, se houver ambiente com pg_cron.
+- [x] `reports/sensibilidade_janela.csv` com as métricas de validação para alvos de 3, 6 e 12 meses.
+- [x] Rotina mensal que carrega as novas operações e recalcula o risco. O comando `atualizar` não precisa do pg_cron; `sql/900_agenda.sql` agenda o recálculo auxiliar onde houver a extensão.
 - [ ] `GET /risco/{codigo}` devolvendo o risco de um investidor da amostra, se a questão em aberto for decidida a favor da API.
 
 ## Out of Scope
@@ -119,17 +119,17 @@ As três extensões só entram após a publicação. A sensibilidade descreve co
 
 | Requirement ID | Story | PRD | Phase | Status |
 | -------------- | ----- | --- | ----- | ------ |
-| OPC-01 | P3: Sensibilidade (AC1) | RF13 | Tasks | In Tasks |
-| OPC-02 | P3: Sensibilidade (AC2) | RF13 | Tasks | In Tasks |
-| OPC-03 | P3: Sensibilidade (AC3, AC5) | RF13 | Tasks | In Tasks |
-| OPC-04 | P3: Sensibilidade (AC4) | RF13 | Tasks | In Tasks |
-| OPC-05 | P3: Carga mensal (AC1, AC3) | RF15 | Tasks | In Tasks |
-| OPC-06 | P3: Carga mensal (AC2) | RF15 | Tasks | In Tasks |
-| OPC-07 | P3: Carga mensal (AC4, AC5) | RF15 | Tasks | In Tasks |
-| OPC-08 | P3: API (AC1) | RF16, RNF06 | Tasks | In Tasks |
-| OPC-09 | P3: API (AC3) | RF16 | Tasks | In Tasks |
-| OPC-10 | P3: API (AC2) | RF16 | Tasks | In Tasks |
-| OPC-11 | P3: API (AC4) | RF16 | Tasks | In Tasks |
+| OPC-01 | P3: Sensibilidade (AC1) | RF13 | Execute | Done |
+| OPC-02 | P3: Sensibilidade (AC2) | RF13 | Execute | Done |
+| OPC-03 | P3: Sensibilidade (AC3, AC5) | RF13 | Execute | Done |
+| OPC-04 | P3: Sensibilidade (AC4) | RF13 | Execute | Done |
+| OPC-05 | P3: Carga mensal (AC1, AC3) | RF15 | Execute | Done |
+| OPC-06 | P3: Carga mensal (AC2) | RF15 | Execute | Done |
+| OPC-07 | P3: Carga mensal (AC4, AC5) | RF15 | Execute | Done |
+| OPC-08 | P3: API (AC1) | RF16, RNF06 | Tasks | Pending: decisão sobre a API |
+| OPC-09 | P3: API (AC3) | RF16 | Tasks | Pending: decisão sobre a API |
+| OPC-10 | P3: API (AC2) | RF16 | Tasks | Pending: decisão sobre a API |
+| OPC-11 | P3: API (AC4) | RF16 | Tasks | Pending: decisão sobre a API |
 
 **Coverage:** 11 total, 11 mapped to tasks, 0 unmapped. OPC-08 a OPC-11 (T13 e T14) só são executados se a questão da API for decidida a favor.
 
@@ -137,6 +137,6 @@ As três extensões só entram após a publicação. A sensibilidade descreve co
 
 ## Success Criteria
 
-- [ ] Sensibilidade publicada como análise descritiva, com sobreposição de 12 meses informada e seis referências de 6 meses reproduzidas.
-- [ ] Carga mensal retoma falhas, cobre a virada do ano e não regrava um lote já aplicado com sucesso.
+- [x] Sensibilidade publicada como análise descritiva, com sobreposição de 12 meses informada e seis referências de 6 meses reproduzidas.
+- [x] Carga mensal retoma falhas, cobre a virada do ano e não regrava um lote já aplicado com sucesso.
 - [ ] API responde 200, 404, 422 e 503 nos casos definidos, sem campo do cadastro.

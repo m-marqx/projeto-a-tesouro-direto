@@ -1,0 +1,128 @@
+[
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "96948ba0-60ff-4c2c-b72a-0efbc37fcb23",
+    "nome": "Investidores do Tesouro Direto até 2017",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/96948ba0-60ff-4c2c-b72a-0efbc37fcb23/download/investidorestesourodiretoate2017.zip",
+    "size": 43591923,
+    "last_modified": "2026-12-05T13:37:59.646560",
+    "sha256": "c76325a538bae1922fa9606f04f6a5f926bfee980b2b2fe54a01d9713102ca00"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "6962ca94-38a1-4066-a1a3-bed4a9272644",
+    "nome": "Investidores do Tesouro Direto de 2018",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/6962ca94-38a1-4066-a1a3-bed4a9272644/download/investidorestesourodireto2018.zip",
+    "size": 26975476,
+    "last_modified": "2026-12-05T13:33:47.645087",
+    "sha256": "c3119448874b8859f99b94c53d3ad73a52e3e1e9ca70635dec04c6175aa1a95a"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "1257e9cd-b434-4bce-b181-95670b46b1a8",
+    "nome": "Investidores do Tesouro Direto de 2019",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/1257e9cd-b434-4bce-b181-95670b46b1a8/download/investidorestesourodireto2019.zip",
+    "size": 59532071,
+    "last_modified": "2026-12-05T13:34:06.946785",
+    "sha256": "33baa430ceee9d4e382aeae351374e15d4480782602706afd2d40f3cad1ebae3"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "057eaf94-12e7-41e3-a480-869b5fb9d3ac",
+    "nome": "Investidores do Tesouro Direto de 2020",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/057eaf94-12e7-41e3-a480-869b5fb9d3ac/download/investidorestesourodireto2020.zip",
+    "size": 82249391,
+    "last_modified": "2026-12-05T13:34:34.064545",
+    "sha256": "1cddc2541836f332e938bf957e4168d34e49060c1a4213e6eb47d90ab427f9b3"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "26e4fd5d-d46b-44f9-948c-3235be81a596",
+    "nome": "Investidores do Tesouro Direto de 2021",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/26e4fd5d-d46b-44f9-948c-3235be81a596/download/investidorestesourodireto2021.zip",
+    "size": 176048788,
+    "last_modified": "2026-05-03T12:49:09.561729",
+    "sha256": "4064e4cb4295a15756adffc9fb68cb07f04e06f4df8577fbcffccc93efb8a2c1"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "ea4d0f68-88ea-4bec-9b96-ea991273b0fd",
+    "nome": "Investidores do Tesouro Direto de 2022",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/ea4d0f68-88ea-4bec-9b96-ea991273b0fd/download/investidorestesourodireto2022.zip",
+    "size": 169093972,
+    "last_modified": "2026-12-05T13:35:26.780680",
+    "sha256": "028af165a1324825329003de4d32e20ed9c78c5c4c769b09316d2543b44391a5"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "7ae294e2-fc61-4764-add8-6001662b30eb",
+    "nome": "Investidores do Tesouro Direto de 2023",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/7ae294e2-fc61-4764-add8-6001662b30eb/download/investidorestesourodireto2023.zip",
+    "size": 128949569,
+    "last_modified": "2026-12-05T13:36:07.096083",
+    "sha256": "334c91750ebd731d29d965f15e64f33d30a762a1ba341891e13c0979ab163d2e"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "85958d35-45a6-489e-b664-2a8287de0b24",
+    "nome": "Investidores do Tesouro Direto de 2024",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/85958d35-45a6-489e-b664-2a8287de0b24/download/investidorestesourodireto2024.zip",
+    "size": 127971767,
+    "last_modified": "2026-12-05T13:36:46.703455",
+    "sha256": "8fc2ad4996f97e31be47809fc68dbff6db22628ec543e9fec2eabf8a66cb027d"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "4a329324-db8c-4785-a4ee-3ebbfe9f69fe",
+    "nome": "Investidores do Tesouro Direto de 2025",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/4a329324-db8c-4785-a4ee-3ebbfe9f69fe/download/investidorestesourodireto2025.zip",
+    "size": 91843668,
+    "last_modified": "2026-12-05T13:37:15.227811",
+    "sha256": "a71dcbeb7a78067d313d61e8c078888ba9a5dca948fa1adc3d930e05f881e874"
+  },
+  {
+    "dataset": "48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741",
+    "id": "5a3a3d17-8ecd-4d8d-9ad5-3d16be6010bd",
+    "nome": "Investidores do Tesouro Direto de 2026",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/48a7fd9d-78e5-43cb-bcba-6e7dcaf2d741/resource/5a3a3d17-8ecd-4d8d-9ad5-3d16be6010bd/download/investidorestesourodireto2026.zip",
+    "size": 90781714,
+    "last_modified": "2026-12-05T13:37:44.349064",
+    "sha256": "dd858cf6f16e8942117d39e6f57d5477c10118f88cc217b4e5e86708a6c9d014"
+  },
+  {
+    "dataset": "78739a33-4d2f-4e35-88fd-65f1ccbe81c4",
+    "id": "8ab38494-1971-4a23-b3ab-1f55f881ac47",
+    "nome": "Operações do Tesouro Direto de 2023",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/78739a33-4d2f-4e35-88fd-65f1ccbe81c4/resource/8ab38494-1971-4a23-b3ab-1f55f881ac47/download/operacoestesourodireto2023.zip",
+    "size": 131300015,
+    "last_modified": "2026-12-05T13:30:41.637341",
+    "sha256": "2da55f2e558cfe444ea595c33bbe57c76f31dd159f1f7b2f2901cd853bc44e1a"
+  },
+  {
+    "dataset": "78739a33-4d2f-4e35-88fd-65f1ccbe81c4",
+    "id": "fe11ad2c-ee84-4bb6-8d93-398d9e15c914",
+    "nome": "Operações do Tesouro Direto de 2024",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/78739a33-4d2f-4e35-88fd-65f1ccbe81c4/resource/fe11ad2c-ee84-4bb6-8d93-398d9e15c914/download/operacoestesourodireto2024.zip",
+    "size": 171476750,
+    "last_modified": "2026-12-05T13:31:32.602538",
+    "sha256": "f62e9d6575e63cc29f662acedf6623a2b77ab2e10ce5af2e06987357a3a5f57f"
+  },
+  {
+    "dataset": "78739a33-4d2f-4e35-88fd-65f1ccbe81c4",
+    "id": "f6c4c83e-281e-4b79-961c-7f11d2ba88b2",
+    "nome": "Operações do Tesouro Direto de 2025",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/78739a33-4d2f-4e35-88fd-65f1ccbe81c4/resource/f6c4c83e-281e-4b79-961c-7f11d2ba88b2/download/operacoestesourodireto2025.zip",
+    "size": 191185222,
+    "last_modified": "2026-12-05T13:32:34.739918",
+    "sha256": "88c57206c3529b16ff41fb9087cb30123b3414fb8916116a723dc4498135fedb"
+  },
+  {
+    "dataset": "78739a33-4d2f-4e35-88fd-65f1ccbe81c4",
+    "id": "d19f4f5f-f3b2-4381-9571-4d2a13c0ae87",
+    "nome": "Operações do Tesouro Direto de 2026",
+    "url": "https://www.tesourotransparente.gov.br/ckan/dataset/78739a33-4d2f-4e35-88fd-65f1ccbe81c4/resource/d19f4f5f-f3b2-4381-9571-4d2a13c0ae87/download/operacoestesourodireto2026.zip",
+    "size": 193741551,
+    "last_modified": "2026-12-05T13:33:35.497839",
+    "sha256": "d557d967d7039ebe881bef8a2c346d43c88ab0c85b2d5d73e0653243baf583e1"
+  }
+]

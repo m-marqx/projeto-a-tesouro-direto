@@ -141,8 +141,20 @@ Seen once or not yet corroborated. Tracked, not trusted.
 ### L-022 — Prenda cada número publicado à frase que o descreve, não só à presença dele no arquivo de origem.
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `docs` · harmful: 0
 - features: 04-readme-publicacao
-- evidence: validation.md, G2 (docs)
-- last seen: 2026-12-24T01:59:35Z
+- evidence: validation.md, G2 (docs) (+1 more)
+- last seen: 2026-12-24T03:44:37Z
+
+### L-023 — Um teste parametrizado por uma expressão regular precisa falhar, e não ser pulado, quando ela não acha nada.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
+- features: 04-readme-publicacao
+- evidence: validation.md, L2 (segunda avaliação) (testes)
+- last seen: 2026-12-24T03:44:37Z
+
+### L-024 — Teste um limite na chamada que o escolhe, e não só na função que o recebe.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `testes` · harmful: 0
+- features: 04-readme-publicacao
+- evidence: validation.md, L4 (segunda avaliação) (testes)
+- last seen: 2026-12-24T03:44:38Z
 
 ## Quarantined (failed when applied — ignore)
 

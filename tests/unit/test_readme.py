@@ -140,7 +140,7 @@ def test_calibracao_cita_a_decisao_da_validacao_e_o_desvio_do_teste() -> None:
     texto = secao("Resultados").split("### Calibração", 1)[1].split("\n### ", 1)[0]
     assert faltas_na_calibracao(texto, calibracao, validacao) == []
     limite = secao("Limitações")
-    assert faltas_na_calibracao(limite, calibracao, validacao) in ([], ["foi recalibrado"])
+    assert faltas_na_calibracao(limite, calibracao, validacao) == []
 
 
 def test_desvio_de_004_na_validacao_e_008_no_teste_precisa_aparecer() -> None:
@@ -255,13 +255,15 @@ def test_tabelas_dos_resultados_repetem_os_csvs() -> None:
         "Ignorada": "Região ignorada",
     }
     for _, li in pd.read_csv(REPORTS / "auditoria.csv").iterrows():
+        # AD-014 publica o gênero com 2 casas: em %, nenhuma.
+        casas = 0 if li["dimensao"] == "genero" else 1
         colunas = ["taxa_base", "prob_media", "recall_top20"]
         valores = (
             ["suprimido"] * 5
             if li["suprimido"]
             else [
                 f"{int(li['n']):,}".replace(",", "."),
-                *(f"{num(li[c] * 100, 1)}%" for c in colunas),
+                *(f"{num(li[c] * 100, casas)}%" for c in colunas),
                 "sim" if li["relevante"] else "não",
             ]
         )
@@ -282,11 +284,18 @@ def test_frases_dos_resultados_dizem_o_que_os_csvs_dizem() -> None:
     auditoria = pd.read_csv(REPORTS / "auditoria.csv").query("not suprimido")
     relevantes = auditoria["relevante"].astype(bool).sum()
     alcance = auditoria.set_index("grupo")["recall_top20"].map(pc)
+    homens, mulheres = (alcance[g].replace(",0%", "%") for g in "MF")
+    assert (auditoria["diferenca"] > 0).all()
+    maior = auditoria.loc[auditoria["diferenca"].abs().idxmax()]
     escolhido = pd.read_csv(REPORTS / "validacao.csv").query("escolhido")["modelo"].item()
     calibracao = pd.read_csv(REPORTS / "calibracao.csv")
     faixas = calibracao[(calibracao["modelo"] == escolhido) & (calibracao["bin"] != "todos")]
     fora = faixas.loc[faixas["diferenca"].abs() > 0.05, "bin"].astype(int).tolist()
-    assert fora == list(range(fora[0], fora[-1] + 1))
+    assert len(fora) == 2
+    registro = pd.read_json(REPORTS / "teste_registro.json")["metricas_referencia"]
+    primeira = {
+        m["modelo"]: num(m["valor"], 3) for m in registro.iloc[0] if m["metrica"] == "pr_auc"
+    }
     populacao = pd.read_csv(REPORTS / "populacao_cortes.csv").query("papel == 'teste'").iloc[0]
     tempos = pd.read_csv(REPORTS / "tempos.csv").set_index("etapa")["segundos"]
     maiores = tempos.drop("total_sem_download").nlargest(2)
@@ -299,15 +308,19 @@ def test_frases_dos_resultados_dizem_o_que_os_csvs_dizem() -> None:
             "isso não prova que o canal causa a diferença",
             f"Depois de 180 dias, {sem_compra['ntnb1']} de quem começou por Renda+ ou Educa+",
             f"contra {sem_compra['prefixado']} no Prefixado, {sem_compra['ipca']} no IPCA+, "
-            f"{sem_compra['selic']} no Selic e {sem_compra['multiplos']} em quem começou com",
+            f"{sem_compra['multiplos']} em quem começou com vários títulos e "
+            f"{sem_compra['selic']} no Selic",
             f"em {relevantes} dos {len(auditoria)} grupos publicados",
-            f"em {(auditoria['diferenca'] < 0).sum()} dos {len(auditoria)} grupos, como no total",
-            f"alcança {alcance['M']} dos homens que param e {alcance['F']} das mulheres; "
+            f"superestima o abandono nos {len(auditoria)} grupos publicados, como no total",
+            f"O maior desvio, {num(maior['diferenca'], 3)}, é o de quem não tem idade informada",
+            f"alcança {homens} dos homens que param e {mulheres} das mulheres; "
             f"{alcance['<25']} dos menores de 25 anos e {alcance['≥60']} de quem tem 60 ou mais",
-            f"passa de 0,05 nos décimos {fora[0]} a {fora[-1]}",
+            f"passa de 0,05 nos décimos {fora[0]} e {fora[1]}",
         ],
         "Limitações": [
-            "**Um só teste.** O IC mede a variação entre investidores, não entre semestres.",
+            f"o PR-AUC foi {primeira['logistica']} na regressão logística e "
+            f"{primeira['recencia']} na recência: a vantagem aparece nas duas",
+            "**Um só semestre.** O IC mede a variação entre investidores, não entre semestres.",
             f"no teste, {pc(populacao['taxa_abandono_sem_cadastro'])}, contra "
             f"{pc(populacao['taxa_abandono'])} dos demais",
         ],
@@ -342,20 +355,22 @@ def test_limitacoes_da_spec() -> None:
     texto = secao("Limitações")
     entradas = pd.read_json(REPORTS / "teste_registro.json")
     meses = entradas["contexto"].iloc[-1]["meses_historico_vencimentos"]
-    assert len(entradas) == 1
+    assert len(entradas) == 2
     for trecho in (
         "dia da extração",
-        f"{meses} meses",
+        f"os mesmos {meses} meses de compras",
         "Vencimento sem recompra",
         "Janela de 6 meses",
         "Só códigos com cadastro",
         "Amostra de 10%",
         "Código de compra inferido",
         "Sem relação causal",
-        "tem uma entrada, sem avaliações extras",
+        "**Duas avaliações no teste.**",
+        "decidida depois de o primeiro resultado ser conhecido",
+        "**Nenhum mês do teste é inédito.**",
         "só os valores positivos",
         "menos de 100 investidores",
-        "não tem nenhuma operação em julho",
+        "não tem nenhuma linha em julho de 2026",
     ):
         assert trecho in texto
 
@@ -394,6 +409,8 @@ def test_como_reproduzir_tem_requisitos_comandos_e_contexto() -> None:
         "exatamente igual",
         "projeto_a all --sem-download",
         "projeto_a all --nova-avaliacao",
+        "`456c001`",
+        "`c213082`",
         "Datas de execução, documentação e figuras não mudam a identidade",
     ):
         assert trecho in texto

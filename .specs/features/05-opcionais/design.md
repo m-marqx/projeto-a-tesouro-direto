@@ -1,7 +1,7 @@
 # 05 — Opcionais — Design
 
 **Spec**: `.specs/features/05-opcionais/spec.md`
-**Status**: T1 a T12 implementadas em 2026-12-24. Em 2026-12-24 o usuário decidiu a favor da API (T13 e T14) (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
+**Status**: T1 a T14 implementadas em 2026-12-24, com a API decidida pelo usuário no mesmo dia (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
 
 As três histórias são independentes. A sensibilidade e a carga mensal dependem só de `congelado.py`. A API depende só da tabela `risco_atual`; o usuário decidiu fazê-la em 2026-12-24.
 

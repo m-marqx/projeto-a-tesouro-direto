@@ -1,6 +1,6 @@
 # 05 — Opcionais: sensibilidade da janela, carga mensal e API — Specification
 
-**Status**: Sensibilidade e carga mensal (OPC-01 a OPC-07, T1 a T12) implementadas em 2026-12-24. Em 2026-12-24 o usuário decidiu a favor da API (OPC-08 a OPC-11, T13 e T14), em implementação. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
+**Status**: Sensibilidade, carga mensal e API (OPC-01 a OPC-11, T1 a T14) implementadas em 2026-12-24. A API foi feita depois de o usuário decidir a favor dela no mesmo dia. O CI ainda não rodou nesta branch. Design e tasks escritos em 2026-12-23. As premissas com `Confirmed? = n` não foram revistas uma a uma pelo usuário
 **PRD**: Projeto A (RF13, RF15, RF16, todos Opcionais; questão "o projeto entrega uma API ou só o relatório?", decidida em 2026-12-24: os dois)
 **Scope**: Large se tudo for feito; cada história é independente e pode ser feita sozinha
 
@@ -12,7 +12,7 @@ As três extensões só entrariam após a publicação. Em 2026-12-24, o usuári
 
 - [x] `reports/sensibilidade_janela.csv` com as métricas de validação para alvos de 3, 6 e 12 meses.
 - [x] Rotina mensal que carrega as novas operações e recalcula o risco. O comando `atualizar` não precisa do pg_cron; `sql/900_agenda.sql` agenda o recálculo auxiliar onde houver a extensão.
-- [ ] `GET /risco/{codigo}` devolvendo o risco de um investidor da amostra.
+- [x] `GET /risco/{codigo}` devolvendo o risco de um investidor da amostra.
 
 ## Out of Scope
 
@@ -126,10 +126,10 @@ As três extensões só entrariam após a publicação. Em 2026-12-24, o usuári
 | OPC-05 | P3: Carga mensal (AC1, AC3) | RF15 | Execute | Verified |
 | OPC-06 | P3: Carga mensal (AC2) | RF15 | Execute | Verified |
 | OPC-07 | P3: Carga mensal (AC4, AC5) | RF15 | Execute | Verified |
-| OPC-08 | P3: API (AC1) | RF16, RNF06 | Execute | In Tasks |
-| OPC-09 | P3: API (AC3) | RF16 | Execute | In Tasks |
-| OPC-10 | P3: API (AC2) | RF16 | Execute | In Tasks |
-| OPC-11 | P3: API (AC4) | RF16 | Execute | In Tasks |
+| OPC-08 | P3: API (AC1) | RF16, RNF06 | Execute | Verified |
+| OPC-09 | P3: API (AC3) | RF16 | Execute | Verified |
+| OPC-10 | P3: API (AC2) | RF16 | Execute | Verified |
+| OPC-11 | P3: API (AC4) | RF16 | Execute | Verified |
 
 **Coverage:** 11 total, 11 mapped to tasks, 0 unmapped.
 
@@ -139,4 +139,4 @@ As três extensões só entrariam após a publicação. Em 2026-12-24, o usuári
 
 - [x] Sensibilidade publicada como análise descritiva, com sobreposição de 12 meses informada e seis referências de 6 meses reproduzidas.
 - [x] Carga mensal retoma falhas, cobre a virada do ano e não regrava um lote já aplicado com sucesso.
-- [ ] API responde 200, 404, 422 e 503 nos casos definidos, sem campo do cadastro.
+- [x] API responde 200, 404, 422 e 503 nos casos definidos, sem campo do cadastro.

@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/05-opcionais/design.md`
-**Status**: T1 a T12 feitas em 2026-12-24. Em 2026-12-24 o usuário decidiu a favor da API, o que libera T13 e T14 (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
+**Status**: T1 a T14 feitas em 2026-12-24, as duas últimas depois de o usuário decidir a favor da API no mesmo dia. Falta só ver o CI verde, que depende do envio da branch (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
 
 ---
 
@@ -432,15 +432,15 @@ A fase 4 dependia da decisão do usuário sobre a API. A decisão de 2026-12-24 
 - Skill: NONE
 
 **Done when**:
-- [ ] Código presente: 200 com exatamente `codigo`, `corte`, `probabilidade`, `decil` e `versao_modelo`
-- [ ] Código ausente: 404 com a mesma mensagem para qualquer código
-- [ ] `abc`, `1234567890123`, `12a`, `-1` e algarismos árabes: 422 sem nenhuma consulta ao banco. Doze dígitos: aceito
-- [ ] Banco fora e `risco_atual` inexistente: 503. A resposta não contém usuário, senha, host nem porta da URL
-- [ ] Os testes usam um schema temporário e nunca o `mensal` real
-- [ ] O `uv.lock` da raiz tem o mesmo hash de antes
-- [ ] O CI roda `uv sync --locked --project api` e `uv run --project api pytest api -q`, e fica verde
-- [ ] Gate check passes: `uv run --project api --env-file .env pytest api -q`, o gate build e o comando de identidade
-- [ ] Test count: pelo menos 9 pass em `api/`
+- [x] Código presente: 200 com exatamente `codigo`, `corte`, `probabilidade`, `decil` e `versao_modelo`
+- [x] Código ausente: 404 com a mesma mensagem para qualquer código
+- [x] `abc`, `1234567890123`, `12a`, `-1` e algarismos árabes: 422 sem nenhuma consulta ao banco. Doze dígitos: aceito
+- [x] Banco fora e `risco_atual` inexistente: 503. A resposta não contém usuário, senha, host nem porta da URL
+- [x] Os testes usam um schema temporário e nunca o `mensal` real
+- [x] O `uv.lock` da raiz tem o mesmo hash de antes
+- [ ] O CI roda `uv sync --locked --project api` e `uv run --project api pytest api -q`, e fica verde. **Feito em parte (2026-12-24)**: os dois passos estão em `ci.yml`, e os mesmos comandos passam nesta máquina. O "fica verde" só pode ser conferido depois do envio da branch, que o usuário ainda não autorizou
+- [x] Gate check passes: `uv run --project api --env-file .env pytest api -q`, o gate build e o comando de identidade
+- [x] Test count: pelo menos 9 pass em `api/`
 
 **Tests**: integration
 **Gate**: API + build
@@ -461,11 +461,11 @@ A fase 4 dependia da decisão do usuário sobre a API. A decisão de 2026-12-24 
 - Skill: NONE
 
 **Done when**:
-- [ ] O comando do README sobe a API em `127.0.0.1` e responde 200 a um código real, conferido à mão. O código não é anotado
-- [ ] O exemplo usa valores inventados e diz isso
-- [ ] Aviso: sem autenticação, só para demonstração local
-- [ ] Se a T12 não foi feita, o README diz que a API responde 503 até o primeiro `atualizar`
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
+- [x] O comando do README sobe a API em `127.0.0.1` e responde 200 a um código real, conferido à mão. O código não é anotado
+- [x] O exemplo usa valores inventados e diz isso
+- [x] Aviso: sem autenticação, só para demonstração local
+- [x] Se a T12 não foi feita, o README diz que a API responde 503 até o primeiro `atualizar`
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`
 
 **Tests**: unit
 **Gate**: build

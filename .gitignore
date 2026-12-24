@@ -13,6 +13,9 @@ models/
 # Temporários de avaliar-teste: sobram com números do teste se o processo for morto
 reports/.avaliar-teste-*/
 
+# Execução de `all` em curso ou interrompida: traz números do teste ainda não publicados
+reports/.all/
+
 # Python
 __pycache__/
 *.py[cod]

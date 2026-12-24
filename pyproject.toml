@@ -27,7 +27,10 @@ select = ["E", "F", "I", "UP", "B", "ANN"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
-markers = ["integration: usa o PostgreSQL de DATABASE_URL"]
+markers = [
+    "integration: usa o PostgreSQL de DATABASE_URL",
+    "e2e: roda o pipeline inteiro com dados sintéticos",
+]
 
 [dependency-groups]
 dev = [

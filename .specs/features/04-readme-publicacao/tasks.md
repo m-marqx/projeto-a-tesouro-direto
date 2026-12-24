@@ -116,13 +116,13 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] Gerar ZIPs sintéticos com `manifest.json` e hashes correspondentes. `all --sem-download` retorna 0 em subprocesso e gera os CSVs, cinco figuras, modelos, tempos, manifesto idêntico e uma entrada completa. Verificar as figuras citadas no README
-- [ ] Sem ZIP, sem manifesto e com hash divergente, obter código 1 antes de tocar nas tabelas ou saídas
-- [ ] Após publicar A, alterar só os dados de teste e atualizar o manifesto sintético. Sem autorização, B é recusado e todos os hashes de A permanecem. Com `--nova-avaliacao` e falha simulada nas figuras, apenas o registro muda, com entrada B incompleta. Retomar B sem a opção conclui essa entrada e publica o conjunto, sem duplicação
-- [ ] O schema próprio é apagado no fim; `public` sem tabelas novas
+- [x] Gerar ZIPs sintéticos com `manifest.json` e hashes correspondentes. `all --sem-download` retorna 0 em subprocesso e gera os CSVs, cinco figuras, modelos, tempos, manifesto idêntico e uma entrada completa. Verificar as figuras citadas no README
+- [x] Sem ZIP, sem manifesto e com hash divergente, obter código 1 antes de tocar nas tabelas ou saídas
+- [x] Após publicar A, alterar só os dados de teste e atualizar o manifesto sintético. Sem autorização, B é recusado e todos os hashes de A permanecem. Com `--nova-avaliacao` e falha simulada nas figuras, apenas o registro muda, com entrada B incompleta. Retomar B sem a opção conclui essa entrada e publica o conjunto, sem duplicação
+- [x] O schema próprio é apagado no fim; `public` sem tabelas novas
 - [ ] O CI roda o teste a cada push e fica verde
-- [ ] Gate check passes: `uv run pytest -q`
-- [ ] Passam a reprodução sintética, os casos de recusa e a retomada da avaliação
+- [x] Gate check passes: `uv run pytest -q`
+- [x] Passam a reprodução sintética, os casos de recusa e a retomada da avaliação
 
 **Tests**: e2e
 **Gate**: full

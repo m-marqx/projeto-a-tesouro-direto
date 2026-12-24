@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Spec (com design inline)**: `.specs/features/04-readme-publicacao/spec.md`
-**Status**: T1 a T6 Done (2026-12-23); T7 aberta
+**Status**: Done (T1 a T6 em 2026-12-23; T7 em 2026-12-24)
 
 **Segunda avaliação (corte de teste em 2025-12-31, 2026-12-23)**: as tarefas foram feitas na primeira avaliação, e o que depende dos dados foi refeito:
 - T4: relatórios, figuras, tempos e manifesto da segunda avaliação, em `b46c75f`, sobre o código de `c213082`. A opção `--nova-avaliacao` foi usada ali com autorização do usuário, dada na sessão que mudou o corte.
@@ -220,9 +220,9 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] Teste de política de arquivos verde no `main`
-- [ ] O usuário disse "sim" no chat para tornar público
-- [ ] `gh repo edit m-marqx/projeto-a-tesouro-direto --visibility public --accept-visibility-change-consequences` executado e conferido com `gh repo view`
+- [x] Teste de política de arquivos verde no `main` (`15d1e34`, https://github.com/m-marqx/projeto-a-tesouro-direto/actions/runs/51637912450)
+- [x] O usuário disse "sim" no chat para tornar público (2026-12-24)
+- [x] `gh repo edit m-marqx/projeto-a-tesouro-direto --visibility public --accept-visibility-change-consequences` executado e conferido com `gh repo view`
 
 **Tests**: none
 **Gate**: build

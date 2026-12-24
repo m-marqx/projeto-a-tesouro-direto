@@ -304,6 +304,7 @@ def test_limitacoes_da_spec() -> None:
         "tem uma entrada, sem avaliações extras",
         "só os valores positivos",
         "menos de 100 investidores",
+        "não tem nenhuma operação em julho",
     ):
         assert trecho in texto
 

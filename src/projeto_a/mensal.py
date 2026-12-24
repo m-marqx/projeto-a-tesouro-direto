@@ -4,11 +4,13 @@ A carga, as variáveis e o modelo são os do experimento, importados sem mudanç
 `search_path` separa as tabelas: os nomes são os mesmos nos dois schemas.
 """
 
+import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -23,10 +25,14 @@ from projeto_a.cortes import CoberturaInsuficiente, Corte, fim_do_mes
 from projeto_a.db import SQL_DIR, CargaError, criar_engine, executar_sql
 from projeto_a.download import ItemManifest, nome_arquivo
 from projeto_a.modelos import ranking
+from projeto_a.versoes import ETAPAS, versao_etapa
 
 log = logging.getLogger(__name__)
 
 SCHEMA = "mensal"
+
+# A versão do código mensal usa o cálculo de AD-010 sem editar versoes.py (AD-015).
+ETAPAS["mensal"] = (("download", "congelado", "mensal"), range(300, 400), "atualizar")
 
 # Não há operação em fim de semana nem em feriado bancário: o último dia do mês pode faltar.
 MAX_DIAS_SEM_OPERACAO = 4
@@ -179,3 +185,66 @@ def pontuar(base: pd.DataFrame, avaliado: Avaliado) -> pd.DataFrame:
     return base[["codigo_investidor", "corte"]].assign(
         probabilidade=da_probabilidade.predict_proba(X)[:, 1], decil=decil
     )
+
+
+def identidade(
+    manifesto: Iterable[ItemManifest], corte: Corte, avaliado: Avaliado
+) -> dict[str, Any]:
+    """Tudo que define o risco publicado: os dados, o corte, a amostra, o código e o modelo."""
+    return {
+        "dados": sorted([item.dataset, item.id, item.sha256] for item in manifesto),
+        "corte": str(corte.data),
+        "amostra": avaliado.contexto["amostra"],
+        "versao_mensal": versao_etapa("mensal"),
+        "impressao": avaliado.impressao,
+    }
+
+
+def _resumir_risco(conn: Connection) -> tuple[int, str]:
+    """Contagem e md5 de `risco_atual`. O texto de um float8 no PostgreSQL é exato."""
+    n, soma = conn.execute(
+        text(
+            "SELECT count(*), md5(coalesce(string_agg(r::text, '|'"
+            " ORDER BY codigo_investidor COLLATE \"C\"), '')) FROM risco_atual AS r"
+        )
+    ).one()
+    return n, soma
+
+
+def lote_vigente(conn: Connection, lote: Mapping[str, Any]) -> bool:
+    """O último lote aplicado é este e `risco_atual` continua como ele a deixou."""
+    if not conn.scalar(
+        text(
+            "SELECT to_regclass('risco_atual') IS NOT NULL"
+            " AND to_regclass('ultimo_lote_aplicado') IS NOT NULL"
+        )
+    ):
+        return False
+    aplicado = conn.execute(
+        text("SELECT identidade, n, soma FROM ultimo_lote_aplicado")
+    ).one_or_none()
+    return aplicado is not None and tuple(aplicado) == (lote, *_resumir_risco(conn))
+
+
+def publicar_lote(conn: Connection, risco: pd.DataFrame, lote: Mapping[str, Any]) -> None:
+    """Troca `risco_atual` e `ultimo_lote_aplicado` numa só transação."""
+    executar_sql(conn, "310_risco_atual.sql")
+    # DELETE, porque TRUNCATE bloquearia quem estiver lendo o lote anterior.
+    conn.execute(text("DELETE FROM risco_atual"))
+    colunas = ["codigo_investidor", "corte", "probabilidade", "decil"]
+    with (
+        conn.connection.cursor() as cursor,
+        cursor.copy(f"COPY risco_atual ({', '.join(colunas)}, impressao) FROM STDIN") as copia,
+    ):
+        for linha in risco[colunas].itertuples(index=False):
+            copia.write_row((*linha, lote["impressao"]))
+    n, soma = _resumir_risco(conn)
+    conn.execute(text("DELETE FROM ultimo_lote_aplicado"))
+    conn.execute(
+        text(
+            "INSERT INTO ultimo_lote_aplicado (identidade, n, soma)"
+            " VALUES (CAST(:lote AS jsonb), :n, :soma)"
+        ),
+        {"lote": json.dumps(lote), "n": n, "soma": soma},
+    )
+    conn.commit()

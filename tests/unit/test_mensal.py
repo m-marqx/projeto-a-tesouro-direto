@@ -1,11 +1,19 @@
-"""Corte mensal: funções puras (OPC-05)."""
+"""Corte mensal, pontuação e identidade: funções puras (OPC-05 e OPC-06)."""
 
 from datetime import date
 
+import numpy as np
+import pandas as pd
 import pytest
+from sklearn.base import BaseEstimator
 
+from projeto_a import variaveis
+from projeto_a.amostra import bucket
+from projeto_a.congelado import Avaliado
 from projeto_a.cortes import CORTES, Corte
-from projeto_a.mensal import corte_mensal
+from projeto_a.mensal import corte_mensal, pontuar
+from projeto_a.modelos import Recencia
+from projeto_a.variaveis import CATEGORICAS, FEATURES, LeakageError
 
 
 @pytest.mark.parametrize(
@@ -42,3 +50,96 @@ def test_janelas_do_corte_mensal(m: int, inicio_vencimentos: date) -> None:
 
 def test_corte_mensal_no_corte_de_teste_e_o_do_experimento() -> None:
     assert corte_mensal(date(2026, 1, 10), 12) == CORTES[-1]
+
+
+# T8: pontuação
+
+
+class Fixo(BaseEstimator):
+    """Probabilidade igual a `escala` vezes `prop_homebroker_12m`."""
+
+    def __init__(self, escala: float = 1.0) -> None:
+        self.escala = escala
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        assert list(X.columns) == list(FEATURES)
+        positiva = self.escala * X["prop_homebroker_12m"].to_numpy()
+        return np.column_stack([1 - positiva, positiva])
+
+
+def montar_base(escore: np.ndarray, dias: np.ndarray | None = None) -> pd.DataFrame:
+    """Uma linha por escore, com `alvo` todo nulo como no corte mensal."""
+    n = len(escore)
+    base = pd.DataFrame({c: ["x"] * n if c in CATEGORICAS else [0.0] * n for c in FEATURES})
+    return base.assign(
+        corte=date(2026, 11, 30),
+        papel="teste",
+        codigo_investidor=[f"{i:05d}" for i in range(n)],
+        alvo=None,
+        prop_homebroker_12m=escore,
+        dias_desde_ultima_compra=np.zeros(n) if dias is None else dias,
+    )
+
+
+def congelar(modelo: BaseEstimator, calibrado: BaseEstimator | None = None) -> Avaliado:
+    outro = Fixo(0.0)
+    modelos = {"outro": outro, "escolhido": modelo}
+    return Avaliado({}, {"escolhido": "escolhido"}, "f" * 64, modelos, calibrado)
+
+
+def test_probabilidade_vem_do_calibrador_quando_ele_existe() -> None:
+    base = montar_base(np.linspace(0, 1, 50))
+    sem = pontuar(base, congelar(Fixo()))
+    com = pontuar(base, congelar(Fixo(), Fixo(0.5)))
+    assert list(sem.columns) == ["codigo_investidor", "corte", "probabilidade", "decil"]
+    np.testing.assert_array_equal(sem["probabilidade"], np.linspace(0, 1, 50))
+    np.testing.assert_array_equal(com["probabilidade"], 0.5 * np.linspace(0, 1, 50))
+    pd.testing.assert_series_equal(com["decil"], sem["decil"])
+
+
+def test_ordem_do_decil_e_a_do_modelo_sem_calibrador() -> None:
+    """Um calibrador que achata tudo em 0 não pode decidir a ordem."""
+    base = montar_base(np.linspace(0, 1, 50))
+    risco = pontuar(base, congelar(Fixo(), Fixo(0.0)))
+    assert (risco["probabilidade"] == 0).all()
+    assert risco["decil"].tolist() == [d for d in range(1, 11) for _ in range(5)]
+
+
+@pytest.mark.parametrize(("n", "tamanhos"), [(1000, {100}), (1005, {100, 101})])
+def test_decil_10_tem_os_maiores_riscos(n: int, tamanhos: set[int]) -> None:
+    escore = np.random.default_rng(42).permutation(n) / n
+    risco = pontuar(montar_base(escore), congelar(Fixo()))
+    grupos = risco.groupby("decil")["probabilidade"].agg(["size", "min", "max"])
+    assert grupos.index.tolist() == list(range(1, 11))
+    assert set(grupos["size"]) == tamanhos
+    assert grupos["size"].sum() == n
+    assert grupos.loc[10, "max"] == (n - 1) / n
+    assert (grupos["min"].to_numpy()[1:] > grupos["max"].to_numpy()[:-1]).all()
+
+
+def test_empate_vai_para_o_menor_bucket_em_qualquer_ordem_de_entrada() -> None:
+    base = montar_base(np.full(200, 0.5))
+    risco = pontuar(base, congelar(Fixo()))
+    # Na captura, o empate contata primeiro o menor bucket: ele fica no decil de maior risco.
+    buckets = risco["codigo_investidor"].map(bucket)
+    assert set(risco.loc[buckets.nsmallest(20).index, "decil"]) == {10}
+    embaralhada = base.sample(frac=1, random_state=42)
+    assert embaralhada["codigo_investidor"].tolist() != base["codigo_investidor"].tolist()
+    pd.testing.assert_frame_equal(pontuar(embaralhada, congelar(Fixo())), risco)
+
+
+def test_recencia_ordena_pelos_dias_e_nao_pela_isotonica() -> None:
+    dias = np.random.default_rng(42).permutation(100).astype(float)
+    base = montar_base(np.zeros(100), dias)
+    # Alvo sem relação com os dias: a isotônica dá a mesma probabilidade a todos.
+    recencia = Recencia().fit(base, np.where(dias % 2 == 0, 1, 0))
+    risco = pontuar(base, congelar(recencia))
+    assert risco["probabilidade"].nunique() < 5
+    assert risco["decil"].tolist() == [int(d // 10) + 1 for d in dias]
+
+
+def test_variavel_proibida_para_antes_de_pontuar(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(variaveis, "FEATURES", (*FEATURES, "genero"))
+    # Sem modelos: pontuar antes de checar daria outro erro.
+    with pytest.raises(LeakageError, match="genero"):
+        pontuar(pd.DataFrame(), Avaliado({}, {}, "", {}, None))

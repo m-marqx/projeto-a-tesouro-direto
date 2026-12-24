@@ -353,3 +353,252 @@ Todas eram Minor ou cosméticas e foram fechadas em `8ddd868`. Nenhuma está abe
 ## Nota posterior do autor (2026-12-24, fora do relatório do Verificador)
 
 Depois deste relatório, o commit `9ac0cbf` mudou só `tests/integration/test_atualizar.py`: o teste da trava ocupada agora compara o schema do experimento, os modelos, os relatórios e os dados brutos antes e depois. Isso resolve a linha ⚠️ da T10 ("Tudo igual por hash, em todos os casos") e a "Observação, sem pedido de correção". O Verificador não conferiu esse commit. Conferiram o gate build do autor, com 933 passed e 1 skipped, e uma execução da suíte inteira pela sessão que coordenou o trabalho, segundo ela mesma. O veredito e os achados acima ficam como o Verificador os escreveu.
+
+---
+
+# Fase 4: API de risco (T13 e T14)
+
+**Veredito (T13 e T14)**: ✅ PASS na rodada 3, em `741f8c0`. Os quatro critérios de aceite têm evidência, o gate passa e todas as mutações das três rodadas estão mortas. As rodadas 1 e 2 reprovaram pelo sensor, com 8 e 3 sobreviventes; os commits `e106988` e `741f8c0` fecharam as lacunas só com testes. Resta uma pendência: o CI verde, item da T13, não pôde ser conferido, porque a branch não foi enviada.
+
+**Date**: 2026-12-24
+**Spec**: `.specs/features/05-opcionais/spec.md`, "P3: API de pontuação"
+**Diff range**: `650609a..741f8c0` (branch `feat/05-opcionais`). Rodada 1 em `e0b87a8`, rodada 2 em `e106988`, rodada 3 em `741f8c0`
+**Verifier**: sub-agente independente (autor ≠ verificador)
+**Escopo**: OPC-08 a OPC-11
+**Método**: gate na árvore real, uma vez por rodada. Mutações em seis clones na rodada 1, três na rodada 2 e dois na rodada 3, cada um com o próprio venv e com o caminho do módulo conferido, já apagados. No banco real, só leitura. Nenhum código de investidor foi impresso ou gravado.
+
+Abreviações: `api` = `api/test_risco_api.py`, `readme` = `tests/unit/test_readme.py`. As linhas citadas são as de `e0b87a8`, salvo nas partes "Rodada 2" e "Rodada 3", que citam o próprio commit.
+
+---
+
+## Rodada 3 (`741f8c0`)
+
+**Diff da correção.** `e106988..741f8c0` muda só `api/test_risco_api.py` e `tests/unit/test_readme.py`. Nenhuma asserção foi enfraquecida: a lista de códigos ausentes ganhou `"71"`, uma frase conferida ficou mais longa, e o endereço da consulta entrou na lista.
+
+**Sensor.** As 11 mutações que tinham sobrevivido em alguma rodada morreram, e a suíte original passou em cada clone antes e depois:
+
+| Mutação | Teste que falhou | Resultado |
+| ------- | ---------------- | --------- |
+| N02, código pedido que começa com um presente (F3) | `test_codigo_ausente_tem_sempre_a_mesma_mensagem[71]` | ✅ Morta |
+| N07 e N08, frase sobre autenticação e porta do endereço (F4) | `test_api_no_readme_traz_o_comando_o_exemplo_e_o_aviso` | ✅ Mortas |
+| A10 e A12, busca por prefixo e por sufixo (F1) | `test_codigo_ausente_tem_sempre_a_mesma_mensagem[1]` e `[2]` | ✅ Mortas |
+| R10 a R15, frases do README (F2) | `test_api_no_readme_traz_o_comando_o_exemplo_e_o_aviso` | ✅ Mortas |
+
+Não acrescentei mutações: não encontrei requisito de OPC-08 a OPC-11, nem item de "Done when" da T13 ou da T14, ainda sem teste ou conferência, fora o CI.
+
+**Gate.** Reli o script, que agora roda menos partes ao mesmo tempo e continua cobrindo a suíte inteira da raiz, o ruff, os dois comandos do CI para `api/` e a identidade. Rodei uma vez em `741f8c0`: 934 passed, 0 failed e 1 skipped na raiz, 18 passed na API, ruff, formatação e identidade certos. O banco real ficou igual, sem nenhum `teste_api_*`.
+
+**Uma falha anterior no gate do autor.** Antes do commit `741f8c0`, uma execução do autor, com a versão anterior do script, terminou com 933 passed, 1 failed e 1 skipped. Conferi o log. O teste que falhou foi `test_modelos_incompativeis_pedem_treinar_sem_ler_o_teste`, em `tests/integration/test_avaliar_teste.py`, com o erro 10048 do Windows ("Address already in use") ao abrir uma conexão com `127.0.0.1:5434`, enquanto as partes rodavam em paralelo. A repetição completa do autor passou, com 934 passed e 1 skipped, e a minha também. O erro foi ao conectar, e não numa conta ou numa regra do projeto, mas a causa exata não foi provada: segundo o autor, cerca de 1.000 das 16.384 portas dinâmicas estavam em `TIME_WAIT` depois. A falha pode voltar a aparecer em execuções paralelas nesta máquina.
+
+---
+
+## Rodada 2 (`e106988`)
+
+**Diff da correção.** `e0b87a8..e106988` muda só `api/test_risco_api.py` e `tests/unit/test_readme.py`. Nenhuma asserção foi enfraquecida: a lista de códigos ausentes ganhou dois casos, e as frases do README que já eram conferidas ficaram iguais ou mais longas.
+
+**Sobreviventes da rodada 1.** As oito morreram, e a suíte original passou em cada clone antes e depois:
+
+| Mutação | Teste que falhou | Resultado |
+| ------- | ---------------- | --------- |
+| A10, busca por prefixo | `test_codigo_ausente_tem_sempre_a_mesma_mensagem[1]` | ✅ Morta |
+| A12, busca por sufixo | `test_codigo_ausente_tem_sempre_a_mesma_mensagem[2]` | ✅ Morta |
+| R10 a R15, frases do README | `test_api_no_readme_traz_o_comando_o_exemplo_e_o_aviso` | ✅ Mortas |
+
+**Mutações novas, nos mesmos lugares:**
+
+| Mutação | Onde | Descrição | Resultado |
+| ------- | ---- | --------- | --------- |
+| N01 | `risco_api.py:15` | Busca por qualquer trecho do código | ✅ Morta |
+| N02 | `risco_api.py:15` | Aceita um código pedido que começa com um código presente: `:codigo LIKE codigo_investidor \|\| '%'` | ❌ Sobreviveu (F3) |
+| N03 | `risco_api.py:15` | Aceita um código pedido que termina com um código presente | ✅ Morta |
+| N04 | `risco_api.py:40` | Mínimo de dois algarismos | ✅ Morta |
+| N05 | `README.md:254` | Decil de 0 a 9 | ✅ Morta |
+| N06 | `README.md:263` | Permite trocar o endereço, mas não publicar | ✅ Morta |
+| N07 | `README.md:263` | Diz que a API só mostra o risco à própria pessoa | ❌ Sobreviveu (F4) |
+| N08 | `README.md:242` | Porta 8080 no endereço, que não é a do comando | ❌ Sobreviveu (F4) |
+
+**Lacunas abertas nesta rodada, fechadas na rodada 3:**
+
+| Lacuna | Gravidade | Correção sugerida |
+| ------ | --------- | ----------------- |
+| F3: F1 só foi fechada numa direção. Nenhum teste pede um código ausente que comece com um presente. Com N02, ele devolveria o risco de outra pessoa. O código atual está certo | Minor | Acrescentar `"71"` à lista de `api/test_risco_api.py:64` |
+| F4: a segunda metade da frase sobre autenticação e o endereço completo da consulta não são conferidos. O texto atual está certo | Cosmético | Em `tests/unit/test_readme.py:637`, conferir a frase até "a quem souber o código.", e acrescentar o trecho ``abra `http://127.0.0.1:8000/risco/`` à lista |
+
+Conferi as duas correções nos clones: a API passa com 18 testes, o teste do README passa, e N02, N07 e N08 morrem.
+
+**Gate da rodada 2.** O mesmo script, rodado por mim em `e106988`: 934 passed, 0 failed e 1 skipped na raiz, 17 passed na API, ruff, formatação e identidade certos. São os mesmos números do autor. O banco real ficou igual, sem nenhum `teste_api_*`.
+
+As seções abaixo, até "Requirement Traceability Update", são o registro da rodada 1. F1 e F2, que elas descrevem, foram fechadas por `e106988`, com a ressalva de F3, fechada por `741f8c0`.
+
+---
+
+## Task Completion
+
+| Task | Status | Testes novos (mínimo pedido) | Notas |
+| ---- | ------ | ---------------------------- | ----- |
+| T13 | ⚠️ Parcial | 15 (9) | Falta o CI verde. Lacuna F1 no sensor |
+| T14 | ✅ Itens cumpridos | 1 | Lacuna F2 no sensor |
+
+---
+
+## Spec-Anchored Acceptance Criteria
+
+| Critério | Resultado definido na spec | `arquivo:linha` e asserção | Resultado |
+| -------- | -------------------------- | -------------------------- | --------- |
+| OPC-08 (AC1): código presente em `risco_atual` | 200 com `codigo`, `corte`, `probabilidade`, `decil` e `versao_modelo`, sem campo do cadastro | `api:58-60` — `status_code == 200` e `resposta.json() == dict(zip(campos, linha))`. A igualdade do objeto inteiro recusa qualquer campo a mais | ✅ PASS |
+| OPC-10 (AC2): código fora de `risco_atual` | 404 com mensagem que não diz se o código existe na base completa | `api:66` — `(status_code, json()) == (404, SEM_RISCO)` com três códigos. A API só consulta `risco_atual`, então ela mesma não sabe a resposta | ✅ PASS, com a lacuna F1 |
+| OPC-09 (AC3): não numérico ou com mais de 12 dígitos | 422 sem consultar o banco | `api:75-76` — `status_code == 422` e `conexoes == []`. `api:78-79` prova que o contador enxerga uma consulta | ✅ PASS |
+| OPC-11 (AC4): banco fora | 503 sem expor a URL de conexão | `api:85-88` — `(503, INDISPONIVEL)`, e nenhum de cinco pedaços da URL no corpo ou nos cabeçalhos | ✅ PASS |
+
+**Status**: ✅ 4 de 4 com evidência. Nenhuma cláusula vaga: a spec não fixa o texto das mensagens, mas define o que elas não podem dizer, e os testes conferem isso.
+
+---
+
+## Done When
+
+| Task | Item | Evidência | Resultado |
+| ---- | ---- | --------- | --------- |
+| T13 | Código presente: 200 com exatamente os cinco campos | `api:58-60` | ✅ |
+| T13 | Código ausente: 404 com a mesma mensagem para qualquer código | `api:63-66` | ✅ |
+| T13 | `abc`, `1234567890123`, `12a`, `-1` e algarismos árabes: 422 sem consulta. Doze dígitos: aceito | `api:69-79` e `api:55` (`doze_digitos`) | ✅ |
+| T13 | Banco fora e `risco_atual` inexistente: 503 sem usuário, senha, host nem porta | `api:85-88` e `api:93` | ✅ |
+| T13 | Schema temporário, nunca o `mensal` real | `api:29-40`. O teste do schema padrão usa uma URL falsa (`api:100`). O banco real ficou igual (ver "Integridade") | ✅ |
+| T13 | `uv.lock` da raiz igual | `git diff 650609a..e0b87a8 -- uv.lock` vazio, e identidade certa | ✅ |
+| T13 | O CI roda os dois comandos | `.github/workflows/ci.yml:38-39`. Os dois passaram nesta máquina, com 15 testes | ✅ |
+| T13 | O CI fica verde | Sem evidência: depende de enviar a branch, o que não era permitido | ❌ Não cumprido. Não é lacuna do código |
+| T13 | Gate | Ver "Gate Check" | ✅ |
+| T13 | Pelo menos 9 testes em `api/` | 15 | ✅ |
+| T14 | O comando do README sobe a API em `127.0.0.1` e responde 200 a um código real | Conferido por mim. Ver "Execução com o banco real" | ✅ |
+| T14 | Exemplo com valores inventados, e o texto diz isso | `readme:629` e `readme:638-640` | ✅ |
+| T14 | Aviso: sem autenticação, só para demonstração local | `readme:634-635` | ✅ |
+| T14 | 503 até o primeiro `atualizar` (só exigido se a T12 não tivesse sido feita) | `readme:628` | ✅ |
+| T14 | Gate | Ver "Gate Check" | ✅ |
+
+---
+
+## Discrimination Sensor
+
+A suíte original passou em cada clone antes e depois das mutações. Cada morte da API e do README tem um teste nomeado que falhou.
+
+| Mutação | Onde | Descrição | Resultado |
+| ------- | ---- | --------- | --------- |
+| A01 a A03 | `risco_api.py:14-24` | Campo a mais, campo `decil` ausente, `versao_modelo` renomeado | ✅ Mortas |
+| A04 a A06 | `risco_api.py:14` | Probabilidade e decil trocados, decil invertido, corte na data de hoje | ✅ Mortas |
+| A07 a A09 | `risco_api.py:49` | 404 que cita o código, 404 que varia com o código, 200 nulo | ✅ Mortas |
+| A10 | `risco_api.py:15` | Busca por prefixo: `LIKE :codigo \|\| '%'` | ❌ Sobreviveu (F1) |
+| A11 | `risco_api.py:15` | Busca numérica, que ignora zeros à esquerda | ✅ Morta |
+| A12 | `risco_api.py:15` | Busca por sufixo: `LIKE '%' \|\| :codigo` | ❌ Sobreviveu (F1) |
+| A13 a A17 | `risco_api.py:40` | `\d`, limite de 11, limite de 13, sem padrão, padrão sem `$` | ✅ Mortas |
+| A18 | `risco_api.py:40-47` | 422 decidido só depois da consulta | ✅ Morta |
+| A19 a A23 | `risco_api.py:44-46` | 503 com `str(exc)`, só `OperationalError`, só `ProgrammingError`, 500 no lugar de 503, host num cabeçalho | ✅ Mortas |
+| A24 | `risco_api.py:31` | `pool_pre_ping` desligado | ✅ Morta |
+| A25 a A27 | `risco_api.py:12`, `:30` | `SCHEMA` em `public`, `connect_timeout` de 30, sem `search_path` | ✅ Mortas |
+| C1 e C2 | `api/pyproject.toml` | Dependência nova e `httpx` retirado, sem refazer o lock | ✅ Mortas pelo `uv sync --locked` do CI |
+| C3 | `sql/310_risco_atual.sql:8` | Coluna `impressao` renomeada no DDL real | ✅ Morta |
+| R01 a R03 | `README.md:239` | Comando sem `--no-access-log`, com `--host 0.0.0.0`, sem `--env-file` | ✅ Mortas |
+| R04 e R05 | `README.md:263` | Sem o aviso de uso local; diz que tem autenticação | ✅ Mortas |
+| R06 a R09 | `README.md:236-259` | Sem "valores inventados", sem o 503 antes do `atualizar`, exemplo sem `decil`, 400 no lugar de 404 | ✅ Mortas |
+| R10 | `README.md:254` | Diz que 10 é o menor risco | ❌ Sobreviveu (F2) |
+| R11 | `README.md:254` | Diz que os campos do cadastro são devolvidos | ❌ Sobreviveu (F2) |
+| R12 | `README.md:259` | Diz que o 404 revela se o código existe na base | ❌ Sobreviveu (F2) |
+| R13 | `README.md:260` | Diz que o 422 consulta o banco | ❌ Sobreviveu (F2) |
+| R14 | `README.md:263` | Convida a trocar o endereço e publicar na internet | ❌ Sobreviveu (F2) |
+| R15 | `README.md:263` | Inverte a explicação do `--no-access-log` | ❌ Sobreviveu (F2) |
+
+**Profundidade**: completa. **Resultado**: 37 de 45 mortas, 8 sobreviventes. ❌ FAIL
+
+A27 foi rodada só com os dois testes de URL falsa. Com a suíte inteira, ela gravaria a tabela sintética fora do schema temporário. O conteúdo de `ci.yml` não é preso por nenhum teste: os dois passos foram conferidos por leitura e execução, e não entram na conta do sensor.
+
+---
+
+## Execução com o banco real
+
+Subi a API com o comando copiado do README, com o banco real só para leitura:
+
+- 20 códigos reais responderam 200, com as cinco chaves e com todos os valores iguais aos da tabela. O tempo mediano foi de 4 ms.
+- Um código ausente de 12 dígitos e o `999999999999` do README responderam 404 com a mesma mensagem.
+- `abc` e um código de 13 dígitos responderam 422.
+- A única escuta na porta 8000 era `127.0.0.1`.
+- A saída do servidor não tem nenhum dos códigos consultados nem o caminho `/risco/`.
+- A impressão devolvida em `versao_modelo` está na última entrada de `reports/teste_registro.json`, como o README afirma.
+- O servidor foi parado, e a porta ficou fechada.
+
+---
+
+## Integridade
+
+- `src/`, `sql/`, `reports/`, `pyproject.toml`, `uv.lock` e `.python-version` não mudaram no intervalo. Isso inclui `versoes.py`, `privacidade.py`, `mensal.py`, `congelado.py` e `download.py` (AD-015).
+- Entre antes e depois do sensor, os schemas e a lista de tabelas de cada um ficaram iguais, e nenhum `teste_api_*` sobrou. O md5 de `mensal.risco_atual`, recalculado, é o gravado em `ultimo_lote_aplicado`, com 279.460 linhas.
+- Os números de 9 a 12 dígitos no diff são só `123456789012` e `999999999999`, inventados: os códigos reais da tabela têm de 2 a 8 dígitos. A única URL com senha no código novo é a falsa do teste.
+
+---
+
+## Code Quality
+
+| Princípio | Status |
+| --------- | ------ |
+| Código mínimo | ✅ 52 linhas em `risco_api.py` |
+| Mudanças cirúrgicas | ✅ |
+| Sem ampliar o escopo | ✅ |
+| Segue os padrões do projeto | ✅ Projeto `uv` próprio (AD-015), DDL real nos testes |
+| Valores testados iguais aos da spec | ✅ |
+| Cobertura por camada | ⚠️ 200, 404, 422 e 503 cobertos; falta a busca exata (F1) |
+| Todo teste tem requisito | ✅ Os testes da conexão padrão e da reconexão vêm do design |
+| Diretrizes seguidas | ✅ AD-008, AD-010, AD-015 e a matriz de `tasks.md` |
+
+---
+
+## Edge Cases
+
+- [x] Zero à esquerda não encontra o código sem o zero (`api:63`, `07`)
+- [x] Quebra de linha no fim do código (`api:69`, `7%0A`)
+- [x] Tabela ainda inexistente (`api:91-93`)
+- [x] Conexão derrubada pelo banco entre duas consultas (`api:112-123`)
+- [ ] Código ausente que é pedaço de um código presente: o código responde certo, mas nenhum teste confere (F1)
+
+---
+
+## Gate Check
+
+- **Comando**: gate build de `tasks.md` em partes paralelas, os dois comandos do CI para `api/` e o comando de identidade. Li o script antes de rodar, e ele cobre os quatro.
+- **Raiz**: 934 passed, 0 failed, 1 skipped. Ruff limpo, formatação certa e identidade certa.
+- **API**: 15 passed, 0 failed, 0 skipped, com um aviso de obsolescência do `httpx` no `TestClient`.
+- **Antes da fase**: 933 passed e 1 skipped na raiz, nenhum teste em `api/`. **Diferença**: +1 na raiz e +15 na API. Nenhum teste foi retirado ou enfraquecido.
+- **Pulado**: o mesmo caso de `tests/unit/test_avaliacao_auditoria.py` descrito na primeira parte.
+
+---
+
+## Lacunas
+
+| Lacuna | Gravidade | Correção sugerida |
+| ------ | --------- | ----------------- |
+| F1: nenhum teste prende a busca exata do código. Com busca por prefixo ou sufixo, um código ausente devolveria o risco de outra pessoa, e a suíte passaria. O código atual está certo | Minor | Acrescentar `"1"` e `"2"` à lista de `api/test_risco_api.py:63`. Conferido num clone: a suíte passa com 17 testes, e A10 e A12 morrem |
+| F2: seis frases do README sobre privacidade e significado podem ser invertidas sem o teste falhar. O texto atual está certo | Cosmético | Acrescentar as frases de `README.md:254`, `:259`, `:260` e `:263` à lista de `tests/unit/test_readme.py:625` |
+| CI verde sem evidência | Pendência, não é do código | Enviar a branch, com a autorização do usuário |
+
+---
+
+## Requirement Traceability Update
+
+| Requisito | Resultado desta verificação |
+| --------- | --------------------------- |
+| OPC-08 | ✅ Critério cumprido |
+| OPC-09 | ✅ Critério cumprido |
+| OPC-10 | ✅ Critério cumprido; falta fechar F1 no teste |
+| OPC-11 | ✅ Critério cumprido |
+
+`spec.md` não foi alterado por este relatório.
+
+---
+
+## Summary
+
+**Overall**: ✅ Ready (T13 e T14), com o CI verde pendente do envio da branch
+
+**Spec-anchored check**: 4 de 4 critérios com evidência, 0 cláusulas vagas
+**Sensor**: 11 de 11 mortas na rodada 3. Nas três rodadas, 53 mutações diferentes, todas mortas no fim
+**Gate**: raiz com 934 passed, 0 failed, 1 skipped; API com 18 passed. Uma execução anterior do autor teve 1 falha de conexão, descrita na "Rodada 3"
+
+**Não conferido**: o CI no GitHub, a API com o contêiner do banco parado de verdade (o 503 foi conferido com um endereço sem servidor e com a tabela ausente), várias consultas ao mesmo tempo, uma consulta durante a publicação de um lote e o uso em Linux. O gate de cada tarefa no próprio commit é a palavra do autor: rodei o gate só em `e0b87a8`, `e106988` e `741f8c0`. A causa exata do erro 10048 também não foi provada. A execução com o banco real é da rodada 1; os dois commits de correção não mudaram a API nem o README.
+
+**Próximo passo**: enviar a branch, com a autorização do usuário, e conferir o CI.

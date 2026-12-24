@@ -168,6 +168,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md, L5: E1 a E3 (sql/310:4-7) (sql)
 - last seen: 2026-12-24T06:16:19Z
 
+### L-027 — Teste a busca por uma chave com um pedaço de uma chave presente, do começo e do fim, e exija não encontrado.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: 05-opcionais
+- evidence: validation.md, fase 4, F1: A10 e A12 (risco_api.py:15) (api)
+- last seen: 2026-12-24T07:07:47Z
+
+### L-028 — Prenda em teste a frase inteira de cada aviso ou garantia do README, não só o começo dela.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `docs` · harmful: 0
+- features: 05-opcionais
+- evidence: validation.md, fase 4, F2: R10 a R15 (README.md:254-263) (docs) (+1 more)
+- last seen: 2026-12-24T07:13:40Z
+
+### L-029 — Teste a busca por uma chave também com uma chave ausente que começa ou termina com uma presente.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: 05-opcionais
+- evidence: validation.md, fase 4, F3: N02 (risco_api.py:15) (api)
+- last seen: 2026-12-24T07:13:40Z
+
 ## Quarantined (failed when applied — ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

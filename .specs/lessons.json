@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 27,
+  "next_id": 30,
   "lessons": [
     {
       "id": "L-001",
@@ -483,6 +483,61 @@
       ],
       "created": "2026-12-24T06:16:19Z",
       "last_seen": "2026-12-24T06:16:19Z"
+    },
+    {
+      "id": "L-027",
+      "key": "surviving_mutant::teste a busca por uma chave com um peda o de uma chave presente do come o e do fim e exija n o encontrado",
+      "text": "Teste a busca por uma chave com um pedaço de uma chave presente, do começo e do fim, e exija não encontrado.",
+      "signal": "surviving_mutant",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "05-opcionais"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, fase 4, F1: A10 e A12 (risco_api.py:15) (api)"
+      ],
+      "created": "2026-12-24T07:07:47Z",
+      "last_seen": "2026-12-24T07:07:47Z"
+    },
+    {
+      "id": "L-028",
+      "key": "surviving_mutant::prenda em teste a frase inteira de cada aviso ou garantia do readme n o s o come o dela",
+      "text": "Prenda em teste a frase inteira de cada aviso ou garantia do README, não só o começo dela.",
+      "signal": "surviving_mutant",
+      "scope": "docs",
+      "status": "candidate",
+      "features": [
+        "05-opcionais"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, fase 4, F2: R10 a R15 (README.md:254-263) (docs)",
+        "validation.md, fase 4, F4: N07 e N08 (README.md:242, :263) (docs)"
+      ],
+      "created": "2026-12-24T07:07:47Z",
+      "last_seen": "2026-12-24T07:13:40Z"
+    },
+    {
+      "id": "L-029",
+      "key": "surviving_mutant::teste a busca por uma chave tamb m com uma chave ausente que come a ou termina com uma presente",
+      "text": "Teste a busca por uma chave também com uma chave ausente que começa ou termina com uma presente.",
+      "signal": "surviving_mutant",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "05-opcionais"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md, fase 4, F3: N02 (risco_api.py:15) (api)"
+      ],
+      "created": "2026-12-24T07:13:40Z",
+      "last_seen": "2026-12-24T07:13:40Z"
     }
   ]
 }

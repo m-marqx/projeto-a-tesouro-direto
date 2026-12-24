@@ -2,6 +2,8 @@
 
 **Veredito (rodada 4, T1 a T12)**: ✅ PASS. A T12 está provada pelos arquivos versionados: a escolha foi registrada antes do teste, o registro tem uma única entrada completa e os seis critérios de sucesso são atendidos. Nenhum dos ataques testados estreita o grupo escondido na auditoria real. As lacunas R3-1 e R3-2 estão fechadas. Restam três ajustes Minor de texto (R4-1 a R4-3), sem erro de cálculo.
 
+> **Nota de 2026-12-23**: as datas de corte deste arquivo seguem o primeiro calendário, com teste em 2026-05-31. O calendário atual está em AD-004 (`.specs/STATE.md`). O registro do teste tinha então uma entrada; hoje tem duas, e a segunda é a da avaliação atual. O texto abaixo é o da época.
+
 **Date**: 2026-12-23
 **Spec**: `.specs/features/03-modelos-avaliacao/spec.md`
 **Diff range**: rodada 1 `76a7558..9380239`; rodada 2 `9380239..5b183af`; rodada 3 `5b183af..15bf379`; rodada 4 `fc9e598..3db108d` (branch `feat/03-modelos-avaliacao`)

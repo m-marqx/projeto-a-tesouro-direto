@@ -12,6 +12,8 @@
 
 **Mudança posterior**: a regra de classe avaliada aqui (LIM-03) foi trocada por AD-013 em `527765d`, a pedido do usuário. As contagens por classe abaixo são da regra antiga. A nova foi conferida pelo autor: testes, 6 falhas injetadas e recontagem em SQL sem divergência; o Verifier não a avaliou.
 
+> **Nota de 2026-12-23**: as datas de corte deste arquivo seguem o primeiro calendário, com teste em 2026-05-31. O calendário atual está em AD-004 (`.specs/STATE.md`). O texto abaixo é o da época.
+
 Nas tabelas, `D` = `tests/unit/test_download.py`, `CLI` = `tests/integration/test_cli.py`, `ZIP` = `tests/integration/test_copiar_zip.py`, `OPS` = `tests/integration/test_tipar_operacoes.py`, `CAD` = `tests/integration/test_cadastro.py`, `QUA` = `tests/integration/test_qualidade.py`, `SCH` = `tests/integration/test_schema.py`. "Sonda" é um teste descartável rodado numa cópia temporária.
 
 ### Histórico das rodadas

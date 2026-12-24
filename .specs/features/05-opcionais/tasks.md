@@ -57,7 +57,7 @@ O comando de identidade passou em 2026-12-23, com a segunda avaliação (`c21308
 
 ## Execution Plan
 
-Pré-requisito: feature 04 concluída, inclusive o README reescrito para a segunda avaliação e a publicação. Em 2026-12-24 o usuário mandou começar antes da publicação (T7 da feature 04, ainda aberta). As fases 2 e 3 são independentes: qualquer uma pode ser feita sozinha depois da fase 1.
+Pré-requisito: T1 a T6 da feature 04 concluídas, inclusive o README reescrito para a segunda avaliação. A publicação (T7 da feature 04, ainda aberta) também era pré-requisito, mas em 2026-12-24 o usuário mandou executar a feature 05 antes dela. As fases 2 e 3 são independentes: qualquer uma pode ser feita sozinha depois da fase 1.
 
 ### Phase 1: Base comum (Sequential)
 

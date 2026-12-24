@@ -250,8 +250,8 @@ Depois do primeiro `atualizar`, aplique o arquivo uma vez com `psql -f sql/900_a
 
 | Caminho | Conteúdo |
 | --- | --- |
-| [`src/projeto_a/`](src/projeto_a/) | Código: download, carga, cortes, modelos, avaliação, figuras e linha de comando |
-| [`sql/`](sql/) | Limpeza, população, alvo e variáveis, em SQL |
+| [`src/projeto_a/`](src/projeto_a/) | Código: download, carga, cortes, modelos, avaliação, figuras, sensibilidade, risco mensal e linha de comando |
+| [`sql/`](sql/) | Limpeza, população, alvo e variáveis, em SQL; também a sensibilidade da janela, a carga mensal e a agenda opcional do recálculo |
 | [`reports/`](reports/) | Resultados agregados em CSV, registro do teste, manifesto dos dados e figuras |
 | [`notebooks/`](notebooks/) | Leitura comentada dos resultados, só a partir dos CSVs |
 | [`tests/`](tests/) | Testes unitários, de integração e do pipeline inteiro, com dados sintéticos |

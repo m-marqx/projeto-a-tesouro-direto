@@ -347,3 +347,9 @@ Todas eram Minor ou cosméticas e foram fechadas em `8ddd868`. Nenhuma está abe
 **Não conferido**: o agendamento real do pg_cron, os tempos e o espaço em disco das execuções reais, o gate de cada tarefa e a virada para 2027 com dados reais. O CI ainda não rodou nesta branch.
 
 **Próximo passo**: decidir sobre a API (T13 e T14) e enviar a branch para o CI rodar.
+
+---
+
+## Nota posterior do autor (2026-12-24, fora do relatório do Verificador)
+
+Depois deste relatório, o commit `9ac0cbf` mudou só `tests/integration/test_atualizar.py`: o teste da trava ocupada agora compara o schema do experimento, os modelos, os relatórios e os dados brutos antes e depois. Isso resolve a linha ⚠️ da T10 ("Tudo igual por hash, em todos os casos") e a "Observação, sem pedido de correção". O Verificador não conferiu esse commit. Conferiram o gate build do autor, com 933 passed e 1 skipped, e uma execução da suíte inteira pela sessão que coordenou o trabalho, segundo ela mesma. O veredito e os achados acima ficam como o Verificador os escreveu.

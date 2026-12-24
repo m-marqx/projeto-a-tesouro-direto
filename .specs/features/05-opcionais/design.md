@@ -304,4 +304,4 @@ O manifesto em `data/mensal/` serve só ao download. A decisão de pular usa o b
 | `versao_modelo` na API | A impressão da avaliação de origem | Leva da resposta ao registro do teste |
 | Sem `--corte` nem `--sem-download` em `atualizar` | `hoje` é parâmetro só da função | Não foram pedidos. Os testes passam a data; o portal falso cobre o download |
 
-> A regra de não alterar os arquivos de AD-010 e a de dependências novas em projeto `uv` próprio valem para o projeto inteiro. Estão propostas como AD-015 em `.specs/STATE.md`.
+> A regra de não alterar os arquivos de AD-010 e a de dependências novas em projeto `uv` próprio valem para o projeto inteiro. Estão em AD-015, em `.specs/STATE.md`, ativa desde 2026-12-24.

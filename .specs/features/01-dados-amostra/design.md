@@ -128,7 +128,7 @@ Codigo do Investidor;Data da Operacao;Tipo Titulo;Vencimento do Titulo;Quantidad
 - **Location**: `src/projeto_a/qualidade.py` + `sql/031_*.sql` a `sql/036_*.sql`
 - **Interfaces**:
   - `checar_codigo_compra(conn) -> LinhaRelatorio`: levanta `ChecagemFalhou` com fração e pares
-  - `checar_cobertura_temporal(conn, fim_alvo_teste: date) -> date` retorna a data máxima validada para o relatório e `fim_cobertura` ou levanta `ChecagemFalhou`
+  - `checar_cobertura_temporal(conn, inicio: date, fim_alvo_teste: date) -> date` confere também que nenhum mês entre os dois limites está sem operações; retorna a data máxima validada para o relatório e `fim_cobertura` ou levanta `ChecagemFalhou`
   - `cobertura_ligacao(conn, janelas: list[tuple[date, date]]) -> list[LinhaRelatorio]`
   - `checar_familias(conn, arquivo: str, pct: int) -> LinhaRelatorio`: `sql/035_familias.sql` consulta a staging com o filtro da amostra e `familia_titulo(tipo_titulo) IS NULL`, antes de qualquer escrita na tabela tipada; levanta `ChecagemFalhou` com o arquivo e os nomes
   - `fracao_selic_preco_zero(conn) -> LinhaRelatorio`

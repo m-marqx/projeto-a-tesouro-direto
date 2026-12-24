@@ -1,4 +1,4 @@
-COMANDOS := all baixar carregar variaveis hipoteses treinar avaliar-teste figuras
+COMANDOS := all baixar carregar variaveis hipoteses treinar avaliar-teste figuras sensibilidade
 
 .PHONY: $(COMANDOS) test lint
 

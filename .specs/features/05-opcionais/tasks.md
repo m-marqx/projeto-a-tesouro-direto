@@ -157,16 +157,16 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] `sensibilidade` no cenário volumoso: código 0 e CSV com 18 linhas, nas colunas do design. O alvo de 6 meses é igual ao de `base_modelo` em todas as linhas
-- [ ] Taxas na validação: 3m ≥ 6m ≥ 12m, e o mesmo por pessoa
-- [ ] Apagar as linhas de teste de `base_modelo` e de `populacao` não muda nenhum byte do CSV
-- [ ] `captura_10` alterada em 0,001 numa linha de `validacao.csv`: código 1, mensagem sem `--nova-avaliacao`, CSV anterior intacto. Alteração de 0,00005: aceita. `n` ou `cortes_de_treino` diferente: recusa
-- [ ] `fim_cobertura` de 2026-06-29 nos metadados: código 1 com as duas datas, sem nenhum ajuste
-- [ ] Registro incompleto: código 1 sem ajuste
-- [ ] `validacao.csv`, `models/`, o registro e as tabelas ficam iguais, por hash e por contagem
-- [ ] `all` continua com as sete etapas
-- [ ] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 8 novos pass
+- [x] `sensibilidade` no cenário volumoso: código 0 e CSV com 18 linhas, nas colunas do design. O alvo de 6 meses é igual ao de `base_modelo` em todas as linhas
+- [x] Taxas na validação: 3m ≥ 6m ≥ 12m, e o mesmo por pessoa
+- [x] Apagar as linhas de teste de `base_modelo` e de `populacao` não muda nenhum byte do CSV
+- [x] `captura_10` alterada em 0,001 numa linha de `validacao.csv`: código 1, mensagem sem `--nova-avaliacao`, CSV anterior intacto. Alteração de 0,00005: aceita. `n` ou `cortes_de_treino` diferente: recusa
+- [x] `fim_cobertura` de 2026-06-29 nos metadados: código 1 com as duas datas, sem nenhum ajuste
+- [x] Registro incompleto: código 1 sem ajuste
+- [x] `validacao.csv`, `models/`, o registro e as tabelas ficam iguais, por hash e por contagem
+- [x] `all` continua com as sete etapas
+- [x] Gate check passes: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 8 novos pass
 
 **Tests**: integration
 **Gate**: build

@@ -31,16 +31,18 @@
 
   | Corte | Papel | Histórico (exclusive, inclusive] | Alvo (exclusive, inclusive] |
   | --- | --- | --- | --- |
-  | 2024-05-31 | treino | (2023-05-31, 2024-05-31] | (2024-05-31, 2024-11-30] |
-  | 2024-11-30 | treino | (2023-11-30, 2024-11-30] | (2024-11-30, 2025-05-31] |
-  | 2025-05-31 | treino | (2024-05-31, 2025-05-31] | (2025-05-31, 2025-11-30] |
-  | 2025-11-30 | validação | (2024-11-30, 2025-11-30] | (2025-11-30, 2026-05-31] |
-  | 2026-05-31 | teste | (2025-05-31, 2026-05-31] | (2026-05-31, 2026-11-30] |
+  | 2023-12-31 | treino | (2022-12-31, 2023-12-31] | (2023-12-31, 2024-06-30] |
+  | 2024-06-30 | treino | (2023-06-30, 2024-06-30] | (2024-06-30, 2024-12-31] |
+  | 2024-12-31 | treino | (2023-12-31, 2024-12-31] | (2024-12-31, 2025-06-30] |
+  | 2025-06-30 | validação | (2024-06-30, 2025-06-30] | (2025-06-30, 2025-12-31] |
+  | 2025-12-31 | teste | (2024-12-31, 2025-12-31] | (2025-12-31, 2026-06-30] |
 
-- **Reason**: O PRD fixa o corte de teste em 31/05/2026 e exige que os alvos do treino terminem até o corte de validação e que o alvo da validação termine no corte de teste. Aritmética de mês do PostgreSQL erra fins de mês (`2024-11-30 + 6 meses = 2025-05-30`), então as datas são calculadas em Python e passadas prontas ao SQL.
-- **Trade-off**: Se a base de operações não chegar ao fim do alvo de teste, o recuo de um mês muda `CORTE_TESTE` e todas as datas derivadas, inclusive teste principal por canal, entrada/censura do Kaplan-Meier e estabilidade. O histórico de vencimentos usa o maior m entre 12 e 17 coberto em todos os cortes: com início em 2023-01-01, m = 17 no padrão e 16 no recuo para teste em 2026-04-30. O mesmo m vale para todos os cortes; sem 12 meses completos, a construção para antes de escrever. O início de cobertura vem dos anos completos carregados, não da primeira operação observada na amostra. A carga registra também `fim_cobertura`, a data máxima validada em QUA-02. Revalidar ambos os limites antes de cada construção. Mesmo uma carga aprovada para abril pode não cobrir o alvo de maio.
+- **Revisão (2026-12-23)**: O corte de teste passou de 2026-05-31 para 2025-12-31, por decisão do usuário. O arquivo de operações de 2026 não tem nenhuma linha em julho, e o mês estava dentro do alvo do teste: quem só comprou nele contava como abandono. Os cortes anteriores iam de 2024-05-31 a 2026-05-31, com m = 17; a primeira avaliação usa esse calendário e continua em `reports/teste_registro.json`. A QUA-02 passou a parar a carga quando falta um mês inteiro entre o início do histórico e o fim do alvo de teste.
+- **Limite da revisão**: Cinco dos seis meses do novo alvo de teste, de janeiro a maio de 2026, faziam parte do alvo da validação antiga, já usado para escolher e calibrar o modelo da primeira avaliação. O novo teste não é inédito, e o README precisa dizer isso e citar as duas avaliações.
+- **Reason**: O PRD fixava o corte de teste em 31/05/2026 e exige que os alvos do treino terminem até o corte de validação e que o alvo da validação termine no corte de teste. Aritmética de mês do PostgreSQL erra fins de mês (`2024-11-30 + 6 meses = 2025-05-30`), então as datas são calculadas em Python e passadas prontas ao SQL.
+- **Trade-off**: Se a base de operações não chegar ao fim do alvo de teste, o recuo de um mês muda `CORTE_TESTE` e todas as datas derivadas, inclusive teste principal por canal, entrada/censura do Kaplan-Meier e estabilidade. O histórico de vencimentos usa o maior m entre 12 e 17 coberto em todos os cortes: com início em 2023-01-01, m = 12 no padrão, o mínimo aceito. Um corte de teste em 2025-11-30 ou antes não tem histórico suficiente. O mesmo m vale para todos os cortes; sem 12 meses completos, a construção para antes de escrever. O início de cobertura vem dos anos completos carregados, não da primeira operação observada na amostra. A carga registra também `fim_cobertura`, a data máxima validada em QUA-02. Revalidar ambos os limites antes de cada construção. Mesmo uma carga aprovada para um corte pode não cobrir o alvo do corte seguinte.
 - **Scope**: features 01, 02, 03, 05
-- **Date**: 2026-12-20
+- **Date**: 2026-12-20, revista em 2026-12-23
 - **Status**: active
 
 ### AD-005

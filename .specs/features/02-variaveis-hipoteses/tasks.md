@@ -11,6 +11,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 **Design**: `.specs/features/02-variaveis-hipoteses/design.md`
 **Status**: Done (2026-12-23)
 
+> **Nota de 2026-12-23**: as datas de corte e os valores de m deste arquivo seguem o primeiro calendário, com teste em 2026-05-31. O calendário atual está em AD-004 (`.specs/STATE.md`). O texto abaixo é o da época.
+
 ---
 
 ## Test Coverage Matrix

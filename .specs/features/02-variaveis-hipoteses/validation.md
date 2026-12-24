@@ -4,6 +4,8 @@
 
 > **Nota de 2026-12-23**: a lacuna 1 foi fechada depois deste relatório. O usuário decidiu proteger o resto (AD-014), e `comparar_canais` passou a ocultar as taxas dos dois canais quando de 1 a 99 investidores do corte ficam sem taxa. As sondas A (99, 100, 0) e B (300, 200, 40) são casos de `test_canal_ou_resto_pequeno_suprime_taxas_e_comparacao`. Os três CSVs de `hipoteses`, refeitos com a base real, saíram idênticos aos versionados. O texto abaixo é o da época.
 
+> **Nota de 2026-12-23**: as datas de corte e os valores de m deste arquivo seguem o primeiro calendário, com teste em 2026-05-31. O calendário atual está em AD-004 (`.specs/STATE.md`). O texto abaixo é o da época.
+
 **Date**: 2026-12-23
 **Spec**: `.specs/features/02-variaveis-hipoteses/spec.md`
 **Diff range**: rodada 1 `2bc6ee0..e36fec6`; rodada 2 `e36fec6..cfd45f7`; rodada 3 `801866d`, `681486e`, `4a58fbc` e os documentos de fechamento ainda sem commit (branch `feat/02-variaveis-hipoteses`)

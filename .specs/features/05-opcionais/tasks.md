@@ -129,14 +129,14 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 - Skill: NONE
 
 **Done when**:
-- [ ] Calendário padrão (teste em 2025-12-31): 3 e 6 meses treinam em 2023-12-31, 2024-06-30 e 2024-12-31; 12 meses, em 2023-12-31 e 2024-06-30. Calendário da primeira avaliação (teste em 2026-05-31): 12 meses treinam em 2024-05-31 e 2024-11-30
-- [ ] `sobrepoe_teste` verdadeiro só em 12 meses, nos dois calendários. Em 6 meses o alvo termina no corte de teste e fica falso
-- [ ] O fim do alvo de 12 meses na validação é o fim do alvo de 6 meses no teste, nos dois calendários. É o que faz `exigir_base_atual` cobrir OPC-04
-- [ ] Alvos em (3, 6, 12) meses: primeira compra no mês 9 dá `(1, 1, 0)`; nenhuma compra, `(1, 1, 1)`; compra no mês 2, `(0, 0, 0)`; compra na data exata do fim do alvo conta como compra
-- [ ] `comparar_janelas` devolve 18 linhas. Espionar `fit`: só os treinos elegíveis chegam a ele, e nenhum calibrador é criado
-- [ ] As 21 variáveis e `n` da validação são iguais nas três janelas
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q` e o comando de identidade
-- [ ] Test count: anteriores + pelo menos 7 novos pass
+- [x] Calendário padrão (teste em 2025-12-31): 3 e 6 meses treinam em 2023-12-31, 2024-06-30 e 2024-12-31; 12 meses, em 2023-12-31 e 2024-06-30. Calendário da primeira avaliação (teste em 2026-05-31): 12 meses treinam em 2024-05-31 e 2024-11-30
+- [x] `sobrepoe_teste` verdadeiro só em 12 meses, nos dois calendários. Em 6 meses o alvo termina no corte de teste e fica falso
+- [x] O fim do alvo de 12 meses na validação é o fim do alvo de 6 meses no teste, nos dois calendários. É o que faz `exigir_base_atual` cobrir OPC-04
+- [x] Alvos em (3, 6, 12) meses: primeira compra no mês 9 dá `(1, 1, 0)`; nenhuma compra, `(1, 1, 1)`; compra no mês 2, `(0, 0, 0)`; compra na data exata do fim do alvo conta como compra
+- [x] `comparar_janelas` devolve 18 linhas. Espionar `fit`: só os treinos elegíveis chegam a ele, e nenhum calibrador é criado
+- [x] As 21 variáveis e `n` da validação são iguais nas três janelas
+- [x] Gate check passes: `uv run pytest -m "not integration" -q` e o comando de identidade
+- [x] Test count: anteriores + pelo menos 7 novos pass
 
 **Tests**: unit
 **Gate**: quick

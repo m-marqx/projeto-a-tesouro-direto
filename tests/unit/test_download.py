@@ -108,6 +108,35 @@ def test_selecionar_so_zip_e_so_anos_do_projeto_nas_operacoes() -> None:
         (f"Operações de {a}", "ZIP") for a in (2023, 2024, 2025, 2026)
     ]
 
+    ate_2027 = selecionar(recursos(operacoes), "operacoes", range(2023, 2028))
+    assert [r.nome for r in ate_2027] == [f"Operações de {a}" for a in range(2023, 2028)]
+    escolhidos = selecionar(recursos(cadastro), "cadastro", range(2023, 2028))
+    assert [r.nome for r in escolhidos] == cadastro
+
+
+@pytest.mark.parametrize(
+    ("argumentos", "baixa_2027"),
+    [
+        ({}, False),
+        ({"anos": (2023, 2024, 2025, 2026)}, False),
+        ({"anos": (2023, 2024, 2025, 2026, 2027)}, True),
+    ],
+    ids=["padrao", "ate_2026", "ate_2027"],
+)
+def test_baixar_bases_so_baixa_os_anos_pedidos(
+    portal: PortalFalso, tmp_path: Path, argumentos: dict[str, tuple[int, ...]], baixa_2027: bool
+) -> None:
+    operacoes, cadastro = "operacoes2027.zip", "cadastro2027.zip"
+    portal.publicar(DATASET_OPERACOES, "Operações de 2027", operacoes, pacote("operacoes 2027"))
+    portal.publicar(DATASET_CADASTRO, "Investidores de 2027", cadastro, pacote("cadastro 2027"))
+
+    manifest = baixar_bases(tmp_path, **argumentos)
+
+    # O cadastro vem sempre completo.
+    esperados = {CADASTRO, cadastro, OPERACOES, *([operacoes] if baixa_2027 else [])}
+    assert set(portal.downloads) == esperados
+    assert {i["url"].rsplit("/", 1)[-1] for i in json.loads(manifest.read_bytes())} == esperados
+
 
 # ING-02
 

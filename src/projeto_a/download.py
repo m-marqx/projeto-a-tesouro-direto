@@ -97,13 +97,16 @@ def listar_recursos(dataset_id: str) -> list[Recurso]:
 
 
 def selecionar(
-    recursos: Iterable[Recurso], base: Literal["cadastro", "operacoes"]
+    recursos: Iterable[Recurso],
+    base: Literal["cadastro", "operacoes"],
+    anos: Iterable[int] = ANOS_OPERACOES,
 ) -> list[Recurso]:
-    anos = tuple(str(ano) for ano in ANOS_OPERACOES)
+    """ZIPs da base; `anos` filtra só as operações."""
+    finais = tuple(str(ano) for ano in anos)
     return [
         r
         for r in recursos
-        if r.formato.upper() == "ZIP" and (base == "cadastro" or r.nome.endswith(anos))
+        if r.formato.upper() == "ZIP" and (base == "cadastro" or r.nome.endswith(finais))
     ]
 
 
@@ -207,12 +210,12 @@ def gravar_manifest(itens: Iterable[ItemManifest], caminho: Path) -> None:
         parcial.unlink(missing_ok=True)
 
 
-def baixar_bases(raw_dir: Path = RAW_DIR) -> Path:
+def baixar_bases(raw_dir: Path = RAW_DIR, anos: Iterable[int] = ANOS_OPERACOES) -> Path:
     """Baixa as duas bases e só então substitui o manifest. Devolve o caminho dele."""
     recursos = [
         (dataset, recurso)
         for dataset, base in ((DATASET_CADASTRO, "cadastro"), (DATASET_OPERACOES, "operacoes"))
-        for recurso in selecionar(listar_recursos(dataset), base)
+        for recurso in selecionar(listar_recursos(dataset), base, anos)
     ]
     raw_dir.mkdir(parents=True, exist_ok=True)
     manifest = raw_dir / MANIFEST

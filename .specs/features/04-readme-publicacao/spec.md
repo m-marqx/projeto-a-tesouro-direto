@@ -1,6 +1,6 @@
 # 04 — README e publicação: figuras, comando único, teste ponta a ponta e README — Specification
 
-**Status**: Implemented, exceto PUB-02 (2026-12-23). Refeita no mesmo dia para a segunda avaliação, com corte de teste em 2025-12-31 (AD-004): README, figuras, notebooks e reprodução
+**Status**: Implemented (2026-12-23; PUB-02 em 2026-12-24). Refeita em 2026-12-23 para a segunda avaliação, com corte de teste em 2025-12-31 (AD-004): README, figuras, notebooks e reprodução
 **PRD**: Projeto A (RF14, RNF01, RNF02, RNF05, RNF07; critérios de portfólio "o primeiro parágrafo do README traz o resultado principal com IC" e "outra pessoa reproduz o projeto do zero seguindo só o README"; entregáveis "repositório público" e "README com resumo executivo, diagrama dos cortes, tabela de resultados com IC, gráficos de captura e de calibração e limitações")
 **Scope**: Medium (design inline abaixo; tasks curtas)
 
@@ -149,7 +149,7 @@ Quem avalia o portfólio lê o README por poucos minutos. O resultado tem de apa
 | DOC-06 | P1: README (AC6) | RNF01, RNF02 | Execute | Verified |
 | DOC-07 | P1: README (AC7) | Licença ODbL | Execute | Verified |
 | PUB-01 | P1: Reprodução (AC1) | RNF01, critério de portfólio | Execute | Verified |
-| PUB-02 | P1: Reprodução (AC2) | Entregável "repositório público" | Tasks | Pending: "sim" do usuário e features 02 a 04 no `main` |
+| PUB-02 | P1: Reprodução (AC2) | Entregável "repositório público" | Execute | Done (2026-12-24): repositório público |
 
 **Coverage:** 18 total, 18 mapped to tasks, 0 unmapped.
 
@@ -172,4 +172,4 @@ Quem avalia o portfólio lê o README por poucos minutos. O resultado tem de apa
 - [x] CSVs, cinco PNGs, manifesto real e tempos versionados antes do README final. `make all` reproduz o resultado numa pasta nova com os mesmos arquivos. Conferido com `uv run python -m projeto_a all`, o comando do alvo, porque esta máquina não tem `make`.
 - [x] Tempo total sem download medido, abaixo de 1 hora com a amostra de 10% (RNF02), e publicado.
 - [x] README com o resultado e o IC no primeiro parágrafo, figuras do pipeline e glossário.
-- [ ] Repositório público depois do "sim" do usuário.
+- [x] Repositório público depois do "sim" do usuário.

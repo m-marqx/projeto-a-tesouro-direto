@@ -6,7 +6,7 @@
 
 ## Problem Statement
 
-As três extensões só entrariam após a publicação. Em 2026-12-24, o usuário mandou executar a feature 05 antes dela: a T7 da feature 04, que torna o repositório público, continua aberta. A sensibilidade descreve como os resultados variam com o horizonte, mantendo congeladas as decisões da feature 03. A carga mensal e a API mostram o uso operacional. Nenhuma extensão altera a base histórica, os artefatos dos modelos ou o registro do teste.
+As três extensões só entrariam após a publicação. Em 2026-12-24, o usuário mandou executar a feature 05 antes dela: a T7 da feature 04, que tornou o repositório público, foi feita no mesmo dia, depois da feature 05. A sensibilidade descreve como os resultados variam com o horizonte, mantendo congeladas as decisões da feature 03. A carga mensal e a API mostram o uso operacional. Nenhuma extensão altera a base histórica, os artefatos dos modelos ou o registro do teste.
 
 ## Goals
 

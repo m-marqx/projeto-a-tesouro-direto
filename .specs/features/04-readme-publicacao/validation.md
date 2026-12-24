@@ -259,3 +259,9 @@ Esta seção foi escrita pelo autor da feature, e não pelo verificador, que nã
 - **L6 corrigida.** O README cita `importancia.csv` e diz que as duas afirmações foram conferidas no banco.
 - **Gate repetido.** 807 passed, 1 skipped (o mesmo), 0 failed: 455 unitários, 344 de integração e 8 ponta a ponta. Ruff limpo. Os hashes de `reports/` e `models/` não mudaram.
 - **Lições.** Duas novas candidatas em `.specs/lessons.json`, e uma antiga registrada de novo.
+
+---
+
+## Nota posterior (2026-12-24, fora do relatório do Verificador)
+
+A T7 e o PUB-02, pendentes neste relatório, foram feitos depois dele. O usuário disse "sim" no chat, e o repositório ficou público, com acesso anônimo conferido na página e no README. Antes, o teste de política de arquivos passou no `main` em `15d1e34` (https://github.com/m-marqx/projeto-a-tesouro-direto/actions/runs/51637912450). Uma busca no histórico de todas as branches, tags e pull requests não achou credencial, ZIP, modelo nem arquivo de `data/`. Quem conferiu foi a sessão que coordenou o trabalho, e não o Verificador.

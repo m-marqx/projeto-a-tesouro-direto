@@ -90,10 +90,6 @@ def rodar(
 ) -> Callable[..., int]:
     """Roda `atualizar` em `hoje` e confere que nada do experimento mudou."""
 
-    def estado() -> tuple[object, ...]:
-        brutos = {a.name: a.read_bytes() for a in (saida_avaliada / "raw").iterdir()}
-        return resumo_do_schema(engine), foto(saida_avaliada), brutos
-
     def _rodar(hoje: date = date(2026, 12, 23)) -> int:
         class Hoje(date):
             @classmethod
@@ -101,17 +97,23 @@ def rodar(
                 return hoje
 
         monkeypatch.setattr("projeto_a.__main__.date", Hoje)
-        antes = estado()
+        antes = estado(engine, saida_avaliada)
         assert antes[0]["operacoes"][0] > 1000
         assert "reports/teste_registro.json" in antes[1]
         codigo = main(["atualizar"])
-        assert estado() == antes
+        assert estado(engine, saida_avaliada) == antes
         assert config.ANOS_OPERACOES == (2023, 2024, 2025, 2026)
         with engine.connect() as conn:
             assert trava_livre(conn)
         return codigo
 
     return _rodar
+
+
+def estado(engine: Engine, saida: Path) -> tuple[dict, dict, dict]:
+    """Tudo que é do experimento: o schema dele, os modelos, os relatórios e os dados brutos."""
+    brutos = {a.name: a.read_bytes() for a in (saida / "raw").iterdir()}
+    return resumo_do_schema(engine), foto(saida), brutos
 
 
 def trava_livre(conn: object) -> bool:
@@ -469,16 +471,19 @@ def test_modelo_incompativel_para_antes_do_portal_e_do_schema(
 
 
 def test_trava_ocupada_para_antes_do_portal(
+    engine: Engine,
     engine_mensal: Engine,
     saida_avaliada: Path,
     portal: PortalFalso,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    antes = estado(engine, saida_avaliada)
     with engine_mensal.connect() as dona:
         assert dona.scalar(text("SELECT pg_try_advisory_lock(hashtext(current_schema()))"))
         assert main(["atualizar"]) == 1
         dona.execute(text("SELECT pg_advisory_unlock_all()"))
     assert "em curso" in capsys.readouterr().err
+    assert estado(engine, saida_avaliada) == antes
     assert portal.consultas == []
     assert not (saida_avaliada / "mensal").exists()
 

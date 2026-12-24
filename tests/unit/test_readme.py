@@ -476,6 +476,8 @@ def test_sensibilidade_repete_o_csv_e_declara_a_sobreposicao() -> None:
         "não confirma o resultado do teste de forma independente",
         "**12 meses usa dois cortes de treino, e não três.**",
         "tem o mesmo sentido nas três janelas",
+        "O alvo de 12 meses do corte de 31/12/2024 só termina depois do corte de validação",
+        "As seis linhas de 6 meses reproduzem as da validação.",
     ):
         assert trecho in texto
     assert not re.search(r"melhor|pior|vence|ideal|recomend", texto, flags=re.I)
@@ -593,14 +595,17 @@ def test_licenca_dos_dados_e_do_codigo() -> None:
 def test_rotina_mensal_explica_o_comando_os_agendamentos_e_a_lacuna() -> None:
     texto = secao("Como reproduzir").split("\n### Atualizar o risco todo mês\n", 1)[1]
     for trecho in (
-        "uv run python -m projeto_a atualizar",
+        "dá a cada pessoa física da amostra que comprou nos últimos 12 meses a probabilidade",
+        "um decil de risco (10 é o maior)",
+        "\n0 3 10 * * cd /caminho/projeto-a && uv run python -m projeto_a atualizar\n",
+        "9h do dia 10 em GMT, o padrão de `cron.timezone`, ou 6h em Brasília",
+        "Até o corte de junho de 2027, esse mês está no histórico",
+        "Qualquer outro mês vazio interrompe a execução.",
         "Agendador de Tarefas",
         "crontab",
         "shared_preload_libraries = 'pg_cron'",
         "cron.database_name",
         "CREATE EXTENSION pg_cron",
-        "cron.timezone",
-        "GMT",
         "algumas horas antes",
         "só `atualizar` confirma um lote",
         "julho de 2026",

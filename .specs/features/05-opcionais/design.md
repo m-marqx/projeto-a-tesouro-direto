@@ -139,7 +139,7 @@ Os dados reais mostraram três fatos que mudam o design:
 - **Location**: `src/projeto_a/sensibilidade.py`, `sql/200_proxima_compra.sql`
 - **Interfaces**:
   - `JANELAS = (3, 6, 12)`
-  - `Janela`: `meses`, `validacao`, `treinos` (só os elegíveis), `fim_alvo` por corte e `sobrepoe_teste`
+  - `Janela`: `meses`, `validacao`, `treinos` (só os elegíveis) e `sobrepoe_teste`. O `fim_alvo` está em cada `Corte`
   - `montar_janelas(corte_teste: date, inicio_cobertura: date) -> tuple[Janela, ...]` usa `montar_cortes(..., meses_alvo=k)`. Um treino é elegível quando o fim do seu alvo é ≤ corte de validação. `sobrepoe_teste` é verdadeiro quando o fim do alvo da validação é posterior ao corte de teste. As duas janelas têm início exclusivo, então terminar exatamente no corte de teste não sobrepõe
   - `sql/200_proxima_compra.sql` recebe `:cortes`, `:limites` e `:compra` e devolve, por corte e código de `populacao`, a primeira compra em `(corte, limite]`. O limite de cada corte é o maior fim de alvo entre as janelas em que ele é usado. No padrão, 2024-12-31 vai só até 2025-06-30, porque não serve à janela de 12 meses. O corte de teste nunca entra na lista
   - `rotular(base, proximas, janela) -> pd.DataFrame`: linhas dos treinos elegíveis e da validação com `alvo = 1` quando não há compra até o fim do alvo. As 21 variáveis vêm de `base` sem recálculo

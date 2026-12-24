@@ -371,7 +371,7 @@ A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da 
 ### T11: Agenda do pg_cron
 
 **What**: `sql/900_agenda.sql` e a seção do README sobre a rotina mensal.
-**Where**: `sql/900_agenda.sql`, `README.md` (modify), `tests/unit/test_mensal.py` (modify), `tests/unit/test_readme.py` (modify), `tests/integration/test_mensal.py` (modify)
+**Where**: `sql/900_agenda.sql`, `README.md` (modify), `tests/unit/test_mensal.py` (modify), `tests/unit/test_readme.py` (modify), `tests/integration/test_atualizar.py` (modify)
 **Depends on**: T10
 **Reuses**: procedimento da T6
 **Requirement**: OPC-07

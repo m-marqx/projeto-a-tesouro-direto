@@ -16,6 +16,7 @@ from sqlalchemy import Connection, Engine, event, text
 from projeto_a import sensibilidade, variaveis
 from projeto_a.__main__ import main
 from projeto_a.cortes import CORTE_TESTE
+from projeto_a.db import executar_sql
 from projeto_a.modelos import CANDIDATOS
 from projeto_a.sensibilidade import ler_proximas, montar_janelas, rotular
 from tests.integration.conftest import apontar, foto, ler_csv, resumo_do_schema
@@ -116,6 +117,44 @@ def test_alvos_do_banco_por_pessoa(engine: Engine, pronto: Path) -> None:
     # O corte de 2024-12-31 não serve à janela de 12 meses: a leitura para no alvo de 6.
     do_corte = proximas.loc[proximas["corte"] == date(2024, 12, 31), "proxima_compra"].dropna()
     assert date(2025, 5, 31) < do_corte.max() <= date(2025, 6, 30)
+
+
+def test_proxima_compra_nos_limites_da_janela(engine_mensal: Engine) -> None:
+    """Um schema vazio, com o corte de validação e o alvo de 12 meses: (2025-06-30, 2026-06-30]."""
+    corte = date(2025, 6, 30)
+    movimentos = [
+        ("no_corte", "C", corte),
+        ("dia_seguinte", "C", date(2025, 7, 1)),
+        ("no_limite", "C", date(2026, 6, 30)),
+        ("depois_do_limite", "C", date(2026, 7, 1)),
+        ("so_vendeu", "V", date(2025, 8, 1)),
+        ("vendeu_e_comprou", "V", date(2025, 8, 1)),
+        ("vendeu_e_comprou", "C", date(2025, 9, 10)),
+        ("vendeu_e_comprou", "C", date(2025, 10, 10)),
+    ]
+    with engine_mensal.connect() as conn:
+        executar_sql(conn, "001_schema.sql")
+        conn.execute(text("CREATE TABLE populacao (corte date, codigo_investidor text)"))
+        conn.execute(
+            text("INSERT INTO populacao VALUES (:corte, :codigo)"),
+            [{"corte": corte, "codigo": c} for c in {m[0] for m in movimentos}],
+        )
+        conn.execute(
+            text(
+                "INSERT INTO operacoes VALUES"
+                " (:codigo, :dia, 'x', 'selic', '2029-01-01', 1, 1, 1, :tipo, 'S', 'x')"
+            ),
+            [{"codigo": c, "tipo": t, "dia": d} for c, t, d in movimentos],
+        )
+        proximas = ler_proximas(conn, montar_janelas(CORTE_TESTE, date(2023, 1, 1)))
+    assert dict(zip(proximas["codigo_investidor"], proximas["proxima_compra"], strict=True)) == {
+        "no_corte": None,
+        "dia_seguinte": date(2025, 7, 1),
+        "no_limite": date(2026, 6, 30),
+        "depois_do_limite": None,
+        "so_vendeu": None,
+        "vendeu_e_comprou": date(2025, 9, 10),
+    }
 
 
 def test_linhas_do_teste_nao_mudam_o_csv(

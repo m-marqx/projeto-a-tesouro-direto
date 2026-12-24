@@ -9,16 +9,20 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine, text
 
-from projeto_a import config, download, mensal
+from projeto_a import config, download, mensal, versoes
 from projeto_a.__main__ import main
+from projeto_a.amostra import na_amostra
 from projeto_a.config import DATASET_CADASTRO, DATASET_OPERACOES
+from projeto_a.congelado import Avaliado
 from projeto_a.db import SQL_DIR, CargaError
 from tests.fixtures.portal_falso import PortalFalso, portal_falso
 from tests.fixtures.sintetico import (
     Lote,
     ate_janeiro_de_2027,
     cenario_volumoso,
+    codigos_na_amostra,
     gravar_lote,
+    investidor,
     operacao,
 )
 from tests.integration.conftest import foto, manifesto, resumo_do_schema
@@ -173,23 +177,27 @@ def test_primeira_execucao_aplica_e_a_segunda_nao_grava_nada(
     assert capfd.readouterr().out.strip() == ""
 
 
-def test_log_nao_tem_codigo_de_investidor(
+def test_log_so_tem_os_numeros_esperados(
     engine_mensal: Engine,
     portal: PortalFalso,
-    lote_a: tuple[Lote, Lote],
     rodar: Callable[..., int],
     caplog: pytest.LogCaptureFixture,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
+    """Tirados os números permitidos, não sobra nenhum: um código de investidor sobraria."""
     caplog.set_level("INFO")
     assert rodar() == 0
-    # Códigos de 5 dígitos: os menores se confundem com as contagens do próprio log.
-    codigos = {linha[0] for linhas in lote_a[1].values() for linha in linhas if len(linha[0]) == 5}
-    assert len(codigos) > 1000
+    assert rodar() == 0
     saida = capfd.readouterr()
-    texto = re.sub(r"\d+ bytes", "", caplog.text + saida.out + saida.err)
+    texto = "\n".join([*caplog.messages, saida.out, saida.err])
     assert "linhas gravadas" in texto
-    assert codigos.isdisjoint(re.findall(r"\d+", texto))
+    permitidos = (
+        r"^(investidores|operacoes)tesourodireto(ate)?\d{4}\.zip:"
+        r"|baixado, \d+ bytes$"
+        r"|\d+ linhas carregadas$"
+        r"|^Corte 2026-11-30: (\d+ linhas gravadas em risco_atual, probabilidade média 0\.\d{4}$)?"
+    )
+    assert re.findall(r".*\d.*", re.sub(permitidos, "", texto, flags=re.M)) == []
 
 
 def falhar_na_pontuacao(monkeypatch: pytest.MonkeyPatch, _engine: Engine) -> Callable[[], None]:
@@ -283,6 +291,94 @@ def test_recalculo_agendado_nao_mexe_no_lote(
     assert publicado(engine_mensal) == antes
     assert rodar() == 0
     assert publicado(engine_mensal) == antes
+
+
+def test_precos_de_compra_invertidos_param_antes_de_publicar(
+    engine_mensal: Engine,
+    saida_avaliada: Path,
+    portal: PortalFalso,
+    lote_a: tuple[Lote, Lote],
+    rodar: Callable[..., int],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AD-005: se a venda passa a ter o preço maior, `C` pode não ser mais a compra."""
+    assert rodar() == 0
+    antes = publicado(engine_mensal)
+    operacoes, cadastro = lote_a
+    invertidas = {
+        ano: [[*op[:5], "990,00", *op[6:]] if op[7] == "V" else op for op in linhas]
+        for ano, linhas in operacoes.items()
+    }
+    publicar_no_portal(
+        portal, saida_avaliada / "invertido", invertidas, cadastro, "2026-12-20T13:00:00"
+    )
+    assert rodar() == 1
+    assert "QUA-01" in capsys.readouterr().err
+    assert publicado(engine_mensal) == antes
+
+
+def test_codigo_que_muda_durante_a_execucao_nao_publica(
+    engine_mensal: Engine,
+    saida_avaliada: Path,
+    portal: PortalFalso,
+    lote_a: tuple[Lote, Lote],
+    rodar: Callable[..., int],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert rodar() == 0
+    antes = publicado(engine_mensal)
+    publicar_b(portal, saida_avaliada, lote_a)
+    original = mensal.pontuar
+
+    def pontuar(*args: object) -> object:
+        # Outra lista de arquivos dá outra versão, como uma edição no meio da carga.
+        monkeypatch.setitem(versoes.ETAPAS, "mensal", (("mensal",), range(0), "atualizar"))
+        return original(*args)
+
+    monkeypatch.setattr(mensal, "pontuar", pontuar)
+    assert rodar() == 1
+    assert "python -m projeto_a atualizar" in capsys.readouterr().err
+    assert publicado(engine_mensal) == antes
+
+
+def test_historico_e_amostra_sao_os_do_modelo(
+    engine_mensal: Engine,
+    saida_avaliada: Path,
+    portal: PortalFalso,
+    lote_a: tuple[Lote, Lote],
+    rodar: Callable[..., int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Um modelo com m = 17 e amostra de 20%, em vez dos 12 e 10% de hoje."""
+    original = mensal.carregar_avaliado
+
+    def carregar_avaliado(*args: object) -> Avaliado:
+        avaliado = original(*args)
+        amostra = avaliado.contexto["amostra"] | {"pct": 20}
+        return avaliado._replace(
+            contexto=avaliado.contexto | {"meses_historico_vencimentos": 17, "amostra": amostra}
+        )
+
+    monkeypatch.setattr(mensal, "carregar_avaliado", carregar_avaliado)
+    operacoes, cadastro = lote_a
+    de_fora = [c for c in codigos_na_amostra(200, pct=20) if not na_amostra(c, 10)]
+    assert len(de_fora) > 50
+    operacoes = operacoes | {
+        "2026": [*operacoes["2026"], *(operacao(c, "30/11/2026") for c in de_fora)]
+    }
+    cadastro = cadastro | {
+        "de 2018": [*cadastro["de 2018"], *(investidor(c, "10/02/2018") for c in de_fora)]
+    }
+    publicar_no_portal(portal, saida_avaliada / "outra_amostra", operacoes, cadastro)
+    assert rodar() == 0
+    with engine_mensal.connect() as conn:
+        assert conn.execute(
+            text("SELECT inicio_vencimentos, meses_historico_vencimentos FROM cortes")
+        ).all() == [(date(2025, 6, 30), 17)]
+        pontuados = set(conn.scalars(text("SELECT codigo_investidor FROM risco_atual")))
+    assert pontuados.issuperset(de_fora)
+    assert lote_aplicado(engine_mensal)["amostra"]["pct"] == 20
 
 
 def test_virada_do_ano_aplica_o_corte_de_janeiro(

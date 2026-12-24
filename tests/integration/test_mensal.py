@@ -142,6 +142,10 @@ def test_populacao_sao_as_pessoas_fisicas_com_compra_nos_12_meses(
     carregar_linhas(engine_mensal, tmp_path, operacoes, cadastro)
     base = recalcular(engine_mensal, corte_mensal(date(2026, 12, 23), 12))
     assert base["codigo_investidor"].tolist() == ["no_corte", "primeiro_dia"]
+    # A tabela também, e não só a base: o RFV repete o filtro e esconderia um erro nela.
+    with engine_mensal.connect() as conn:
+        populacao = conn.scalars(text("SELECT codigo_investidor FROM populacao ORDER BY 1")).all()
+    assert populacao == ["no_corte", "primeiro_dia"]
     assert set(base["corte"]) == {date(2026, 11, 30)}
 
 
@@ -333,6 +337,19 @@ def test_mes_vazio_no_historico_e_recusado(
     assert f"Nenhuma operação em {mes:%Y-%m}," in str(erro.value)
 
 
+def test_cobertura_vale_para_todo_o_historico_do_modelo(
+    engine_mensal: Engine, tmp_path: Path
+) -> None:
+    """Com m = 17, um mês vazio há 15 meses para; com m = 12, ele já está fora."""
+    fim = date(2026, 5, 31)
+    operar(engine_mensal, tmp_path, *(fim_do_mes(fim, -i) for i in range(17) if i != 15))
+    hoje = date(2026, 6, 10)
+    with engine_mensal.connect() as conn:
+        conferir_cobertura(conn, corte_mensal(hoje, 12))
+        with pytest.raises(CoberturaInsuficiente, match="Nenhuma operação em 2025-02,"):
+            conferir_cobertura(conn, corte_mensal(hoje, 17))
+
+
 @pytest.mark.parametrize(
     ("hoje", "avisos"),
     [(date(2027, 7, 10), 1), (date(2027, 8, 10), 0)],
@@ -491,3 +508,21 @@ def test_nunca_ha_mais_de_um_lote_aplicado(engine_mensal: Engine) -> None:
         conn.execute(
             text("INSERT INTO ultimo_lote_aplicado VALUES (false, CAST('{}' AS jsonb), 0, '')")
         )
+
+
+@pytest.mark.parametrize(
+    ("linha", "restricao"),
+    [
+        ("('novo', '2026-11-30', 1.5, 1, 'f')", "probabilidade"),
+        ("('novo', '2026-11-30', -0.1, 1, 'f')", "probabilidade"),
+        ("('novo', '2026-11-30', 0.5, 11, 'f')", "decil"),
+        ("('novo', '2026-11-30', 0.5, 0, 'f')", "decil"),
+        ("('c0', '2026-11-30', 0.5, 1, 'f')", "pkey"),
+    ],
+)
+def test_risco_atual_recusa_valor_impossivel_e_codigo_repetido(
+    engine_mensal: Engine, linha: str, restricao: str
+) -> None:
+    publicar(engine_mensal, RISCO_A, LOTE_A)
+    with engine_mensal.connect() as conn, pytest.raises(DBAPIError, match=restricao):
+        conn.execute(text(f"INSERT INTO risco_atual VALUES {linha}"))

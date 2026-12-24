@@ -15,6 +15,7 @@ from projeto_a.config import PCT_PADRAO, ConfigError
 from projeto_a.cortes import CoberturaInsuficiente
 from projeto_a.db import CargaError, criar_engine
 from projeto_a.download import DownloadError, PortalError, baixar_bases
+from projeto_a.figuras import gerar_todas
 from projeto_a.hipoteses import rodar
 from projeto_a.qualidade import ChecagemFalhou
 from projeto_a.treino import rodar_treino
@@ -85,6 +86,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     conn, config.MODELS_DIR, config.REPORTS_DIR, args.nova_avaliacao
                 )
             print(*caminhos, sep="\n")
+        elif args.comando == "figuras":
+            print(*gerar_todas(config.REPORTS_DIR), sep="\n")
         else:
             print(f"{args.comando}: ainda não implementado", file=sys.stderr)
             return 2

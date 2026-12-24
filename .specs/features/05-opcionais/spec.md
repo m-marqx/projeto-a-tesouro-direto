@@ -119,13 +119,13 @@ As três extensões só entram após a publicação. A sensibilidade descreve co
 
 | Requirement ID | Story | PRD | Phase | Status |
 | -------------- | ----- | --- | ----- | ------ |
-| OPC-01 | P3: Sensibilidade (AC1) | RF13 | Execute | Done |
-| OPC-02 | P3: Sensibilidade (AC2) | RF13 | Execute | Done |
-| OPC-03 | P3: Sensibilidade (AC3, AC5) | RF13 | Execute | Done |
-| OPC-04 | P3: Sensibilidade (AC4) | RF13 | Execute | Done |
-| OPC-05 | P3: Carga mensal (AC1, AC3) | RF15 | Execute | Done |
-| OPC-06 | P3: Carga mensal (AC2) | RF15 | Execute | Done |
-| OPC-07 | P3: Carga mensal (AC4, AC5) | RF15 | Execute | Done |
+| OPC-01 | P3: Sensibilidade (AC1) | RF13 | Execute | Verified |
+| OPC-02 | P3: Sensibilidade (AC2) | RF13 | Execute | Verified |
+| OPC-03 | P3: Sensibilidade (AC3, AC5) | RF13 | Execute | Verified |
+| OPC-04 | P3: Sensibilidade (AC4) | RF13 | Execute | Verified |
+| OPC-05 | P3: Carga mensal (AC1, AC3) | RF15 | Execute | Verified |
+| OPC-06 | P3: Carga mensal (AC2) | RF15 | Execute | Verified |
+| OPC-07 | P3: Carga mensal (AC4, AC5) | RF15 | Execute | Verified |
 | OPC-08 | P3: API (AC1) | RF16, RNF06 | Tasks | Pending: decisão sobre a API |
 | OPC-09 | P3: API (AC3) | RF16 | Tasks | Pending: decisão sobre a API |
 | OPC-10 | P3: API (AC2) | RF16 | Tasks | Pending: decisão sobre a API |

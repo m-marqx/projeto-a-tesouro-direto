@@ -60,8 +60,8 @@ def test_codigo_presente_devolve_so_os_cinco_campos(cliente: TestClient, linha: 
     assert resposta.json() == dict(zip(campos, linha, strict=True))
 
 
-# "1" e "2" são o começo e o fim de um código presente: busca parcial não vale.
-@pytest.mark.parametrize("codigo", ["8", "07", "999999999999", "1", "2"])
+# Busca parcial não vale: "1" e "2" são pedaços de um código presente; "71" e "07" contêm outro.
+@pytest.mark.parametrize("codigo", ["8", "07", "999999999999", "1", "2", "71"])
 def test_codigo_ausente_tem_sempre_a_mesma_mensagem(cliente: TestClient, codigo: str) -> None:
     resposta = cliente.get(f"/risco/{codigo}")
     assert (resposta.status_code, resposta.json()) == (404, SEM_RISCO)

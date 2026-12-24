@@ -11,6 +11,11 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 **Spec (com design inline)**: `.specs/features/04-readme-publicacao/spec.md`
 **Status**: T1 a T6 Done (2026-12-23); T7 aberta
 
+**Segunda avaliação (corte de teste em 2025-12-31, 2026-12-23)**: as tarefas foram feitas na primeira avaliação, e o que depende dos dados foi refeito:
+- T4: relatórios, figuras, tempos e manifesto da segunda avaliação, em `b46c75f`, sobre o código de `c213082`. A opção `--nova-avaliacao` foi usada ali com autorização do usuário, dada na sessão que mudou o corte.
+- T5: README e `tests/unit/test_readme.py` em `0d23e8a`; notebooks em `e8a314b`.
+- T6: clone de `e8a314b` com banco vazio, código 0 em 585,6 s sem o download. Registro intacto, com duas entradas. Tudo em `reports/` igual, menos `tempos.csv`.
+
 ---
 
 ## Test Coverage Matrix

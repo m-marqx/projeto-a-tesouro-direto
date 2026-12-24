@@ -1,6 +1,6 @@
 # 04 — README e publicação: figuras, comando único, teste ponta a ponta e README — Specification
 
-**Status**: Implemented, exceto PUB-02 (2026-12-23)
+**Status**: Implemented, exceto PUB-02 (2026-12-23). Refeita no mesmo dia para a segunda avaliação, com corte de teste em 2025-12-31 (AD-004): README, figuras, notebooks e reprodução
 **PRD**: Projeto A (RF14, RNF01, RNF02, RNF05, RNF07; critérios de portfólio "o primeiro parágrafo do README traz o resultado principal com IC" e "outra pessoa reproduz o projeto do zero seguindo só o README"; entregáveis "repositório público" e "README com resumo executivo, diagrama dos cortes, tabela de resultados com IC, gráficos de captura e de calibração e limitações")
 **Scope**: Medium (design inline abaixo; tasks curtas)
 

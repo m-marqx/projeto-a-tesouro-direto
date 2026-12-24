@@ -90,12 +90,12 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] Ordem das 7 etapas conferida. Erro na 3ª etapa para o fluxo e devolve seu código. Todas recebem destinos isolados, exceto o registro persistente
-- [ ] `tempos.csv` com 7 linhas e `total_sem_download`. Manifesto da carga copiado mesmo se o manifesto bruto mudar depois
-- [ ] `--sem-download` pula `baixar` e registra zero segundos. Validar ZIPs e manifesto. Repassar `--nova-avaliacao` apenas quando informada
-- [ ] Simular falha em cada etapa e no meio da promoção. Conferir por hash os relatórios, modelos e figuras anteriores e a ausência de saídas novas parciais. Recuperar promoção interrompida sem desfazer registro ou entrada já concluída
-- [ ] Gate check passes: `uv run pytest -m "not integration" -q`
-- [ ] Passam os testes de ordem, isolamento, promoção, recuperação e registro
+- [x] Ordem das 7 etapas conferida. Erro na 3ª etapa para o fluxo e devolve seu código. Todas recebem destinos isolados, exceto o registro persistente
+- [x] `tempos.csv` com 7 linhas e `total_sem_download`. Manifesto da carga copiado mesmo se o manifesto bruto mudar depois
+- [x] `--sem-download` pula `baixar` e registra zero segundos. Validar ZIPs e manifesto. Repassar `--nova-avaliacao` apenas quando informada
+- [x] Simular falha em cada etapa e no meio da promoção. Conferir por hash os relatórios, modelos e figuras anteriores e a ausência de saídas novas parciais. Recuperar promoção interrompida sem desfazer registro ou entrada já concluída
+- [x] Gate check passes: `uv run pytest -m "not integration" -q`
+- [x] Passam os testes de ordem, isolamento, promoção, recuperação e registro
 
 **Tests**: unit
 **Gate**: quick

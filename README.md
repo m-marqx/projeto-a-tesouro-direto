@@ -6,7 +6,7 @@ O modelo escolhido, a regressão logística, ordena os investidores do Tesouro D
 
 **O problema.** Um banco ou uma corretora quer agir antes que o cliente pare de investir, mas só consegue falar com uma parte da base. O projeto estima, numa data de corte, a chance de cada investidor que comprou nos últimos 12 meses não fazer nenhuma compra nos 6 meses seguintes. Isso é o que aqui se chama **abandono**.
 
-**O que o resultado permite.** Escolher melhor quem contatar primeiro. O ganho sobre a recência é seguro, mas pequeno: com 10% da base contatada, 14,4% dos abandonos contra 13,2%. O abandono é comum (65,0% no teste), então nenhum método alcançaria mais do que 15,4% deles com 10% dos contatos. Fontes: [`captura.csv`](reports/captura.csv) e [`populacao_cortes.csv`](reports/populacao_cortes.csv).
+**O que o resultado permite.** Escolher melhor quem contatar primeiro. O ganho sobre a recência é pequeno, mas o IC dele exclui zero: com 10% da base contatada, 14,4% dos abandonos contra 13,2%. O abandono é comum (65,0% no teste), então nenhum método alcançaria mais do que 15,4% deles com 10% dos contatos. Fontes: [`captura.csv`](reports/captura.csv) e [`populacao_cortes.csv`](reports/populacao_cortes.csv).
 
 **O que ele não permite.** Prever quantos vão parar, porque as probabilidades saem baixas demais. Também não diz por que alguém para, nem se um contato evitaria isso. Veja as [limitações](#limitações).
 

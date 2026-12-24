@@ -269,6 +269,57 @@ def test_tabelas_dos_resultados_repetem_os_csvs() -> None:
     assert [e for e in esperadas if e not in linhas] == []
 
 
+def test_frases_dos_resultados_dizem_o_que_os_csvs_dizem() -> None:
+    """Os números soltos no texto, cada um preso ao que ele descreve."""
+
+    def pc(valor: float) -> str:
+        return f"{num(valor * 100, 1)}%"
+
+    canal = pd.read_csv(REPORTS / "hipotese_canal.csv").query("principal").iloc[0]
+    assert canal["diff_pp"] > 0
+    km = pd.read_csv(REPORTS / "km_sobrevivencia.csv").query("tempo_dias == 180")
+    sem_compra = km.set_index("grupo")["sobrevivencia"].map(pc)
+    auditoria = pd.read_csv(REPORTS / "auditoria.csv").query("not suprimido")
+    relevantes = auditoria["relevante"].astype(bool).sum()
+    alcance = auditoria.set_index("grupo")["recall_top20"].map(pc)
+    escolhido = pd.read_csv(REPORTS / "validacao.csv").query("escolhido")["modelo"].item()
+    calibracao = pd.read_csv(REPORTS / "calibracao.csv")
+    faixas = calibracao[(calibracao["modelo"] == escolhido) & (calibracao["bin"] != "todos")]
+    fora = faixas.loc[faixas["diferenca"].abs() > 0.05, "bin"].astype(int).tolist()
+    assert fora == list(range(fora[0], fora[-1] + 1))
+    populacao = pd.read_csv(REPORTS / "populacao_cortes.csv").query("papel == 'teste'").iloc[0]
+    tempos = pd.read_csv(REPORTS / "tempos.csv").set_index("etapa")["segundos"]
+    maiores = tempos.drop("total_sem_download").nlargest(2)
+    esperadas = {
+        "Resumo executivo": ["mas o IC dele exclui zero"],
+        "Resultados": [
+            "Quem compra mais pelo homebroker, o canal das corretoras, para mais do que quem "
+            f"compra pelo site do Tesouro: {pc(canal['taxa_homebroker'])} contra "
+            f"{pc(canal['taxa_site'])}",
+            "isso não prova que o canal causa a diferença",
+            f"Depois de 180 dias, {sem_compra['ntnb1']} de quem começou por Renda+ ou Educa+",
+            f"contra {sem_compra['prefixado']} no Prefixado, {sem_compra['ipca']} no IPCA+, "
+            f"{sem_compra['selic']} no Selic e {sem_compra['multiplos']} em quem começou com",
+            f"em {relevantes} dos {len(auditoria)} grupos publicados",
+            f"em {(auditoria['diferenca'] < 0).sum()} dos {len(auditoria)} grupos, como no total",
+            f"alcança {alcance['M']} dos homens que param e {alcance['F']} das mulheres; "
+            f"{alcance['<25']} dos menores de 25 anos e {alcance['≥60']} de quem tem 60 ou mais",
+            f"passa de 0,05 nos décimos {fora[0]} a {fora[-1]}",
+        ],
+        "Limitações": [
+            "**Um só teste.** O IC mede a variação entre investidores, não entre semestres.",
+            f"no teste, {pc(populacao['taxa_abandono_sem_cadastro'])}, contra "
+            f"{pc(populacao['taxa_abandono'])} dos demais",
+        ],
+        "Como reproduzir": [
+            f"levaram {num(tempos['total_sem_download'], 1)} segundos",
+            f"As mais longas foram `{maiores.index[0]}`, com {num(maiores.iloc[0], 1)}, e "
+            f"`{maiores.index[1]}`, com {num(maiores.iloc[1], 1)}",
+        ],
+    }
+    assert [f for s, frases in esperadas.items() for f in frases if f not in secao(s)] == []
+
+
 def test_imagens_citadas_existem_e_sao_as_cinco() -> None:
     imagens = re.findall(r"!\[([^\]]+)\]\((reports/figuras/[\w-]+\.png)\)", README)
     assert sorted(Path(caminho).stem for _, caminho in imagens) == [

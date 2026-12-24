@@ -191,10 +191,10 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] Antes de rodar o pipeline, verificar no clone os CSVs citados, cinco PNGs, tempos, manifesto e registro versionados na entrega
-- [ ] Com os mesmos arquivos, amostra, calendário e pipeline/dependências: contexto idêntico; validação e teste iguais às referências com `atol=1e-4`, `rtol=0`, chaves/contagens/ausências iguais; registro intacto, inclusive após acrescentar CLI `all`, figuras, configuração de pytest e documentação desta feature
-- [ ] Com arquivos mais novos, inclusive revisão só no período de teste: contexto diferente exige `--nova-avaliacao`; proveniência, tolerância separada e caminho de reprodução descritos no README
-- [ ] Tempo total sem download anotado
+- [x] Antes de rodar o pipeline, verificar no clone os CSVs citados, cinco PNGs, tempos, manifesto e registro versionados na entrega
+- [x] Com os mesmos arquivos, amostra, calendário e pipeline/dependências: contexto idêntico; validação e teste iguais às referências com `atol=1e-4`, `rtol=0`, chaves/contagens/ausências iguais; registro intacto, inclusive após acrescentar CLI `all`, figuras, configuração de pytest e documentação desta feature
+- [x] Com arquivos mais novos, inclusive revisão só no período de teste: contexto diferente exige `--nova-avaliacao`; proveniência, tolerância separada e caminho de reprodução descritos no README
+- [x] Tempo total sem download anotado
 
 **Tests**: none
 **Gate**: build

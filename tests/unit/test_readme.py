@@ -634,7 +634,9 @@ def test_api_no_readme_traz_o_comando_o_exemplo_e_o_aviso() -> None:
         "na base completa |",
         "| 422 | O código não tem só algarismos ou passa de 12. O banco não é consultado |",
         "| 503 | O banco está fora do ar ou a tabela ainda não existe |",
-        "**Só para demonstração local.** A API não tem autenticação",
+        "abra `http://127.0.0.1:8000/risco/",
+        "**Só para demonstração local.** A API não tem autenticação e mostra o risco de uma pessoa "
+        "a quem souber o código.",
         "O comando atende só em `127.0.0.1`, o próprio computador: não troque o endereço nem a "
         "publique na internet.",
         "O `--no-access-log` evita que os códigos consultados fiquem no log.",

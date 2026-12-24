@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/05-opcionais/design.md`
-**Status**: T1 a T12 feitas em 2026-12-24. T13 e T14 não começaram: a decisão sobre a API continua em aberto (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
+**Status**: T1 a T12 feitas em 2026-12-24. Em 2026-12-24 o usuário decidiu a favor da API, o que libera T13 e T14 (escrito em 2026-12-23; datas refeitas no mesmo dia para o corte de teste em 2025-12-31, AD-004)
 
 ---
 
@@ -77,13 +77,13 @@ T1 → T2 → T3 → T4
 T1 → T5 → T6 → T7 → T8 → T9 → T10 → T11 → T12
 ```
 
-### Phase 4: API, RF16 (Sequential, só com o "sim" do usuário)
+### Phase 4: API, RF16 (Sequential, liberada pelo usuário em 2026-12-24)
 
 ```
 T9 → T13 → T14
 ```
 
-A fase 4 só começa depois que o usuário decidir a favor da API. O padrão da spec continua "só relatório". Sem a decisão, a feature termina na fase 3, e OPC-08 a OPC-11 ficam registrados como não feitos.
+A fase 4 dependia da decisão do usuário sobre a API. A decisão de 2026-12-24 foi a favor: o projeto entrega a API além do relatório.
 
 ---
 
@@ -487,7 +487,7 @@ Phase 3 (Sequential):
   T1 complete, then:
     T5 ──→ T6 ──→ T7 ──→ T8 ──→ T9 ──→ T10 ──→ T11 ──→ T12
 
-Phase 4 (Sequential, só com a decisão do usuário):
+Phase 4 (Sequential, decisão do usuário em 2026-12-24):
   T9 complete, then:
     T13 ──→ T14
 ```

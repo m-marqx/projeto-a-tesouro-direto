@@ -209,7 +209,7 @@ O arquivo é aplicado à mão, uma vez, depois do primeiro `atualizar`. O README
 - **Interfaces**:
   - `Risco` (Pydantic): `codigo`, `corte`, `probabilidade`, `decil`, `versao_modelo`
   - `criar_app(engine: Engine | None = None) -> FastAPI`. Sem argumento, lê `DATABASE_URL` do ambiente e usa o schema `mensal`, `pool_pre_ping=True` e `connect_timeout` de 3 segundos
-  - Execução: `uv run --project api --env-file .env uvicorn --app-dir api --factory risco_api:criar_app`, que por padrão atende só em `127.0.0.1`
+  - Execução: `uv run --project api --env-file .env uvicorn --app-dir api --factory risco_api:criar_app --no-access-log`, que por padrão atende só em `127.0.0.1`. Sem o `--no-access-log`, o log do uvicorn guardaria os códigos consultados (AD-008)
 - **Dependencies**: `fastapi`, `uvicorn`, `sqlalchemy`, `psycopg[binary]`; no desenvolvimento, `pytest` e `httpx`
 - **Reuses**: `sql/310_risco_atual.sql` nos testes, para a tabela sintética ter o DDL real. A API não importa `projeto_a`
 

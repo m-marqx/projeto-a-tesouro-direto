@@ -1,5 +1,6 @@
 """DOC-01 a DOC-07: o README diz o que os CSVs dizem, na ordem da spec."""
 
+import json
 import re
 from datetime import date, timedelta
 from math import ceil
@@ -617,3 +618,23 @@ def test_horario_da_agenda_no_readme_e_o_do_sql() -> None:
     agenda = (RAIZ / "sql/900_agenda.sql").read_text(encoding="utf-8")
     assert "'0 9 10 * *'" in agenda
     assert "9h do dia 10 em GMT" in README
+
+
+def test_api_no_readme_traz_o_comando_o_exemplo_e_o_aviso() -> None:
+    texto = secao("Como reproduzir").split("\n### Consultar o risco por HTTP\n", 1)[1]
+    for trecho in (
+        "\nuv run --project api --env-file .env uvicorn --app-dir api --factory "
+        "risco_api:criar_app --no-access-log\n",
+        "precisa de um `atualizar` concluído: antes disso, responde 503",
+        "aqui com valores inventados",
+        "| 200 | O código tem risco calculado |",
+        "| 404 | O código não está na tabela.",
+        "| 422 | O código não tem só algarismos ou passa de 12.",
+        "| 503 | O banco está fora do ar ou a tabela ainda não existe |",
+        "**Só para demonstração local.** A API não tem autenticação",
+        "O comando atende só em `127.0.0.1`",
+    ):
+        assert trecho in texto, trecho
+    exemplo = json.loads(texto.split("```json\n", 1)[1].split("```", 1)[0])
+    assert list(exemplo) == ["codigo", "corte", "probabilidade", "decil", "versao_modelo"]
+    assert f"risco/{exemplo['codigo']}`" in texto

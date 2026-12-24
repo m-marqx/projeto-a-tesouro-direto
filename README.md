@@ -186,7 +186,7 @@ A identidade precisa ser exatamente igual. Já as métricas podem variar até 1e
 uv run python -m projeto_a all --nova-avaliacao
 ```
 
-Cada entrada do registro cita um commit. A primeira cita `456c001`, que fixou a escolha do modelo antes da avaliação. A segunda cita `c213082`, que mudou os cortes; nela, treino, escolha e avaliação rodaram num só comando, com a mesma regra de escolha. Os primeiros pull requests foram unidos com rebase, que troca o hash dos commits; por isso o `main` pode ter o mesmo conteúdo com outro hash.
+Cada entrada do registro cita um commit. A primeira cita `456c001`, que fixou a escolha do modelo antes da avaliação. A segunda cita `c213082`, que mudou os cortes; nela, treino, escolha e avaliação rodaram num só comando, com a mesma regra de escolha. Os pull requests foram unidos com rebase, que troca o hash dos commits; por isso o `main` tem o mesmo conteúdo com outro hash. Os commits originais ficam na branch `feat/04-readme-publicacao`.
 
 ## Glossário
 

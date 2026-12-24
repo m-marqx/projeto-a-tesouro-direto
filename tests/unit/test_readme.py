@@ -588,3 +588,27 @@ def test_licenca_dos_dados_e_do_codigo() -> None:
     ):
         assert trecho in texto
     assert (RAIZ / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
+
+
+def test_rotina_mensal_explica_o_comando_os_agendamentos_e_a_lacuna() -> None:
+    texto = secao("Como reproduzir").split("\n### Atualizar o risco todo mês\n", 1)[1]
+    for trecho in (
+        "uv run python -m projeto_a atualizar",
+        "Agendador de Tarefas",
+        "crontab",
+        "shared_preload_libraries = 'pg_cron'",
+        "cron.database_name",
+        "CREATE EXTENSION pg_cron",
+        "cron.timezone",
+        "GMT",
+        "algumas horas antes",
+        "só `atualizar` confirma um lote",
+        "julho de 2026",
+    ):
+        assert trecho in texto, trecho
+
+
+def test_horario_da_agenda_no_readme_e_o_do_sql() -> None:
+    agenda = (RAIZ / "sql/900_agenda.sql").read_text(encoding="utf-8")
+    assert "'0 9 10 * *'" in agenda
+    assert "9h do dia 10 em GMT" in README

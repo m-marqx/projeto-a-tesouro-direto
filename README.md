@@ -206,6 +206,31 @@ uv run python -m projeto_a all --nova-avaliacao
 
 Cada entrada do registro cita um commit. A primeira cita `456c001`, que fixou a escolha do modelo antes da avaliação. A segunda cita `c213082`, que mudou os cortes; nela, treino, escolha e avaliação rodaram num só comando, com a mesma regra de escolha. Os pull requests foram unidos com rebase, que troca o hash dos commits; por isso o `main` tem o mesmo conteúdo com outro hash. Os commits originais ficam na branch `feat/04-readme-publicacao`.
 
+### Atualizar o risco todo mês
+
+`make atualizar`, ou `uv run python -m projeto_a atualizar`, dá a cada investidor da amostra a probabilidade de parar e um decil de risco (10 é o maior), com o modelo já avaliado e os dados até o último dia do mês anterior. Nada é treinado nem avaliado de novo, e o experimento e os relatórios não mudam. O comando precisa de um `make all` concluído neste computador e usa o mesmo banco, num schema próprio chamado `mensal`.
+
+Ele baixa para `data/mensal/` só os arquivos que mudaram, refaz as variáveis e troca a tabela `mensal.risco_atual` de uma vez. Se algo falha, a tabela anterior continua valendo, e basta rodar de novo. Se nada mudou desde a última vez, ele termina sem gravar.
+
+**Agendar no sistema.** Em dezembro de 2026, o portal trocou os arquivos no dia 5. O dia 10 dá uma folga.
+
+- **Windows:** no Agendador de Tarefas, crie uma tarefa mensal com o programa `uv`, os argumentos `run python -m projeto_a atualizar` e, em "Iniciar em", a pasta do repositório.
+- **Linux e macOS:** no `crontab -e`, com o caminho da sua cópia e com o `uv` no `PATH` do cron:
+
+```
+0 3 10 * * cd /caminho/projeto-a && uv run python -m projeto_a atualizar
+```
+
+**Recálculo no banco (opcional).** [`sql/900_agenda.sql`](sql/900_agenda.sql) agenda no próprio PostgreSQL, com a extensão [pg_cron](https://github.com/citusdata/pg_cron), só o recálculo das variáveis. Ele não baixa arquivos, não aplica o modelo e não toca em `risco_atual`: só `atualizar` confirma um lote novo. São três configurações, com o PostgreSQL reiniciado depois das duas primeiras:
+
+1. `shared_preload_libraries = 'pg_cron'`;
+2. `cron.database_name` com o nome do banco do projeto;
+3. `CREATE EXTENSION pg_cron;` nesse banco.
+
+Depois do primeiro `atualizar`, aplique o arquivo uma vez com `psql -f sql/900_agenda.sql`. O horário dele é 9h do dia 10 em GMT, o padrão de `cron.timezone`, ou 6h em Brasília. Deixe `atualizar` algumas horas antes, como no exemplo acima. Os dois usam a mesma trava: se `atualizar` ainda estiver rodando, o recálculo falha sem mudar nada, e o erro fica em `cron.job_run_details`.
+
+**Lacuna na fonte.** O Tesouro não publicou nenhuma operação de julho de 2026. Até o corte de junho de 2027, esse mês está no histórico de 12 meses, as compras dele não são contadas e o risco tende a sair maior. O comando avisa no log. Qualquer outro mês vazio interrompe a execução.
+
 ## Glossário
 
 - **PR-AUC:** nota de 0 a 1 para uma lista ordenada por risco. É alta quando o topo da lista tem muitos abandonos e poucos enganos. Ordenar ao acaso dá a própria taxa de abandono.

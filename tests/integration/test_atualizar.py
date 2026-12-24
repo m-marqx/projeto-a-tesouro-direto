@@ -12,7 +12,7 @@ from sqlalchemy import Engine, text
 from projeto_a import config, download, mensal
 from projeto_a.__main__ import main
 from projeto_a.config import DATASET_CADASTRO, DATASET_OPERACOES
-from projeto_a.db import CargaError
+from projeto_a.db import SQL_DIR, CargaError
 from tests.fixtures.portal_falso import PortalFalso, portal_falso
 from tests.fixtures.sintetico import (
     Lote,
@@ -264,6 +264,25 @@ def test_risco_atual_apagada_e_recalculada(
     assert rodar() == 0
     assert portal.downloads == []
     assert [linha[2] for linha in publicado(engine_mensal)] == antes
+
+
+def test_recalculo_agendado_nao_mexe_no_lote(
+    engine: Engine, engine_mensal: Engine, portal: PortalFalso, rodar: Callable[..., int]
+) -> None:
+    assert rodar() == 0
+    antes = publicado(engine_mensal)
+    agenda = (SQL_DIR / "900_agenda.sql").read_text(encoding="utf-8")
+    chamada = re.search(r"'(CALL [^']+)'", agenda)[1].replace("mensal.", f"{mensal.SCHEMA}.")
+    with engine_mensal.begin() as conn:
+        conn.execute(text("DELETE FROM base_modelo"))
+    # Como no pg_cron, a chamada vem de uma conexão com outro `search_path`.
+    with engine.begin() as conn:
+        conn.execute(text(chamada))
+    with engine_mensal.connect() as conn:
+        assert conn.scalar(text("SELECT count(*) FROM base_modelo")) > 500
+    assert publicado(engine_mensal) == antes
+    assert rodar() == 0
+    assert publicado(engine_mensal) == antes
 
 
 def test_virada_do_ano_aplica_o_corte_de_janeiro(

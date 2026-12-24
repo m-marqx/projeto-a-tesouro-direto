@@ -4,7 +4,7 @@ import csv
 import json
 from contextlib import nullcontext
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -183,6 +183,12 @@ def test_tempos_por_etapa_e_total_sem_download(
     # Duração da etapa i: i + 1 segundos.
     marcas = iter(t for i in range(7) for t in (100 * i, 100 * i + i + 1))
     monkeypatch.setattr("projeto_a.__main__.time.perf_counter", lambda: next(marcas))
+    # A etapa i começa no minuto i: com o relógio real, todas começariam no mesmo segundo.
+    inicios = [datetime(2026, 1, 1, tzinfo=UTC) + timedelta(minutes=i) for i in range(7)]
+    relogio = iter(inicios)
+    monkeypatch.setattr(
+        "projeto_a.__main__.datetime", SimpleNamespace(now=lambda tz: next(relogio))
+    )
 
     assert main(["all"]) == 0
 
@@ -194,9 +200,8 @@ def test_tempos_por_etapa_e_total_sem_download(
     ]
     assert {li["pct"] for li in linhas} == {"10"}
     assert pipeline.pct == [10]
-    assert all(datetime.fromisoformat(li["inicio"]).tzinfo for li in linhas)
     # O total começa com a primeira etapa que ele soma.
-    assert linhas[-1]["inicio"] == linhas[1]["inicio"]
+    assert [datetime.fromisoformat(li["inicio"]) for li in linhas] == [*inicios, inicios[1]]
 
 
 def test_manifesto_e_o_da_carga_mesmo_que_o_bruto_mude(pipeline: Pipeline, tmp_path: Path) -> None:
